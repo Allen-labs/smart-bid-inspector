@@ -4,8 +4,9 @@ from __future__ import annotations
 
 import asyncio
 import shutil
+import time
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 
 from app.core import db
 from app.core.config import get_settings
@@ -14,6 +15,25 @@ from app.llm import client
 router = APIRouter(tags=["health"])
 
 DISK_MIN_FREE_GB = 10  # 与《性能容量估算与运维设计》的启动自检一致
+
+# 真实探活会发一次模型请求（要钱、要额度）。/health 是公开接口，
+# 不做防护等于把“烧额度”的开关交给任何能访问的人。
+# 这里做按来源冷却：60 秒内同来源只真探一次，其余请求只回配置状态。
+PROBE_COOLDOWN_SECONDS = 60
+_probe_seen: dict[str, float] = {}
+
+
+def _probe_allowed(peer: str) -> bool:
+    now = time.monotonic()
+    last = _probe_seen.get(peer, 0.0)
+    if now - last < PROBE_COOLDOWN_SECONDS:
+        return False
+    # 顺手清掉过期记录，避免这张表随来源数无限增长
+    for key, stamp in list(_probe_seen.items()):
+        if now - stamp > PROBE_COOLDOWN_SECONDS * 10:
+            _probe_seen.pop(key, None)
+    _probe_seen[peer] = now
+    return True
 
 
 def _check(status: str, detail: str, **extra) -> dict:
@@ -73,8 +93,17 @@ async def _ocr(settings) -> dict:
 
 
 @router.get("/health")
-async def health(probe: bool = False) -> dict:
+async def health(request: Request, probe: bool = False) -> dict:
+    """健康检查。公开接口（探活要用），所以 probe=true 的真实模型调用按来源冷却。
+
+    未登录者不能借它反复触发模型调用把手里的额度烧掉；同一来源 60 秒内
+    再次带 probe=true 会被降级为“已配置”，不会真的发请求。
+    """
     settings = get_settings()
+    if probe:
+        peer = request.client.host if request.client else "unknown"
+        if not _probe_allowed(peer):
+            probe = False
     checks = {
         "database": await _database(),
         "pgvector": (

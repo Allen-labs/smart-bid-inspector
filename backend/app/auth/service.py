@@ -14,7 +14,7 @@ import secrets
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 
-from sqlalchemy import delete, func, select
+from sqlalchemy import delete, func, select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.auth import app_state
@@ -325,7 +325,14 @@ async def require_user(session: AsyncSession, user_id: str) -> User:
 
 
 async def setup_admin(session: AsyncSession, username: str, display_name: str, password: str) -> User:
-    """初始化第一个管理员；已经有用户时拒绝（契约 §3.1：仅在尚未初始化时可用）。"""
+    """初始化第一个管理员；已经有用户时拒绝（契约 §3.1：仅在尚未初始化时可用）。
+
+    并发下两个请求可能同时看到“还没有用户”，各建一个管理员。公网首次部署时这个窗口
+    正好暴露在外的，所以用一把数据库级 advisory lock 把判断与写入串起来：
+    拿不到锁的那一个会等前面提交完，然后看到已有用户、按冲突返回。
+    """
+    # 事务级 advisory lock：数字随便取一个本站专用常量，提交/回滚时自动释放
+    await session.execute(text("SELECT pg_advisory_xact_lock(917_031_547)"))
     if await user_count(session):
         raise conflict("系统已经初始化，不能再创建初始管理员", detail="请用现有账号登录后到「用户」里新增用户")
     return await create_user(session, username, display_name, password, "admin")

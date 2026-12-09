@@ -394,14 +394,31 @@ async def list_conversations(request: Request, session: AsyncSession = Depends(d
 
 
 @router.get("/conversations/{conversation_id}")
-async def get_conversation(conversation_id: str, session: AsyncSession = Depends(db.get_session)) -> dict:
+async def get_conversation(
+    conversation_id: str, request: Request, session: AsyncSession = Depends(db.get_session)
+) -> dict:
+    """读一段会话。只能读自己的；拿别人的编号一律按“没有这段会话”处理。"""
+    user = _current_user(request)
+    owner = await assistant_settings.conversation_owner(session, conversation_id)
+    if owner is None or (user is not None and owner != getattr(user, "id", None) and user.role != "admin"):
+        raise not_found("会话", conversation_id)
     messages = await assistant_settings.conversation_messages(session, conversation_id)
     return {"id": conversation_id, "messages": messages}
 
 
 @router.delete("/conversations/{conversation_id}", status_code=204)
-async def delete_conversation(conversation_id: str, session: AsyncSession = Depends(db.get_session)) -> None:
-    await assistant_settings.delete_conversation(session, conversation_id)
+async def delete_conversation(
+    conversation_id: str, request: Request, session: AsyncSession = Depends(db.get_session)
+) -> None:
+    """删一段会话。只能删自己的；管理员可删任意会话。"""
+    user = _current_user(request)
+    actor_id = getattr(user, "id", None)
+    is_admin = bool(user is not None and user.role == "admin")
+    deleted = await assistant_settings.delete_conversation(
+        session, conversation_id, user_id=None if is_admin else actor_id
+    )
+    if not deleted:
+        raise not_found("会话", conversation_id)
     await session.commit()
 
 

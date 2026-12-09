@@ -199,6 +199,16 @@ async def list_conversations(session: AsyncSession, user_id: str | None, limit: 
     return out
 
 
+async def conversation_owner(session: AsyncSession, conversation_id: str) -> str | None:
+    """会话归属的用户编号；会话不存在时返回 None。
+
+    读和删都必须先过这一关。以前只按会话编号查，任何登录用户拿到别人的编号
+    就能读到或删掉对方的助手对话（IDOR）；编号不好猜不等于授权没问题。
+    """
+    row = await session.get(AssistantConversation, conversation_id)
+    return row.user_id if row is not None else None
+
+
 async def conversation_messages(session: AsyncSession, conversation_id: str) -> list[dict]:
     rows = list(
         (
@@ -220,9 +230,12 @@ async def conversation_messages(session: AsyncSession, conversation_id: str) -> 
     ]
 
 
-async def delete_conversation(session: AsyncSession, conversation_id: str) -> bool:
+async def delete_conversation(session: AsyncSession, conversation_id: str, *, user_id: str | None = None) -> bool:
     row = await session.get(AssistantConversation, conversation_id)
     if row is None:
+        return False
+    # 传了 user_id 就只允许删自己的；不传表示管理员/内部调用
+    if user_id is not None and row.user_id != user_id:
         return False
     await session.execute(
         AssistantMessage.__table__.delete().where(AssistantMessage.conversation_id == conversation_id)

@@ -157,3 +157,37 @@ async def test_assistant_with_project_access(client, login_as, monkeypatch):
     # 项目简况拼进 system prompt（这里通过 build_agent 的入参断言）
     skill_prompt = captured["skill_prompt"]
     assert "当前项目简况" in skill_prompt and mine["name"] in skill_prompt
+
+
+async def test_conversation_is_private_to_its_owner(client, login_as):
+    """助手会话按用户隔离：别人的会话读不到、也删不掉。
+
+    以前 GET/DELETE 只按会话编号查，任何登录用户拿到别人的编号就能读或删（IDOR）。
+    编号是 uuid、不好猜，但授权缺陷不能用“猜不到”来兜。
+    """
+    from app.assistant_settings import append_message, ensure_conversation
+    from app.models import AssistantMessage
+
+    factory = db.session_factory()
+    async with factory() as session:
+        # 造成一个属于别人的会话（owner-user 不是当前登录账号）
+        conversation = await ensure_conversation(
+            session, conversation_id=None, user_id="owner-user", project_id=None, first_message="测试会话"
+        )
+        await append_message(session, conversation, role="user", text="只有会话主人能看的内容")
+        await session.commit()
+        conversation_id = conversation.id
+
+    # 换个账号（reviewer）登录：看不到、删不掉
+    await login_as("reviewer")
+    reading = await client.get(f"/api/assistant/conversations/{conversation_id}")
+    assert reading.status_code == 404, reading.text
+    deleting = await client.delete(f"/api/assistant/conversations/{conversation_id}")
+    assert deleting.status_code == 404, deleting.text
+
+    # 会话仍在，且内容没被删
+    async with factory() as session:
+        rows = await session.execute(
+            select(AssistantMessage).where(AssistantMessage.conversation_id == conversation_id)
+        )
+        assert list(rows.scalars()), "别人的会话被删掉了"

@@ -236,8 +236,9 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("GET", "/api/analysis/policy", None),
     ("PUT", "/api/analysis/policy", PROJECT_CONFIGURE),
     # ---- 示例、系统与运维（契约 §3.9，样例组、运维组） ----
-    # 载入示例：公开接口由路由自己判断“仅未初始化时”，登录后需要 project.create
-    ("POST", "/api/samples/load", None),
+    # 载入示例：公开接口由路由自己判断“仅未初始化时”，登录后需要 project.create。
+    # 这条权限在前面“项目”一节已登记为 project.create；这里不能再登记一次 None——
+    # 查表取第一条，顺序一变就会退化成“登录即可”。
     ("GET", "/api/system/status", None),
     ("POST", "/api/system/backup", USER_MANAGE),
     ("GET", "/api/system/logs", USER_MANAGE),

@@ -274,7 +274,15 @@ def _draft(
     )
 
 
+def _same_bidder(a: BidFile, b: BidFile) -> bool:
+    """两份文件是否属于同一家投标人。比对函数自身也用它兜底，不只靠调用层过滤。"""
+    return _bidder_key(a) == _bidder_key(b)
+
+
 def _compare_metadata(a: BidFile, b: BidFile) -> list[Draft]:
+    if _same_bidder(a, b):
+        # 同一家的两份文件，属性一致是正常的，不能当作"同人编制"
+        return []
     ma, mb = a.doc.parsed.metadata, b.doc.parsed.metadata
     dims: list[tuple[str, str, Evidence, Evidence]] = []
 
@@ -382,6 +390,9 @@ def _contact_evidence(file: BidFile, needles: list[str]) -> list[Evidence]:
 
 
 def _compare_contacts(a: BidFile, b: BidFile) -> list[Draft]:
+    if _same_bidder(a, b):
+        # 同一家两份文件联系方式相同是正常的，不能当成"两家联系人一致"
+        return []
     pair = f"{a.doc.bidder_name}、{b.doc.bidder_name}"
     drafts: list[Draft] = []
     names = a.names & b.names
@@ -425,6 +436,9 @@ def _compare_contacts(a: BidFile, b: BidFile) -> list[Draft]:
 
 
 def _compare_text(a: BidFile, b: BidFile, template: set[str]) -> Draft | None:
+    if _same_bidder(a, b):
+        # 同一家的两份文件本来就该相似
+        return None
     pairs: list[tuple[Unit, Unit, float]] = []
     for ua, sa in a.grams:
         for ub, sb in b.grams:
@@ -469,6 +483,9 @@ def _image_evidence(file: BidFile, shared: list[str]) -> Evidence:
 
 def _compare_images(a: BidFile, b: BidFile, template: set[str]) -> Draft | None:
     """两家文件里出现内容相同的图片（排除招标文件模板里的图）。"""
+    if _same_bidder(a, b):
+        # 同一家的两份文件共用图片是正常的
+        return None
     shared = sorted(_hashes(a.images) & _hashes(b.images) - _hashes(template))
     if not shared:
         return None
@@ -486,6 +503,9 @@ def _compare_images(a: BidFile, b: BidFile, template: set[str]) -> Draft | None:
 
 def _compare_mixing(a: BidFile, b: BidFile) -> Draft | None:
     """一方的文件里出现了另一方的公司名称：相互混装。两个方向都要查。"""
+    if _same_bidder(a, b):
+        # 同一家的两份文件出现自己的名字不算混装
+        return None
     for host, guest in ((a, b), (b, a)):
         other = (guest.doc.bidder_name or "").strip()
         if not other or other == host.doc.bidder_name or other not in host.text:
@@ -512,6 +532,23 @@ def _group_by_header(rows: list[dict[str, str]]) -> list[list[dict[str, str]]]:
         signature = tuple(key for key in row if key and not key.startswith("__"))
         groups.setdefault(signature, []).append(row)
     return [group for group in groups.values() if group]
+
+
+def _bidder_key(file: BidFile) -> str:
+    """同一家投标人的判定键。
+
+    优先用投标人编号；没有编号（例如自由上传、未挂到投标人档案）时退回公司名。
+    比对必须按投标人做，不能按文档做：一家上传"技术标 + 商务标 + 报价文件"很常见，
+    拿同一家的两份文件互相比对，会报出"甲公司、甲公司 联系方式相同"这种荒唐结论。
+    """
+    if file.doc.bidder_id:
+        return f"id:{file.doc.bidder_id}"
+    return f"name:{(file.doc.bidder_name or '').strip()}"
+
+
+def _platform_bidder_key(row: dict[str, str], name_col: str) -> str:
+    """平台表的一行属于哪家投标人。名称做了归一，避免全半角/空格差异被当成两家。"""
+    return _norm(row.get(name_col, ""))
 
 
 def _analyse_platform(rows: list[dict[str, str]], bids: list[BidFile]) -> list[Draft]:
@@ -541,9 +578,19 @@ def _analyse_platform_group(rows: list[dict[str, str]], bids: list[BidFile]) -> 
     )
 
     if price_col and name_col:
-        prices = [(row.get(name_col, ""), _price(row.get(price_col, ""))) for row in rows]
-        prices = [(n, p) for n, p in prices if p]
-        prices.sort(key=lambda item: item[1])
+        # 报价规律按投标人取一条：平台表可能按标段/包件/轮次出现同一家多行，
+        # 不去重会把同一家排出"等差"，还会出现"甲公司、乙公司、甲公司"这种自比。
+        price_by_bidder: dict[str, tuple[str, float]] = {}
+        for row in rows:
+            price = _price(row.get(price_col, ""))
+            bidder_label = (row.get(name_col) or "").strip()
+            if not price or not bidder_label:
+                continue
+            key = _platform_bidder_key(row, name_col)
+            # 同一家有多个包件时保留首个报价：等差要的是不同投标人之间的梯度，
+            # 同一家的多个包件混进来只会制造噪声
+            price_by_bidder.setdefault(key, (bidder_label, price))
+        prices = sorted(price_by_bidder.values(), key=lambda item: item[1])
         for i in range(len(prices) - 2):
             (n1, p1), (n2, p2), (n3, p3) = prices[i], prices[i + 1], prices[i + 2]
             d1, d2 = p2 - p1, p3 - p2
@@ -584,54 +631,59 @@ def _analyse_platform_group(rows: list[dict[str, str]], bids: list[BidFile]) -> 
         column = _column(rows, *PLATFORM_COLUMNS.get(column_key, ()))
         if not column or not name_col:
             continue
-        by_value: dict[str, list[str]] = {}
+        # 按投标人归并：平台表可能一家多行（多标段/多包件），
+        # 不去重会把同一家算成"多家投标人的机器码相同"，直接造假阳性。
+        by_value: dict[str, dict[str, str]] = {}
         for row in rows:
             value = row.get(column, "")
-            if not value:
+            bidder_label = (row.get(name_col) or "").strip()
+            if not value or not bidder_label:
                 continue
-            bidder_label = row.get(name_col, "")
-            if bidder_label:
-                by_value.setdefault(value, []).append(bidder_label)
-        for value, names in by_value.items():
-            if len(names) >= 2:
-                drafts.append(
-                    _draft(
-                        rule_id,
-                        f"{label}相同（{'、'.join(names)}）",
-                        grade,
-                        f"{len(names)} 家投标人的{label}相同（{value}）。"
-                        + (
-                            "保证金从同一账户转出属于法定“视为串通”情形。"
-                            if rule_id == "B10-01"
-                            else "需排除同一打印店或平台统一转换。"
-                        ),
-                        [platform.evidence(0, None, f"{label} {value}", bidder_name=n) for n in names],
-                        "核对平台原始导出表与制作环境，确认是否由同一单位或个人办理。",
-                        0.85 if grade == "重点核查" else 0.7,
-                    )
+            by_value.setdefault(value, {})[_platform_bidder_key(row, name_col)] = bidder_label
+        for value, bidders in by_value.items():
+            # 必须至少两家**不同**投标人，才谈得上"相同"
+            if len(bidders) < 2:
+                continue
+            names = list(bidders.values())
+            drafts.append(
+                _draft(
+                    rule_id,
+                    f"{label}相同（{'、'.join(names)}）",
+                    grade,
+                    f"{len(names)} 家投标人的{label}相同（{value}）。"
+                    + (
+                        "保证金从同一账户转出属于法定“视为串通”情形。"
+                        if rule_id == "B10-01"
+                        else "需排除同一打印店或平台统一转换。"
+                    ),
+                    [platform.evidence(0, None, f"{label} {value}", bidder_name=n) for n in names],
+                    "核对平台原始导出表与制作环境，确认是否由同一单位或个人办理。",
+                    0.85 if grade == "重点核查" else 0.7,
                 )
+            )
 
     if ip_col and name_col:
-        by_ip: dict[str, list[str]] = {}
+        by_ip: dict[str, dict[str, str]] = {}
         for row in rows:
             ip = row.get(ip_col, "")
-            if ip:
-                label = row.get(name_col, "")
-                if label:
-                    by_ip.setdefault(ip, []).append(label)
-        for ip, names in by_ip.items():
-            if len(names) >= 2:
-                drafts.append(
-                    _draft(
-                        "B1-07",
-                        f"投标文件上传 IP 相同（{'、'.join(names)}）",
-                        "一般关注",
-                        f"{len(names)} 家投标人的文件从同一 IP（{ip}）上传。单一信号，需结合制作机器码、创建标识码判断。",
-                        [platform.evidence(0, None, f"上传 IP {ip}", bidder_name=n) for n in names],
-                        "结合平台导出的机器码、加密锁号与上传时间进一步核实。",
-                        0.6,
-                    )
+            bidder_label = (row.get(name_col) or "").strip()
+            if ip and bidder_label:
+                by_ip.setdefault(ip, {})[_platform_bidder_key(row, name_col)] = bidder_label
+        for ip, bidders in by_ip.items():
+            if len(bidders) < 2:
+                continue
+            names = list(bidders.values())
+            drafts.append(
+                _draft(
+                    "B1-07",
+                    f"投标文件上传 IP 相同（{'、'.join(names)}）",
+                    "一般关注",
+                    f"{len(names)} 家投标人的文件从同一 IP（{ip}）上传。单一信号，需结合制作机器码、创建标识码判断。",
+                    [platform.evidence(0, None, f"上传 IP {ip}", bidder_name=n) for n in names],
+                    "结合平台导出的机器码、加密锁号与上传时间进一步核实。",
+                    0.6,
                 )
+            )
     return drafts
 
 
@@ -710,7 +762,17 @@ def _rate(drafts: list[Draft], bidders: int, has_platform: bool) -> tuple[str, s
     for draft in drafts:
         rule = MID.rules.get(draft.rule_id)
         kind = rule.kind if rule else "behavior"
-        statutory = bool(rule and rule.statutory and rule.strength == "strong")
+        # 法定“视为串通”要有实证支撑：规则包登记为 statutory + strong，
+        # 而且这条线索本身确实被定到“重点核查”。
+        # 只看规则不看实际等级会出事：B1-03（创建时间接近）在包里是 statutory，
+        # 但代码里单一时间维度只给“一般关注”，评级时却仍按法定强证据算，
+        # 结果“联系方式相同 + 时间接近 + 报价有规律”就能定到最高档。
+        statutory = bool(
+            rule
+            and rule.statutory
+            and rule.strength == "strong"
+            and draft.grade == "重点核查"
+        )
         key = _parties(draft) or frozenset({"未标明投标人"})
         bucket = groups.setdefault(key, {"subject": set(), "behavior": set(), "statutory": False})
         bucket["subject" if kind == "subject" else "behavior"].add(draft.category)
@@ -949,7 +1011,13 @@ async def inspect_mid(
 
     step = await recorder.start("compare", "多维比对")
     drafts: list[Draft] = []
+    # 只在不同投标人之间比对：一家多份文件（技术标/商务标/报价文件）不能互相比，
+    # 否则会报出"甲公司与自己联系方式相同"这类假阳性。文件对内部仍全部参与比对。
+    compared_pairs = 0
     for a, b in combinations(files, 2):
+        if _bidder_key(a) == _bidder_key(b):
+            continue
+        compared_pairs += 1
         await recorder.check()
         drafts.extend(_compare_metadata(a, b))
         drafts.extend(_compare_contacts(a, b))
@@ -969,7 +1037,7 @@ async def inspect_mid(
         except Exception as exc:  # noqa: BLE001
             doc.error = f"{type(exc).__name__}: {exc}"[:200]
     drafts.extend(_analyse_platform(rows, files))
-    await recorder.finish(step, {"两两比对": len(files) * (len(files) - 1) // 2, "线索": len(drafts)})
+    await recorder.finish(step, {"两两比对": compared_pairs, "线索": len(drafts)})
 
     # 评标打分表：识别专家打分离群与合计算错。没有评标资料时记入未核事项。
     step = await recorder.start("scoring", "分析评标打分表")

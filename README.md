@@ -56,7 +56,16 @@ smart-bid-inspector/
 | 过程记录（含逐次模型调用明细）、复核（采纳／驳回／改判，带历史）、审核意见导出（Word／Excel／JSON，含封面、关联关系、复核记录、附录） | 已实现 |
 | 健康检查与降级说明（模型不可用时只出规则结论并标注） | 已实现 |
 | 在线阅读：PDF 页内渲染与证据坐标高亮、Word 与 Excel 在线预览 | 已实现 |
-| 关系图谱（现为报告里的四列表格降级）、外部数据源、知识库、OCR、用户与权限 | 未实现，见 `设计文档/14-第一版范围与实现计划.md` |
+| 关系图谱：项目内「实体关系」页，Kuzu 图库 + NetworkX 连通块，按主体检索、重建、关系线索 | 已实现 |
+| 实体关系服务：从投标人档案、外部事实、材料与线索抽实体连关系，推"被同一主体连起来的多家投标人" | 已实现 |
+| 外部数据源与检索平台：15 个核验源、联网策略、凭据（密钥/账号两种）、离线快照、一键核验 | 已实现 |
+| 知识库：法规/案例/手法/术语，多格式导入（pdf/docx/xlsx/csv/txt/md/html/json），引用带条款出处 | 已实现 |
+| 智能体：pydantic-ai Agent + 5 个只读工具 + MCP 接入 + 技能开关 + 会话持久化 | 已实现 |
+| OCR（扫描页识别）、用户与权限（八角色、权限点、会话管理） | 已实现 |
+| 多组模型配置：界面按组管理提供方与模型、切换生效组、探连通、密钥掩码 | 已实现 |
+
+> 完整的能力边界与逐条实现状态见 [`docs/需求清单与实现状态.md`](docs/需求清单与实现状态.md)，
+> 那份文档记录每项"做了什么、实测结果、还差什么"。
 
 ## 配置
 
@@ -75,10 +84,17 @@ smart-bid-inspector/
 ```bash
 python scripts/test.py                                   # 后端静态检查 + 测试，前端类型检查 + 打包
 python testdata/build_testdata.py                        # 由真实招标/投标文件生成带答案的测试样本
-python backend/scripts/check_testdata.py                 # 用测试样本跑审查，逐条对照答案
+python backend/scripts/acceptance.py                     # 按真实流程跑一遍并对照答案（推荐）
+python testdata/build_demo_projects.py                   # 生成四组代表性演示项目
+python testdata/install_demo_projects.py --base ... --user ... --password-file ...   # 装进运行中的环境
 ```
 
-`check_testdata.py` 会打印命中、漏报、误报。当前实测：30 条植入问题全部命中，12 条真实中性条款与 3 组对照均未误报，项目等级判对。
+`acceptance.py` 走的是和人工操作完全一致的路径：登录 → 建项目 → 上传 → 跑审查 → 轮询 →
+对照 `testdata/answers.yaml`，并验证复核留痕与三种导出格式。它会打印检出率、误报数、
+引文可回查率、页码正确率；加 `--repeat 2` 还能算同一输入重跑的一致性。
+
+`backend/scripts/check_testdata.py` 是老脚本，**不登录**，在启用了登录体系的当前版本里
+会因 401 跑不通，请改用 `acceptance.py`。
 
 ## 安全与性能要点
 
