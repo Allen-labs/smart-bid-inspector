@@ -21,6 +21,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 import sys
 import time
 import urllib.error
@@ -345,10 +346,21 @@ def main() -> None:
         want = expect.get("mid_grade") or expect.get("entity_clue") or "—"
         print(f"- {row['slug']}：预期 {want}｜实际 {row['grade']}")
 
-    (DEMO_DIR / "install-report.json").write_text(
-        json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8"
-    )
-    print(f"\n明细已写入 {DEMO_DIR / 'install-report.json'}")
+    # 报告写到可写位置：生产容器的根文件系统是只读的，演示数据目录写不进去。
+    # 优先数据目录（挂载卷），再退回演示目录；两处都失败也不该让安装本身报错。
+    candidates = []
+    data_dir = os.environ.get("INSPECTOR_DATA_DIR")
+    if data_dir:
+        candidates.append(Path(data_dir) / "demo-install-report.json")
+    candidates.append(DEMO_DIR / "install-report.json")
+    for target in candidates:
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+            print(f"\n明细已写入 {target}")
+            break
+        except OSError as exc:
+            print(f"\n报告写入 {target} 失败：{exc}")
 
 
 if __name__ == "__main__":
