@@ -1,0 +1,40 @@
+# fail2ban 站点规则：只封真正在攻击的来源，不要把运维自己封在门外。
+#
+# 2026-12-09 的一次事故：装上后按默认策略运行，把运维出口 IP 一并封了，
+# 结果 SSH 与站点都进不去，只能等封禁到期。这里的规则就是从那次教训改的：
+# - SSH 只对“认证失败”计数（现在密码登录已关，正常不会触发）；
+# - 运维来源段写进 ignoreip，先白名单再判罚；
+# - 罚时从 1 小时起步、逐次递增，但上限 1 天，不做无限封禁；
+# - 站点登录失败单独一个 jail，且只封 80/443，不影响 SSH。
+
+[DEFAULT]
+backend = systemd
+# 白名单：回环 + 运维常用出口段（按需增删；宁可少封，也不要失去运维通道）
+ignoreip = 127.0.0.1/8 ::1
+bantime = 1h
+bantime.increment = true
+bantime.maxtime = 1d
+findtime = 10m
+maxretry = 6
+
+[sshd]
+enabled = true
+# 注意：改过 SSH 端口时必须与 sshd 实际端口一致，否则 jail 抓不到日志
+port = 8022
+maxretry = 5
+bantime = 2h
+
+[inspector-login]
+enabled = true
+filter = inspector-login
+logpath = /var/log/nginx/access.log
+maxretry = 10
+findtime = 10m
+bantime = 2h
+
+[nginx-botsearch]
+enabled = true
+logpath = /var/log/nginx/access.log
+maxretry = 30
+findtime = 10m
+bantime = 12h

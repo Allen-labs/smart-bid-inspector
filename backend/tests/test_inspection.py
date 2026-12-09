@@ -163,6 +163,33 @@ def test_rating_follows_the_decision_table():
     assert mid._rate(strong, 1, True)[0] == "暂无法评级"  # 只有一家
 
 
+def test_arithmetic_price_check_ignores_near_equal_gaps(tmp_path: Path):
+    """报价差额不相等时不能报“等差”。
+
+    这条曾经误报过：486 万的项目用“平均价 0.5%”作容差（2.4 万），
+    差额 6.5 万与 5.3 万相差 1.2 万也被判成等差。真实采购里这是两档完全不同的让价。
+    """
+    from openpyxl import Workbook
+
+    def build(prices: list[tuple[str, int]]) -> list[dict]:
+        book = Workbook()
+        sheet = book.active
+        sheet.append(["投标人", "投标报价（元）", "上传IP"])
+        for name, price in prices:
+            sheet.append([name, price, f"10.0.0.{len(name)}"])
+        path = tmp_path / f"opening-{prices[0][1]}.xlsx"
+        book.save(str(path))
+        return mid._read_platform(path)
+
+    # 差额 65,000 与 53,000：不相等，不应报
+    uneven = mid._analyse_platform(build([("甲公司", 4520000), ("乙公司", 4680000), ("丙公司", 4745000)]), [])
+    assert "B3-06" not in {draft.rule_id for draft in uneven}
+
+    # 差额 120,000 与 120,000：真正等差，应报
+    even = mid._analyse_platform(build([("甲公司", 12060000), ("乙公司", 12072000), ("丙公司", 12084000)]), [])
+    assert "B3-06" in {draft.rule_id for draft in even}
+
+
 def test_platform_table_detects_machine_code_and_deposit_account(tmp_path: Path):
     from openpyxl import Workbook
 

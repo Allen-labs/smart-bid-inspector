@@ -547,7 +547,16 @@ def _analyse_platform_group(rows: list[dict[str, str]], bids: list[BidFile]) -> 
         for i in range(len(prices) - 2):
             (n1, p1), (n2, p2), (n3, p3) = prices[i], prices[i + 1], prices[i + 2]
             d1, d2 = p2 - p1, p3 - p2
-            if abs(d1 - d2) <= 0.005 * (p1 + p2 + p3) / 3:
+            # “等差”比的是两个差额本身，不是相对合同额的比例。
+            # 以前用平均价的 0.5% 作容差：486 万的项目容差 2.4 万，
+            # 差额 6.5 万与 5.3 万（差 1.2 万）也被判成等差，报出了假阳性。
+            # 现在要求两个差额之差不超过较小差额的 5%，且差额至少占最低报价的 0.02%
+            # （三家报价几乎相同时属于另一类问题，不应当作“规律性差异”；
+            #   0.02% 是“确实分了几档”的下限：1200 万的 0.02% 是 2400 元）。
+            if d1 <= 0 or d2 <= 0:
+                continue
+            smaller = min(d1, d2)
+            if abs(d1 - d2) <= 0.05 * smaller and smaller >= 0.0002 * p1:
                 drafts.append(
                     _draft(
                         "B3-06",

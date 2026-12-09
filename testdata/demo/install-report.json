@@ -1,0 +1,19 @@
+[
+  {
+    "name": "集团总部办公终端设备采购项目",
+    "project_id": "abf43bbd7bb24bed8e9ce01fe2a55bbe",
+    "slug": "02-it-hidden-links",
+    "grade": "未发现异常",
+    "clue_count": 0,
+    "rules": [],
+    "pre_status": "succeeded",
+    "mid_status": "succeeded",
+    "snapshot": "快照已导入，核验任务 5ce861386006466a85649373166c8a55",
+    "entities": "实体 16 个、关系 20 条、关系线索 1 条",
+    "expect": {
+      "mid_grade": "未发现异常或一般关注",
+      "entity_clue": "实体关系图应把坤元、鼎立、衡通连成一个簇，理由是同一股东与同一地址",
+      "point": "这是“文件干净、关系不干净”的典型，考的是实体服务而不是文档比对"
+    }
+  }
+]

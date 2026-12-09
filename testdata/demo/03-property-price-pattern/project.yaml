@@ -1,0 +1,24 @@
+slug: 03-property-price-pattern
+name: 2026 年产业园区物业管理服务项目
+industry: property
+procurement_mode: 公开招标
+jurisdiction: common
+summary: 四家报价严格等差、上传地址完全相同，但作者、制作设备、保证金账户各不相同。属于报价规律性差异叠加单一环境信号，够不上法定情形。
+bidders:
+- 上海安泰物业管理有限公司
+- 上海嘉禾物业服务有限公司
+- 上海恒信后勤服务有限公司
+- 上海瑞和设施管理有限公司
+files:
+  tender: 招标文件.docx
+  bids:
+    上海安泰物业管理有限公司: 投标文件-上海安泰物业管理有限公司.docx
+    上海嘉禾物业服务有限公司: 投标文件-上海嘉禾物业服务有限公司.docx
+    上海恒信后勤服务有限公司: 投标文件-上海恒信后勤服务有限公司.docx
+    上海瑞和设施管理有限公司: 投标文件-上海瑞和设施管理有限公司.docx
+  platform: 开标一览表.xlsx
+  evaluation: 评标打分表.xlsx
+expect:
+  mid_grade: 疑似异常
+  must_hit: 报价呈等差规律与上传 IP 相同，但不得升到重点核查
+  point: 考的是分级尺度：单一信号只能到疑似异常
