@@ -44,6 +44,8 @@ PUBLIC_ROUTES: tuple[tuple[str, str], ...] = (
     ("POST", "/api/auth/login"),
     # 根路径只回名称与版本号，不含任何数据；前端静态资源也不需要登录
     ("GET", "/api"),
+    # 前端启动时读的能力开关（例：是否显示内置项目）。只回布尔值，不含配置与业务数据
+    ("GET", "/api/features"),
 )
 # 不带 /api 前缀的路径（前端静态资源与历史路由）一律放行，认证只管 /api
 API_PREFIX = "/api"
