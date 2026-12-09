@@ -1,0 +1,983 @@
+/**
+ * 真实项目的数据适配：把现有接口（lib/api/project、lib/api/inspection）返回的数据
+ * 映射成页面认的类型（lib/types/analysis）。内置项目走夹具（src/fixtures），这里只服务 source: 'live' 的项目。
+ *
+ * 真实分析的结果是散的线索（Finding[]），这里按线索涉及的投标人组合聚成关联组（RelationGroup），
+ * 并生成页面要的关系图谱、九类覆盖、推理时间线与报告。
+ */
+import { useAuth } from '@/composables/useAuth'
+import { MISSING } from '@/fixtures/catalog'
+import { findingsApi, processApi, requirementsApi, runsApi } from '@/lib/api/inspection'
+import { biddersApi, documentsApi, membersApi, projectsApi } from '@/lib/api/project'
+import { CATEGORIES, GRADES, categoryMeta, gradeWeight } from '@/lib/grades'
+import type {
+  AnalysisReport,
+  AnalysisResult,
+  AnalysisRun,
+  AnalysisStep,
+  CategoryCoverage,
+  CategoryKey,
+  Clue,
+  ClueWeight,
+  DataSource,
+  Evidence,
+  IndustryKey,
+  JudgementCount,
+  MaterialBoard,
+  MaterialItem,
+  MaterialRole,
+  MissingData,
+  ModelOpinion,
+  ProjectCard,
+  ProjectDetail,
+  RelationGraph,
+  RelationGraphEdge,
+  RelationGraphNode,
+  RelationGroup,
+  ReviewInput,
+  ReviewLog,
+  ReviewVerdict,
+  ReviewVerdictValue,
+  RiskGrade,
+  RunningAnalysis,
+  TenderCheckResult,
+  TenderGrade,
+  TenderIssue,
+} from '@/lib/types/analysis'
+import { ANALYSIS_STEPS } from '@/lib/types/analysis'
+import type { Bidder, Document, Project } from '@/lib/types/project'
+import type { CoverageItem, Finding, Run, RunStep } from '@/lib/types/inspection'
+
+/** 与夹具材料页同一套分区文案，全站一致 */
+const ROLE_META: Array<{ role: MaterialRole; label: string; purpose: string }> = [
+  { role: 'tender', label: '招标文件', purpose: '看资格条件与评分办法，也用来排除照录招标文件的段落' },
+  { role: 'bid', label: '投标文件', purpose: '各家投标文件，至少两家才能互相比对' },
+  { role: 'platform', label: '平台导出表', purpose: '开标记录里的报价、制作机器码、上传地址、保证金账户' },
+  { role: 'evaluation', label: '评标资料', purpose: '评分汇总表与各位专家的评分表' },
+]
+
+/** 法定“视为串通”情形引用的条款：强规则的依据里出现这两条，才算法定情形 */
+const STATUTORY_BASIS = /(第三十七条|第四十条)/
+
+const B_KEYS = new Set<string>(CATEGORIES.map((item) => item.key))
+const TENDER_KEYS = new Set<string>(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'])
+
+/* ---------------------------------- 小工具 ---------------------------------- */
+
+const isRiskGrade = (value: string | null | undefined): value is RiskGrade =>
+  Boolean(value && (GRADES as readonly string[]).includes(value))
+
+/** 后端给的等级要在五个取值里；不在的按轻重就近归档 */
+function normalizeGrade(value: string | null | undefined): RiskGrade | null {
+  if (isRiskGrade(value)) return value
+  if (!value) return null
+  if (value === '重点关注' || value === '重点核查') return '重点核查'
+  if (value === '疑似风险' || value === '疑似异常') return '疑似异常'
+  if (value === '未发现异常线索') return '未发现异常'
+  return '一般关注'
+}
+
+const topGradeOf = (grades: RiskGrade[]): RiskGrade | null =>
+  grades.length
+    ? grades.reduce((best, grade) => (GRADES.indexOf(grade) < GRADES.indexOf(best) ? grade : best), grades[0]!)
+    : null
+
+/** 后端模型给的 stance：支持 / 削弱 / 不足以判断，对应页面的 支持 / 推翻 / 存疑 */
+const modelOpinionOf = (finding: Finding): ModelOpinion | null => {
+  const stance = finding.model?.grade
+  if (!stance) return null
+  if (stance === '支持') return '支持'
+  if (stance === '削弱') return '推翻'
+  return '存疑'
+}
+
+/** 线索在关联组里的分量：法定情形的强规则最硬，其余按规则强度 */
+const weightOf = (finding: Finding): ClueWeight => {
+  if (finding.rule_strength === 'weak') return 'weak'
+  return STATUTORY_BASIS.test(finding.basis) ? 'statutory' : 'strong'
+}
+
+/* ---------------------------------- 带时效的记忆 ---------------------------------- */
+
+const memoStore = new Map<string, { at: number; value: Promise<unknown> }>()
+function memo<T>(key: string, ttlMs: number, fetch: () => Promise<T>): Promise<T> {
+  const hit = memoStore.get(key)
+  if (hit && Date.now() - hit.at < ttlMs) return hit.value as Promise<T>
+  const value = fetch()
+  memoStore.set(key, { at: Date.now(), value })
+  return value
+}
+function dropMemo(prefix: string): void {
+  for (const key of [...memoStore.keys()]) if (key.startsWith(prefix)) memoStore.delete(key)
+}
+
+/** 正在跑的运行：进度要看步骤，记得短一点 */
+const runSteps = (runId: string): Promise<RunStep[]> =>
+  memo(`steps:${runId}`, 2500, async () => (await runsApi.get(runId)).steps ?? [])
+
+/** 完成过的运行：线索不会再变（复核走接口后单独失效），记得久一点 */
+const finishedFindings = (runId: string): Promise<Finding[]> =>
+  memo(`findings:${runId}`, 15000, async () => {
+    const detail = await runsApi.get(runId)
+    return (detail.findings ?? []).filter((item) => item.channel !== 'excluded')
+  })
+
+const excludedOf = (runId: string): Promise<Finding[]> =>
+  memo(`excluded:${runId}`, 15000, async () => {
+    try {
+      const list = await processApi.excluded(runId)
+      return list.filter((item) => item.channel === 'excluded')
+    } catch {
+      return []
+    }
+  })
+
+const graphDataOf = (runId: string) =>
+  memo(`graph:${runId}`, 15000, () => runsApi.graph(runId).catch(() => null))
+
+const requirementCountOf = (projectId: string): Promise<number> =>
+  memo(`req:${projectId}`, 60000, async () => {
+    try {
+      const page = await requirementsApi.list(projectId)
+      return page.total ?? 0
+    } catch {
+      return 0
+    }
+  })
+
+const projectNameOf = (projectId: string): Promise<string> =>
+  memo(`name:${projectId}`, 60000, () => projectsApi.get(projectId).then((project) => project.name))
+
+const refreshRun = (runId: string): Promise<Finding[]> => {
+  dropMemo(`findings:${runId}`)
+  dropMemo(`excluded:${runId}`)
+  dropMemo(`graph:${runId}`)
+  return finishedFindings(runId)
+}
+
+/* ---------------------------------- 运行与状态 ---------------------------------- */
+
+const midRuns = (runs: Run[]): Run[] => runs.filter((run) => run.stage === 'mid')
+const preRuns = (runs: Run[]): Run[] => runs.filter((run) => run.stage === 'pre')
+const latestFinishedMid = (runs: Run[]): Run | null => midRuns(runs).find((run) => run.status === 'succeeded') ?? null
+const hasActiveRun = (runs: Run[]): boolean => runs.some((run) => run.status === 'queued' || run.status === 'running')
+
+/** 引擎给的项目评级；还没有分析过为 null */
+function projectGradeOf(runs: Run[]): RiskGrade | null {
+  const rating = latestFinishedMid(runs)?.summary?.rating
+  return typeof rating === 'string' && isRiskGrade(rating) ? rating : null
+}
+
+/**
+ * 项目风险等级：按整改计划 6.8，缺平台导出表不再直接“暂无法评级”。
+ * 有线索就取证据最充分那个关联组的等级；没有关联组时才用引擎的结论。
+ */
+function gradeWithGroups(runs: Run[], groups: RelationGroup[]): RiskGrade | null {
+  if (groups.length) return topGradeOf(groups.map((group) => group.grade)) ?? null
+  return projectGradeOf(runs)
+}
+
+/** 项目状态：有在跑的分析是分析中；其余按有没有完成过的分析与待复核的组推 */
+function statusOf(runs: Run[], stage: string, pendingGroups: number): ProjectCard['status'] {
+  if (hasActiveRun(runs)) return 'running'
+  if (stage === 'archived') return 'done'
+  if (!latestFinishedMid(runs)) return 'preparing'
+  return pendingGroups > 0 ? 'reviewing' : 'done'
+}
+
+/* ---------------------------------- 线索 ---------------------------------- */
+
+/** 一条线索 = 一条 Finding 映射成三问。证据没有夹具那种页面内容，原文对照由页面用阅读器打开。 */
+function clueOf(finding: Finding): Clue | null {
+  if (!B_KEYS.has(finding.category)) return null
+  const grade = normalizeGrade(finding.grade) ?? '暂无法评级'
+  return {
+    id: finding.id,
+    rule_id: finding.rule_id,
+    category: finding.category as CategoryKey,
+    title: finding.title,
+    grade,
+    rule_grade: normalizeGrade(finding.grade) ?? grade,
+    model_opinion: modelOpinionOf(finding),
+    model_reason: finding.model?.reason ?? null,
+    weight: weightOf(finding),
+    evidence: finding.evidence.map((item, index): Evidence => {
+      const meta = (item.quote ?? '').startsWith('文档属性')
+      return {
+        id: `${finding.id}-e-${index}`,
+        kind: meta ? 'meta' : 'text',
+        document_id: item.document_id,
+        file_name: item.file_name,
+        bidder_id: item.bidder_id,
+        bidder_name: item.bidder_name,
+        page_no: item.page_no,
+        locator: meta ? '文档属性' : item.page_no ? `第 ${item.page_no} 页` : '原文',
+        quote: item.quote,
+        bbox: item.bbox,
+        page: null,
+      }
+    }),
+    fact:
+      finding.fact ||
+      finding.evidence
+        .map((item) => (item.quote ?? '').trim())
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((quote) => (quote.length > 60 ? `${quote.slice(0, 60)}…` : quote))
+        .join('；'),
+    inference: [finding.reason, finding.other_explanations].filter(Boolean).join(' '),
+    next_step: finding.suggestion,
+    review: {
+      verdict: reviewVerdictOf(finding),
+      note: finding.review_note ?? '',
+      reviewer: finding.reviewer,
+      reviewed_at: finding.reviewed_at,
+      history: (finding.review_history ?? []).map(reviewLogOf),
+    },
+  }
+}
+
+/**
+ * 证据编号按分析结果统一重排成 E-01、E-02…：界面上不出现内部编号。
+ * 引文里的 ISO 时间换成“2026-01-10 09:12”这种写法。
+ */
+const prettyQuote = (text: string): string =>
+  text.replace(/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?(?:\.\d+)?Z?/g, '$1 $2')
+
+function cluesOf(findings: Finding[]): Clue[] {
+  const clues = findings.map((item) => clueOf(item)).filter((item): item is Clue => Boolean(item))
+  let n = 0
+  for (const clue of clues) {
+    clue.evidence = clue.evidence.map((item) => {
+      n += 1
+      return { ...item, id: `E-${String(n).padStart(2, '0')}`, quote: prettyQuote(item.quote ?? '') }
+    })
+    clue.fact = prettyQuote(clue.fact)
+  }
+  return clues
+}
+
+/* ---------------------------------- 复核状态 ---------------------------------- */
+
+const PENDING_NOTE = '【待核】'
+
+/** 后端只有采纳、驳回、改判三种；“待核”用采纳加标记保存，读回来还原 */
+function reviewVerdictOf(finding: Finding): ReviewVerdictValue {
+  if (finding.review_status === 'pending') return 'pending'
+  if (finding.review_status === 'rejected') return 'excluded'
+  return (finding.review_note ?? '').startsWith(PENDING_NOTE) ? 'to_verify' : 'confirmed'
+}
+
+function reviewLogOf(record: { id: number; action: string; note: string; reviewer: string | null; created_at: string }): ReviewLog {
+  const verdict: ReviewVerdict =
+    record.note.startsWith(PENDING_NOTE) || record.action === 'regrade'
+      ? 'to_verify'
+      : record.action === 'reject'
+        ? 'excluded'
+        : 'confirmed'
+  return { id: String(record.id), verdict, note: record.note, reviewer: record.reviewer ?? '未记录', at: record.created_at }
+}
+
+/** 一组线索的复核状态：全部没复核是待复核；复核过的取最近一条 */
+function groupReviewOf(clues: Clue[]) {
+  const reviewed = clues.filter((clue) => clue.review.verdict !== 'pending')
+  if (!reviewed.length) {
+    return { verdict: 'pending' as ReviewVerdictValue, note: '', reviewer: null, reviewed_at: null, history: [] as ReviewLog[] }
+  }
+  const last = reviewed.reduce((best, clue) => ((clue.review.reviewed_at ?? '') > (best.review.reviewed_at ?? '') ? clue : best))
+  const history = clues
+    .flatMap((clue) => clue.review.history)
+    .sort((a, b) => b.at.localeCompare(a.at))
+  return { ...last.review, history }
+}
+
+/* ---------------------------------- 关联组与图谱 ---------------------------------- */
+
+/** 线索按投标人组合聚组：同一组投标人之间的线索合成一个关联组（与后端评级用同一把尺子） */
+function comboKey(clue: Clue): string {
+  const ids = [...new Set(clue.evidence.map((item) => item.bidder_id).filter((id): id is string => Boolean(id)))].sort()
+  if (ids.length) return ids.join('|')
+  const names = [...new Set(clue.evidence.map((item) => item.bidder_name).filter(Boolean))].sort()
+  return names.length ? names.join('|') : '未标明投标人'
+}
+
+function bidderNamesOf(clues: Clue[], bidders: Bidder[]): Array<{ id: string; name: string }> {
+  const byId = new Map(bidders.map((bidder) => [bidder.id, bidder.name]))
+  const found = new Map<string, string>()
+  for (const clue of clues) {
+    for (const item of clue.evidence) {
+      if (item.bidder_id && !found.has(item.bidder_id)) {
+        found.set(item.bidder_id, byId.get(item.bidder_id) ?? item.bidder_name ?? item.bidder_id)
+      }
+    }
+  }
+  return [...found.entries()].map(([id, name]) => ({ id, name }))
+}
+
+/**
+ * 一条线索直不直白：文档属性、账号、时间、账户这类一句话能说清的证据排在前面；
+ * 大段文字相似、图片相同排在后面（要读者自己判断像不像）。
+ */
+const PLAIN_ORDER = ['B1-03', 'B1-06', 'B1-01', 'B10-01', 'B2-02', 'B2-03', 'B1-07', 'B1-02', 'B4-01', 'B1-04', 'B6-01', 'B3-06', 'B3-01', 'B3-04']
+const plainnessOf = (clue: Clue): number => {
+  const index = PLAIN_ORDER.indexOf(clue.rule_id)
+  return index === -1 ? 0 : PLAIN_ORDER.length - index
+}
+
+/** 一条线索的一句话：规则名去掉后面的公司名，括号里补上证据要点（作者的账号、创建时间、公司属性等） */
+function hardestTextOf(clue: Clue): string {
+  const title = clue.title.replace(/（[^（）]*）\s*$/, '').trim()
+  // 证据的引文形如“文档属性 · 作者：张工”“联系人：张某；”：取冒号后面的值
+  const values = clue.evidence
+    .map((item) => (item.quote ?? '').replace(/^文档属性\s*·\s*/, '').replace(/[；;]$/, '').trim())
+    .map((text) => {
+      const colon = text.search(/[：:]/)
+      return colon === -1 ? text : text.slice(colon + 1).trim()
+    })
+    .filter(Boolean)
+  // 标题本身已经说清事实（相差几分钟、作者相同、同一把锁）时，不再补两个时间戳，免得又长又难读
+  if (/相差|相同|一致|同一个|同一把|重合|同源/.test(title)) return title
+  if (!values.length) return title
+  // 两条证据的值不同（比如两个创建时间）时，用“、”把两个值都写出来；相同就只写一次
+  const brief = values.length >= 2 && values[0] !== values[1] ? `${values[0]} 与 ${values[1]}` : values[0]!
+  const short = brief.length > 34 ? `${brief.slice(0, 34)}…` : brief
+  return title.includes(short) ? title : `${title}：${short}`
+}
+
+function buildGroups(clues: Clue[], bidders: Bidder[]): RelationGroup[] {
+  const buckets = new Map<string, Clue[]>()
+  for (const clue of clues) {
+    const key = comboKey(clue)
+    const bucket = buckets.get(key)
+    if (bucket) bucket.push(clue)
+    else buckets.set(key, [clue])
+  }
+  const groups: RelationGroup[] = []
+  for (const [key, bucket] of buckets) {
+    const biddersInGroup = bidderNamesOf(bucket, bidders)
+    const ids = biddersInGroup.map((item) => item.id)
+    const names = biddersInGroup.map((item) => item.name)
+    const grade = topGradeOf(bucket.map((clue) => clue.grade)) ?? '暂无法评级'
+    const subjectCategories = [...new Set(bucket.filter((clue) => categoryMeta(clue.category).kind === 'subject').map((clue) => clue.category))]
+    const behaviorCategories = [...new Set(bucket.filter((clue) => categoryMeta(clue.category).kind === 'behavior').map((clue) => clue.category))]
+    const statutory = bucket.some((clue) => clue.weight === 'statutory')
+    const hardestClue = [...bucket].sort(
+      (a, b) =>
+        GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) ||
+        plainnessOf(b) - plainnessOf(a) ||
+        b.evidence.length - a.evidence.length,
+    )[0]!
+    const hardestEvidence = hardestClue.evidence[0]
+    const reviewed = bucket.filter((clue) => clue.review.verdict !== 'pending').length
+    groups.push({
+      id: `g-${ids.length ? ids.join('-') : key}`,
+      bidder_ids: ids,
+      bidder_names: names,
+      grade,
+      subject_categories: subjectCategories.length,
+      behavior_categories: behaviorCategories.length,
+      statutory,
+      hardest: {
+        clue_id: hardestClue.id,
+        evidence_id: hardestEvidence?.id ?? hardestClue.id,
+        text: hardestTextOf(hardestClue),
+      },
+      clue_count: bucket.length,
+      clues: bucket,
+      conclusion:
+        `${names.join('、') || '未标明投标人'}之间存在 ${subjectCategories.length + behaviorCategories.length} 类特征、${bucket.length} 条线索` +
+        (statutory ? '，其中包含法定“视为串通”情形' : '') +
+        `，线索等级最高为${grade}。${hardestClue.title}。` +
+        (reviewed ? `已复核 ${reviewed} 条。` : '还没有复核。'),
+      missing: [],
+      review: groupReviewOf(bucket),
+    })
+  }
+  return groups.sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) || b.clue_count - a.clue_count)
+}
+
+/** 关系图谱：投标人节点，两个投标人之间每类特征一条连线 */
+function buildGraph(groups: RelationGroup[], bidders: Bidder[]): RelationGraph {
+  const byId = new Map(bidders.map((bidder) => [bidder.id, bidder]))
+  const nodes = new Map<string, RelationGraphNode>()
+  const edges = new Map<string, RelationGraphEdge>()
+  const clues = groups.flatMap((group) => group.clues)
+
+  for (const clue of clues) {
+    for (const item of clue.evidence) {
+      if (!item.bidder_id || nodes.has(item.bidder_id)) continue
+      const name = byId.get(item.bidder_id)?.name ?? item.bidder_name ?? item.bidder_id
+      nodes.set(item.bidder_id, { id: item.bidder_id, kind: 'bidder', label: name, bidder_id: item.bidder_id, grade: null, sub: '' })
+    }
+  }
+  for (const node of nodes.values()) {
+    const own = clues.filter((clue) => clue.evidence.some((item) => item.bidder_id === node.id))
+    node.grade = topGradeOf(own.map((clue) => clue.grade))
+    node.sub = own.length ? `线索 ${own.length} 条` : undefined
+  }
+
+  for (const clue of clues) {
+    const ids = [...new Set(clue.evidence.map((item) => item.bidder_id).filter((id): id is string => Boolean(id)))].sort()
+    for (let i = 0; i < ids.length; i += 1) {
+      for (let j = i + 1; j < ids.length; j += 1) {
+        const edgeId = `${ids[i]!}~${ids[j]!}~${clue.category}`
+        const existing = edges.get(edgeId)
+        if (existing) {
+          existing.clue_ids.push(clue.id)
+          existing.count += 1
+          existing.evidence_ids.push(...clue.evidence.map((item) => item.id))
+          if (GRADES.indexOf(clue.grade) < GRADES.indexOf(existing.grade)) {
+            existing.grade = clue.grade
+            existing.weight = gradeWeight(clue.grade)
+          }
+        } else {
+          edges.set(edgeId, {
+            id: edgeId,
+            source: ids[i]!,
+            target: ids[j]!,
+            clue_ids: [clue.id],
+            evidence_ids: clue.evidence.map((item) => item.id),
+            category: clue.category,
+            count: 1,
+            weight: gradeWeight(clue.grade),
+            grade: clue.grade,
+          })
+        }
+      }
+    }
+  }
+
+  return { nodes: [...nodes.values()], edges: [...edges.values()] }
+}
+
+/** 关联组数：从图谱的连线推（连过的投标人连成一个组）；没有图谱时为 0 */
+async function groupCountOf(runId: string): Promise<number> {
+  const graph = await graphDataOf(runId)
+  if (!graph?.edges?.length) return 0
+  const parent = new Map<string, string>()
+  const find = (id: string): string => {
+    const root = parent.get(id)
+    if (root === undefined || root === id) {
+      parent.set(id, root ?? id)
+      return root ?? id
+    }
+    return find(root)
+  }
+  for (const edge of graph.edges) {
+    const a = find(edge.source)
+    const b = find(edge.target)
+    if (a !== b) parent.set(a, b)
+  }
+  return new Set([...parent.keys()].map((id) => find(id))).size
+}
+
+/* ---------------------------------- 九类覆盖与待补数据 ---------------------------------- */
+
+function missingSpecPush(missing: MissingData[], projectId: string, key: string): void {
+  const spec = MISSING[key]
+  if (!spec || missing.some((item) => item.key === key)) return
+  missing.push({ ...spec, categories: [...spec.categories], action: { ...spec.action, to: spec.action.to.replace(':id', projectId) } })
+}
+
+/** 待补数据：材料缺什么、还有哪些类没核，都换算成“缺什么、补了能分析什么” */
+function missingOf(projectId: string, documents: Document[], coverage: CoverageItem[] | null): MissingData[] {
+  const missing: MissingData[] = []
+  const bids = documents.filter((item) => item.role === 'bid')
+  const board = {
+    platform: documents.some((item) => item.role === 'platform'),
+    evaluation: documents.some((item) => item.role === 'evaluation'),
+    parsedBids: bids.filter((item) => item.parse_status === 'parsed').length,
+    failed: documents.some((item) => item.parse_status === 'failed'),
+  }
+  if (!board.platform) missingSpecPush(missing, projectId, 'platform')
+  if (board.failed) missingSpecPush(missing, projectId, 'scan')
+  if (board.parsedBids < 2) missingSpecPush(missing, projectId, 'bids')
+  if (!board.evaluation) missingSpecPush(missing, projectId, 'evaluation')
+  for (const row of coverage ?? []) {
+    if (row.status !== '未核') continue
+    if (row.category === 'B6') missingSpecPush(missing, projectId, 'registry')
+    else if (row.category === 'B7' || row.category === 'B8') missingSpecPush(missing, projectId, 'history')
+    else if (row.category === 'B5') missingSpecPush(missing, projectId, 'evaluation')
+  }
+  return missing
+}
+
+/** 九类覆盖：优先用运行自带的覆盖行；没有时按线索算 */
+function coverageOf(clues: Clue[], coverage: CoverageItem[] | null, missing: MissingData[]): CategoryCoverage[] {
+  const hits = (key: CategoryKey) => clues.filter((clue) => clue.category === key).length
+  if (coverage?.length) {
+    return CATEGORIES.map(({ key }) => {
+      const row = coverage.find((item) => item.category === key)
+      if (!row) return { key, status: 'analysed' as const, hits: hits(key), missing: null, how: null }
+      if (row.status === '未核' && hits(key) === 0) {
+        const gap = missing.find((item) => item.categories.includes(key))
+        return {
+          key,
+          status: 'unanalysed' as const,
+          hits: 0,
+          missing: gap?.label ?? row.missing ?? '缺对照材料',
+          how: gap?.how ?? row.missing ?? '补齐材料后重新分析',
+        }
+      }
+      return { key, status: 'analysed' as const, hits: row.findings || hits(key), missing: null, how: null }
+    })
+  }
+  return CATEGORIES.map(({ key }) => ({ key, status: 'analysed' as const, hits: hits(key), missing: null, how: null }))
+}
+
+/* ---------------------------------- 项目与材料 ---------------------------------- */
+
+async function ownerOf(projectId: string): Promise<{ owner: string; reviewer: string | null }> {
+  try {
+    const members = await memo(`members:${projectId}`, 15000, () => membersApi.list(projectId))
+    const name = (member: { display_name: string; username: string }) => member.display_name || member.username
+    const owner = members.find((member) => member.role_in_project === 'owner')
+    const reviewer = members.find((member) => member.role_in_project === 'reviewer')
+    return { owner: owner ? name(owner) : '', reviewer: reviewer ? name(reviewer) : null }
+  } catch {
+    return { owner: '', reviewer: null }
+  }
+}
+
+async function projectCardOf(project: Project): Promise<ProjectCard> {
+  const [runs, members, biddersPage] = await Promise.all([
+    runsApi.list(project.id).catch(() => [] as Run[]),
+    ownerOf(project.id),
+    biddersApi.list(project.id).catch(() => ({ items: [] as Bidder[], total: 0 })),
+  ])
+  const run = latestFinishedMid(runs)
+  const clues = run ? cluesOf(await finishedFindings(run.id).catch(() => [] as Finding[])) : []
+  const groups = buildGroups(clues, biddersPage.items ?? [])
+  const pending = groups.filter((group) => group.review.verdict === 'pending').length
+  return {
+    id: project.id,
+    name: project.name,
+    // 后端没有行业字段：给 null，展示层按“通用”处理
+    industry: null as unknown as IndustryKey,
+    procurement_mode: project.procurement_mode ?? '未填写',
+    group: '未分组',
+    owner: members.owner || '未指定',
+    bidder_count: project.bidder_count,
+    document_count: project.document_count,
+    status: statusOf(runs, project.stage, pending),
+    grade: gradeWithGroups(runs, groups),
+    group_count: groups.length,
+    clue_count: clues.length,
+    hardest_evidence: groups[0]?.hardest.text ?? null,
+    analysis_count: midRuns(runs).length,
+    last_analysis_at: run?.started_at ?? null,
+    created_at: project.created_at,
+    source: 'live',
+  }
+}
+
+function materialItemOf(document: Document): MaterialItem {
+  return {
+    id: document.id,
+    role: document.role,
+    title: document.title,
+    file_name: document.file_name,
+    bidder_id: document.bidder_id,
+    bidder_name: document.bidder_name,
+    page_count: document.page_count,
+    size: document.size,
+    parse_status: document.parse_status,
+    version: document.version,
+    uploaded_at: document.created_at,
+    mime: document.mime,
+  }
+}
+
+const biddersOf = async (projectId: string): Promise<Bidder[]> =>
+  biddersApi.list(projectId).then((page) => page.items ?? []).catch(() => [] as Bidder[])
+
+const documentsOf = async (projectId: string): Promise<Document[]> =>
+  documentsApi.list(projectId).then((page) => page.items ?? []).catch(() => [] as Document[])
+
+/* ---------------------------------- 分析结果 ---------------------------------- */
+
+function judgementOf(clues: Clue[]): JudgementCount | null {
+  const judged = clues.filter((clue) => clue.model_opinion)
+  if (!judged.length) return null
+  return {
+    supported: judged.filter((clue) => clue.model_opinion === '支持').length,
+    overruled: judged.filter((clue) => clue.model_opinion === '推翻').length,
+    doubtful: judged.filter((clue) => clue.model_opinion === '存疑').length,
+  }
+}
+
+/** 推理时间线：按已有的线索写假设、取证、结论与没分析到的地方 */
+function timelineOf(clues: Clue[], groups: RelationGroup[], coverage: CoverageItem[] | null, bidderCount: number): AnalysisStep[] {
+  const unanalysed = (coverage ?? []).find((item) => item.status === '未核')
+  const steps: AnalysisStep[] = [
+    {
+      id: 't-hypothesis',
+      kind: 'hypothesis',
+      text: `先假设各家投标人独立编制投标文件，主体与行为特征互不重合；用 ${bidderCount} 家投标人的材料验证这个假设。`,
+      evidence_ids: [],
+    },
+    {
+      id: 't-evidence',
+      kind: 'evidence',
+      text: `逐条比对文档属性、联系方式、正文与报价，命中 ${clues.length} 条线索，聚成 ${groups.length} 个关联组。`,
+      evidence_ids: clues.slice(0, 6).flatMap((clue) => clue.evidence.slice(0, 2).map((item) => item.id)),
+    },
+  ]
+  steps.push({
+    id: 't-conclusion',
+    kind: 'conclusion',
+    text: groups.length
+      ? `${groups[0]!.bidder_names.join('、')}的线索最集中：${groups[0]!.hardest.text}，关联组定为${groups[0]!.grade}。`
+      : clues.length
+        ? '线索零散，还没有聚成关联组。'
+        : '已查范围内没有命中线索。',
+    evidence_ids: groups.length ? [groups[0]!.hardest.evidence_id] : [],
+  })
+  steps.push({
+    id: 't-missing',
+    kind: 'missing',
+    text: unanalysed?.missing ? `${unanalysed.missing}，「${categoryNameOf(unanalysed.category)}」没有分析到。` : '九类特征在已查范围内都已分析。',
+    evidence_ids: [],
+  })
+  return steps
+}
+
+const categoryNameOf = (key: string): string => CATEGORIES.find((item) => item.key === key)?.name ?? key
+
+async function analysisOf(projectId: string, run: Run, bidders: Bidder[]): Promise<AnalysisResult> {
+  const [findings, excluded, documents] = await Promise.all([finishedFindings(run.id), excludedOf(run.id), documentsOf(projectId)])
+  const clues = cluesOf(findings)
+  const groups = buildGroups(clues, bidders)
+  const coverageRows = Array.isArray(run.summary?.coverage) ? (run.summary.coverage as CoverageItem[]) : null
+  const missing = missingOf(projectId, documents, coverageRows)
+  const graph = buildGraph(groups, bidders)
+  const rating = run.summary?.rating
+  const engineGrade = typeof rating === 'string' && isRiskGrade(rating) ? rating : null
+  // 计划 6.8：有线索就按关联组定级，不因为缺平台导出表而放弃评级
+  const grade: RiskGrade = (groups.length ? topGradeOf(groups.map((group) => group.grade)) : engineGrade) ?? '未发现异常'
+  const reason = run.summary?.rating_reason
+  const gap = missing.length ? `还缺${missing.map((item) => item.label).join('、')}，${missing.map((item) => item.unlocks).join('；')}。` : ''
+  const conclusion =
+    groups.length
+      ? `发现 ${groups.length} 个关联组，线索等级最高为${grade}。${gap}`
+      : clues.length
+        ? `命中 ${clues.length} 条线索，还没有聚成关联组。${gap}`
+        : typeof reason === 'string' && reason
+          ? reason
+          : `已查范围内没有发现围标串标线索。${gap}`
+  return {
+    project_id: projectId,
+    run_id: run.id,
+    started_at: run.started_at ?? run.created_at,
+    finished_at: run.finished_at ?? new Date().toISOString(),
+    grade,
+    conclusion,
+    groups,
+    categories: coverageOf(clues, coverageRows, missing),
+    missing,
+    graph,
+    timeline: timelineOf(clues, groups, coverageRows, bidders.length),
+    excluded_count: excluded.length,
+    excluded_notes: [...new Set(excluded.map((item) => item.excluded_reason ?? item.title).filter(Boolean))].slice(0, 4),
+    judgement: judgementOf(clues),
+  }
+}
+
+/* ---------------------------------- 数据源 ---------------------------------- */
+
+export const liveSource: Pick<
+  DataSource,
+  | 'listProjects'
+  | 'getProject'
+  | 'getMaterials'
+  | 'getAnalysis'
+  | 'getProgress'
+  | 'listRuns'
+  | 'startAnalysis'
+  | 'reviewGroup'
+  | 'getReport'
+  | 'exportReport'
+  | 'getTenderCheck'
+  | 'runTenderCheck'
+> = {
+  async listProjects(): Promise<ProjectCard[]> {
+    const page = await projectsApi.list('', 1, 100)
+    // 种子数据里的内置项目不进列表：产品里只有真实项目与夹具项目两类
+    const real = (page.items ?? []).filter((project) => !project.is_sample)
+    const cards = await Promise.all(real.map((project) => projectCardOf(project).catch(() => null)))
+    return cards.filter((card): card is ProjectCard => Boolean(card))
+  },
+
+  async getProject(id): Promise<ProjectDetail> {
+    const [project, runs, members] = await Promise.all([projectsApi.get(id), runsApi.list(id), ownerOf(id)])
+    const run = latestFinishedMid(runs)
+    const bidders = await biddersOf(id)
+    const clues = run ? cluesOf(await finishedFindings(run.id).catch(() => [] as Finding[])) : []
+    const groups = buildGroups(clues, bidders)
+    const pending = groups.filter((group) => group.review.verdict === 'pending').length
+    return {
+      id: project.id,
+      name: project.name,
+      industry: null as unknown as IndustryKey,
+      procurement_mode: project.procurement_mode ?? '未填写',
+      group: '未分组',
+      owner: members.owner || '未指定',
+      bidder_count: project.bidder_count,
+      document_count: project.document_count,
+      status: statusOf(runs, project.stage, pending),
+      grade: gradeWithGroups(runs, groups),
+      group_count: groups.length,
+      clue_count: clues.length,
+      hardest_evidence: groups[0]?.hardest.text ?? null,
+      analysis_count: midRuns(runs).length,
+      last_analysis_at: run?.started_at ?? null,
+      created_at: project.created_at,
+      source: 'live',
+      pack: 'baseline',
+      model_judgement_enabled: (project as unknown as { model_judgement_enabled?: boolean }).model_judgement_enabled !== false,
+      reviewed_group_count: groups.filter((group) => group.review.verdict !== 'pending').length,
+      can_review: useAuth().has('finding.review'),
+    }
+  },
+
+  async getMaterials(projectId): Promise<MaterialBoard> {
+    const [documents, bidders] = await Promise.all([documentsOf(projectId), biddersOf(projectId)])
+    const byRole = (role: MaterialRole) => documents.filter((item) => item.role === role)
+    const bidderBoard = bidders.map((bidder) => {
+      const own = documents.filter((item) => item.bidder_id === bidder.id && item.role === 'bid')
+      return {
+        id: bidder.id,
+        name: bidder.name,
+        document_count: own.length,
+        ready: own.some((item) => item.parse_status === 'parsed'),
+      }
+    })
+    return {
+      project_id: projectId,
+      sections: ROLE_META.map(({ role, label, purpose }) => ({
+        role,
+        label,
+        purpose,
+        items: byRole(role).map(materialItemOf),
+      })),
+      bidders: bidderBoard,
+      missing: missingOf(projectId, documents, null),
+      ready: bidderBoard.filter((bidder) => bidder.ready).length >= 2,
+    }
+  },
+
+  async getAnalysis(projectId, runId): Promise<AnalysisResult | null> {
+    const runs = await runsApi.list(projectId)
+    const run = runId ? midRuns(runs).find((item) => item.id === runId && item.status === 'succeeded') : latestFinishedMid(runs)
+    if (!run) return null
+    return analysisOf(projectId, run, await biddersOf(projectId))
+  },
+
+  async getProgress(projectId): Promise<RunningAnalysis | null> {
+    const runs = await runsApi.list(projectId)
+    const run = midRuns(runs).find((item) => item.status === 'queued' || item.status === 'running')
+    if (!run) return null
+    const [steps, projectName] = await Promise.all([runSteps(run.id).catch(() => [] as RunStep[]), projectNameOf(projectId)])
+    const doneCount = steps.filter((item) => item.status === 'done').length
+    const step = run.status === 'queued' ? 1 : Math.min(ANALYSIS_STEPS.length, doneCount + 1)
+    const startedAt = run.started_at ?? run.created_at
+    return {
+      run_id: run.id,
+      project_id: projectId,
+      project_name: projectName,
+      step,
+      step_count: ANALYSIS_STEPS.length,
+      step_name: ANALYSIS_STEPS[step - 1] ?? '',
+      elapsed_seconds: Math.max(0, Math.floor((Date.now() - new Date(startedAt).getTime()) / 1000)),
+      started_at: startedAt,
+      steps: ANALYSIS_STEPS.map((name, index) => ({
+        name,
+        status: index + 1 < step ? 'done' : index + 1 === step ? 'running' : 'waiting',
+        note: index + 1 < step ? (steps[index]?.name ?? '') : '',
+      })),
+      graph: null,
+      timeline: [],
+    }
+  },
+
+  async listRuns(projectId): Promise<AnalysisRun[]> {
+    const runs = await runsApi.list(projectId)
+    return Promise.all(
+      midRuns(runs).map(async (run) => ({
+        id: run.id,
+        started_at: run.started_at ?? run.created_at,
+        finished_at: run.finished_at,
+        status: run.status === 'succeeded' ? ('finished' as const) : run.status === 'queued' || run.status === 'running' ? ('running' as const) : ('failed' as const),
+        grade: projectGradeOf([run]),
+        group_count: run.status === 'succeeded' ? await groupCountOf(run.id) : 0,
+        step: ANALYSIS_STEPS.length,
+        step_count: ANALYSIS_STEPS.length,
+        step_name: run.status === 'succeeded' ? '已完成' : run.status === 'queued' || run.status === 'running' ? '进行中' : '未完成',
+      })),
+    )
+  },
+
+  async startAnalysis(projectId): Promise<void> {
+    await runsApi.start(projectId, 'mid')
+  },
+
+  async reviewGroup(projectId, groupId, input: ReviewInput): Promise<RelationGroup> {
+    const runs = await runsApi.list(projectId)
+    const run = latestFinishedMid(runs)
+    if (!run) throw new Error('还没有完成过的分析')
+    const bidders = await biddersOf(projectId)
+    const group = buildGroups(cluesOf(await finishedFindings(run.id)), bidders).find((item) => item.id === groupId)
+    if (!group) throw new Error('没有这个关联组')
+    const targets = input.clue_ids?.length ? group.clues.filter((clue) => input.clue_ids?.includes(clue.id)) : group.clues
+    const note =
+      input.note.trim() ||
+      (input.verdict === 'excluded'
+        ? '排除：有合理解释，不计入结论'
+        : input.verdict === 'to_verify'
+          ? `${PENDING_NOTE}证据还不够，按“下一步核实什么”去补`
+          : '确认：证据成立，写进风险分析报告')
+    const action = input.verdict === 'excluded' ? 'reject' : 'accept'
+    for (const clue of targets) {
+      await findingsApi.review(clue.id, action, input.verdict === 'to_verify' ? `${PENDING_NOTE}${note.replace(PENDING_NOTE, '')}` : note)
+    }
+    const fresh = cluesOf(await refreshRun(run.id))
+    const updated = buildGroups(fresh, bidders).find((item) => item.id === groupId)
+    if (!updated) throw new Error('复核后没有取到这个关联组')
+    return updated
+  },
+
+  async getReport(projectId, runId): Promise<AnalysisReport> {
+    const [project, runs, members, bidders, documents] = await Promise.all([
+      projectsApi.get(projectId),
+      runsApi.list(projectId),
+      ownerOf(projectId),
+      biddersOf(projectId),
+      documentsOf(projectId),
+    ])
+    const run = runId ? midRuns(runs).find((item) => item.id === runId && item.status === 'succeeded') : latestFinishedMid(runs)
+    if (!run) throw new Error('还没有完成过的分析')
+    const result = await analysisOf(projectId, run, bidders)
+    const clues = result.groups.flatMap((group) => group.clues)
+    const reviews = clues
+      .flatMap((clue) => clue.review.history)
+      .sort((a, b) => b.at.localeCompare(a.at))
+    const analysed = result.categories.filter((item) => item.status === 'analysed').length
+    const bidderCount = project.bidder_count || bidders.length
+    return {
+      project: {
+        id: project.id,
+        name: project.name,
+        industry: null as unknown as IndustryKey,
+        procurement_mode: project.procurement_mode ?? '未填写',
+      },
+      run_id: run.id,
+      generated_at: run.finished_at ?? new Date().toISOString(),
+      grade: result.grade,
+      summary: {
+        bidder_count: bidderCount,
+        document_count: project.document_count || documents.length,
+        group_count: result.groups.length,
+        clue_count: clues.length,
+        excluded_count: result.excluded_count,
+        analysed,
+        paragraphs: [
+          result.conclusion,
+          `共比对 ${bidderCount} 家投标人的 ${documents.filter((item) => item.role === 'bid').length} 份投标文件，九类特征里分析了 ${analysed} 类，命中 ${clues.length} 条线索，聚成 ${result.groups.length} 个关联组。`,
+          result.excluded_count
+            ? `另有 ${result.excluded_count} 处相似经判断属于公共素材、统一模板或照录招标文件，不计入。`
+            : '',
+          reviews.length
+            ? `复核：${[...new Set(reviews.map((review) => review.reviewer))].join('、')}复核了 ${result.groups.filter((group) => group.review.verdict !== 'pending').length} 个关联组，其中确认 ${result.groups.filter((group) => group.review.verdict === 'confirmed').length} 个、排除 ${result.groups.filter((group) => group.review.verdict === 'excluded').length} 个、记为待核 ${result.groups.filter((group) => group.review.verdict === 'to_verify').length} 个。`
+            : '关联组还没有复核。',
+        ].filter(Boolean),
+      },
+      issues: result.groups.map((group) => ({
+        group_id: group.id,
+        bidders: group.bidder_names,
+        grade: group.grade,
+        review_status: group.review.verdict,
+        conclusion: group.conclusion,
+        clues: group.clues.map((clue) => ({
+          id: clue.id,
+          title: clue.title,
+          category: clue.category,
+          grade: clue.grade,
+          rule_grade: clue.rule_grade,
+          model_opinion: clue.model_opinion,
+          fact: clue.fact,
+          inference: clue.inference,
+          next_step: clue.next_step,
+          evidence_ids: clue.evidence.map((item) => item.id),
+        })),
+      })),
+      graph: result.graph,
+      unanalysed: result.categories
+        .filter((item) => item.status === 'unanalysed')
+        .map((item) => ({ category: item.key, reason: `缺${item.missing ?? '数据'}。${item.how ?? ''}` })),
+      record: {
+        operator: members.owner || '—',
+        reviewer: reviews[0]?.reviewer ?? members.reviewer ?? null,
+        date: reviews[0]?.at ?? run.finished_at,
+      },
+      reviews,
+    }
+  },
+
+  async exportReport(projectId, runId, format): Promise<void> {
+    let id = runId
+    if (!id) {
+      const runs = await runsApi.list(projectId)
+      id = latestFinishedMid(runs)?.id
+    }
+    if (!id) throw new Error('还没有完成过的分析')
+    const anchor = document.createElement('a')
+    anchor.href = runsApi.reportUrl(id, format)
+    anchor.rel = 'noopener'
+    document.body.append(anchor)
+    anchor.click()
+    anchor.remove()
+  },
+
+  async getTenderCheck(projectId): Promise<TenderCheckResult> {
+    const runs = await runsApi.list(projectId)
+    if (preRuns(runs).some((item) => item.status === 'queued' || item.status === 'running')) {
+      return { status: 'running', checked_at: null, requirement_count: 0, issues: [] }
+    }
+    const run = preRuns(runs).find((item) => item.status === 'succeeded')
+    if (!run) return { status: 'never', checked_at: null, requirement_count: 0, issues: [] }
+    const [requirements, findings] = await Promise.all([requirementCountOf(projectId), finishedFindings(run.id)])
+    return {
+      status: 'done',
+      checked_at: run.finished_at,
+      requirement_count: requirements,
+      issues: findings
+        .filter((item) => TENDER_KEYS.has(item.category))
+        .map(
+          (item): TenderIssue => ({
+            id: item.id,
+            category: item.category as TenderIssue['category'],
+            title: item.title,
+            grade: (['重点关注', '疑似风险'].includes(item.grade) ? item.grade : '疑似风险') as TenderGrade,
+            quote: item.fact || item.evidence[0]?.quote || item.title,
+            page_no: Math.max(0, ...item.evidence.map((evidence) => evidence.page_no)),
+            // 第一个带文件名的证据决定“点开原文”打开哪份招标文件、哪一页
+            document_id: item.evidence.find((evidence) => evidence.document_id)?.document_id ?? null,
+            file_name: item.evidence.find((evidence) => evidence.file_name)?.file_name ?? null,
+            suggestion: item.suggestion,
+            basis: item.basis,
+          }),
+        ),
+    }
+  },
+
+  async runTenderCheck(projectId): Promise<TenderCheckResult> {
+    const extract = await requirementsApi.extract(projectId).catch((error) => {
+      // 要求提取过一次后再提取，接口会拒绝：不算失败，接着跑分析
+      if (!(error instanceof Error)) throw error
+      return { count: -1 }
+    })
+    dropMemo(`req:${projectId}`)
+    await runsApi.start(projectId, 'pre')
+    return { status: 'running', checked_at: null, requirement_count: Math.max(0, extract.count), issues: [] }
+  },
+}

@@ -87,6 +87,65 @@ profiles:
       mid_max_reviews: 12
       mid_concurrency: 4
 
+  # ── 官方 DeepSeek：OpenAI 兼容接口，两档模型。
+  #    能力按实际情况声明：支持 JSON 输出与工具调用，不支持读图，
+  #    所以 vision_extract 不挂到这个组上（扫描页识别退回 OCR，而不是把图发给模型）。 ──
+  deepseek:
+    label: DeepSeek 官方
+    description: api.deepseek.com；deepseek-chat 走日常研判，deepseek-reasoner 兜底更难的推理
+    providers:
+      - name: official
+        type: openai_compatible
+        base_url: ${LLM_BASE_URL}
+        api_key: ${LLM_API_KEY}
+        timeout_s: 120
+        max_retries: 2
+        retry_backoff_s: 0.8
+        rate_limit_rpm: 60
+        enabled: true
+        priority: 1
+        models:
+          - id: main
+            remote_name: deepseek-chat
+            context_tokens: 64000
+            supports: { json_schema: true, tools: true, vision: false }
+          - id: backup
+            remote_name: deepseek-reasoner
+            context_tokens: 64000
+            supports: { json_schema: true, tools: true, vision: false }
+    routing:
+      clause_judge: [main, backup]
+      similarity_judge: [main, backup]
+      extraction: [main, backup]
+      rating_explainer: [main, backup]
+      assistant: [main, backup]
+      entity_extract: [backup, main]
+      relation_infer: [backup, main]
+    calls:
+      timeout_s: 120
+      max_retries: 2
+      retry_backoff_s: 0.8
+    rate_limit:
+      rpm: 60
+    circuit_breaker:
+      failures: 3
+      cooldown_seconds: 60
+    cache:
+      enabled: true
+      ttl_seconds: 86400
+      max_entries: 500
+    budget:
+      # 官方接口按 token 计费：单次分析限得更紧，避免一次跑飞
+      max_calls_per_run: 60
+      max_prompt_tokens: 240000
+      max_completion_tokens: 24000
+    tools:
+      enabled: true
+      max_rounds: 3
+    limits:
+      mid_max_reviews: 8
+      mid_concurrency: 2
+
   # ── 示例：另一套独立配置（内网模型或另一家网关）。去掉注释即可启用。 ──
   # local:
   #   label: 内网模型
