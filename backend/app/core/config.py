@@ -44,12 +44,14 @@ class Settings(BaseSettings):
     ocr_max_pages: int = 20
     # 登录会话的有效时长（小时）；期间有操作会自动续期
     session_ttl_hours: int = 12
-    # 反向代理（nginx）的地址。只有来自这些地址的 X-Forwarded-* 才被采信，
-    # 否则任何人都能伪造来源地址与 https 标记。多个用逗号分隔；* 表示全部采信（仅限内网自用）
+    # 反向代理（nginx）的地址或网段。只有来自这些来源的 X-Forwarded-* 才被采信，
+    # 否则任何人都能伪造来源地址与 https 标记。多个用逗号分隔，支持 CIDR；* 表示全部采信（仅限内网自用）
     trusted_proxies: str = "127.0.0.1,::1"
     # Cookie 是否只走 HTTPS。不填时按请求实际协议判断（反代后面就是 https）；
     # 站点启用 HTTPS 后可设为 true，强制带 Secure
     cookie_secure: bool | None = None
+    # 是否公开 /docs 与 /openapi.json。线上默认关闭：接口文档不需要给外部看
+    expose_docs: bool = False
     # 会话签名与凭据加密用的主密钥，只从环境变量读。不配时首次启动自动生成一份，存在数据目录下（不进版本管理）
     secret_key: str | None = None
     # 演示模式：登录页显示演示账号，示例项目可反复重置

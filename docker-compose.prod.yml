@@ -1,0 +1,64 @@
+# 生产部署：与宿主机 nginx 共存。
+# nginx 终止 TLS，转发到 127.0.0.1:8765；容器只绑本机回环，不直接对外。
+# 密钥一律放在服务器上的 .env（权限 600、不进版本管理），这里只引用变量名。
+#
+#   docker compose -f docker-compose.prod.yml up -d --build
+#
+# 与默认 compose 的差别：数据库不暴露端口、应用只绑 127.0.0.1、关掉演示模式、限制日志大小。
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: inspector
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD 必须在 .env 里设置}
+      POSTGRES_DB: inspector
+    volumes:
+      - inspector-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inspector -d inspector"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    # 数据库只在容器内网可达，不映射到宿主机
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      INSPECTOR_DATABASE_URL: postgresql://inspector:${POSTGRES_PASSWORD}@db:5432/inspector
+      INSPECTOR_SECRET_KEY: ${INSPECTOR_SECRET_KEY:?INSPECTOR_SECRET_KEY 必须在 .env 里设置}
+      INSPECTOR_DEMO_MODE: "false"
+      # 容器网关是受信任反代：nginx 在宿主机，容器的对端是 docker 网桥地址
+      INSPECTOR_TRUSTED_PROXIES: "172.16.0.0/12,127.0.0.1,::1"
+      INSPECTOR_COOKIE_SECURE: "true"
+      INSPECTOR_EXPOSE_DOCS: "false"
+      # 模型服务：只放变量名，值来自 .env
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_MODEL_BACKUP: ${LLM_MODEL_BACKUP:-}
+      HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+    volumes:
+      - inspector-data:/var/lib/inspector
+    ports:
+      # 只绑本机回环：外部只能经 nginx 进来
+      - "127.0.0.1:8765:8765"
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+volumes:
+  inspector-db:
+  inspector-data:

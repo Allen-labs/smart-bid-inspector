@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import ipaddress
 import logging
 import signal
 import sys
@@ -88,8 +89,33 @@ async def lifespan(_: FastAPI):
     await db.shutdown()
 
 
+def _trusted_peer(peer: str, trusted: str) -> bool:
+    """来源地址是否属于受信任代理：支持单个地址、CIDR 网段与 *。"""
+    rules = [item.strip() for item in trusted.split(",") if item.strip()]
+    if not rules:
+        return False
+    if "*" in rules:
+        return True
+    try:
+        address = ipaddress.ip_address(peer)
+    except ValueError:
+        return False
+    for rule in rules:
+        if rule == peer:
+            return True
+        try:
+            if address in ipaddress.ip_network(rule, strict=False):
+                return True
+        except ValueError:
+            continue
+    return False
+
+
 def create_app() -> FastAPI:
-    app = FastAPI(title="慧眼识标 API", version=VERSION, lifespan=lifespan)
+    settings = get_settings()
+    # 接口文档默认不对外：线上用不到，开着只会把攻击面白送出去
+    docs = {} if settings.expose_docs else {"docs_url": None, "redoc_url": None, "openapi_url": None}
+    app = FastAPI(title="慧眼识标 API", version=VERSION, lifespan=lifespan, **docs)
     install_handlers(app)
     # 响应压缩：JSON 与前端静态资源都能明显变小；1 KB 以下不压
     app.add_middleware(GZipMiddleware, minimum_size=1024)
@@ -144,8 +170,7 @@ def create_app() -> FastAPI:
         """
         settings = get_settings()
         peer = request.client.host if request.client else ""
-        trusted = {item.strip() for item in settings.trusted_proxies.split(",") if item.strip()}
-        if trusted and (peer in trusted or "*" in trusted):
+        if _trusted_peer(peer, settings.trusted_proxies):
             forwarded_for = request.headers.get("x-forwarded-for", "")
             if forwarded_for:
                 # 最左边是真实客户端；后面几段是逐层代理
