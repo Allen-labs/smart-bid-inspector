@@ -21,7 +21,14 @@ services:
       timeout: 5s
       retries: 10
     restart: unless-stopped
-    # 数据库只在容器内网可达，不映射到宿主机
+    # 数据库只在容器内网可达，不映射到宿主机。
+    # 数据库容器不做 read_only：pgvector 镜像在初始化时要写多个系统路径，
+    # 强行只读会让初始化失败、服务起不来。它的暴露面已经很小（无端口映射、仅内网）。
+    cap_drop: [ALL]
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID, SETPCAP, SYS_RESOURCE]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
     logging:
       driver: json-file
       options:
@@ -49,6 +56,7 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_MODEL_BACKUP: ${LLM_MODEL_BACKUP:-}
       HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+      # 库里的默认时区与字符集由驱动协商，这里不设，避免和宿主机不一致
     volumes:
       - inspector-data:/var/lib/inspector
     ports:
@@ -56,6 +64,15 @@ services:
       # 宿主端口用 8788 而不是 8765：这台机器上 8765 已被别的服务占用
       - "127.0.0.1:8788:8765"
     restart: unless-stopped
+    # 容器加固：应用需要写数据卷（上传、图库、日志），所以根文件系统只读 + 数据卷可写
+    read_only: true
+    tmpfs:
+      - /tmp:size=512m,mode=1777
+    cap_drop: [ALL]
+    cap_add: [CHOWN, SETUID, SETGID, DAC_OVERRIDE]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 512
     logging:
       driver: json-file
       options:

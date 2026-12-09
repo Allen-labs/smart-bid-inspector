@@ -26,7 +26,48 @@ SALT_BYTES = 16  # 每个账号一份随机盐，相同密码也不会撞出相�
 # scrypt 的内存需求约 128 * N * r 字节，这里约 16 MB；显式给上限，免得被 OpenSSL 的默认值卡住
 MAXMEM = 64 * 1024 * 1024
 
-MIN_PASSWORD_LENGTH = 8
+MIN_PASSWORD_LENGTH = 10
+
+# 公网服务的最低要求：长度之外再看字符种类。
+# 只卡长度不够——"1234567890""aaaaaaaaaa" 这类在弱口令表里排最前，
+# 攻击者一次字典就试到了；要求至少两类字符能把这类整片排除。
+MIN_PASSWORD_CLASSES = 2
+
+# 常见弱口令与站点相关的词：出现在密码里就直接拒绝。
+# 这张表不求全（完整字典是攻击者的事），只挡住最常见的自选密码。
+WEAK_PASSWORD_PARTS = (
+    "123456",
+    "123123",
+    "111111",
+    "000000",
+    "888888",
+    "666666",
+    "password",
+    "passwd",
+    "qwerty",
+    "abc123",
+    "admin",
+    "letmein",
+    "welcome",
+    "iloveyou",
+    "inspector",
+    "bidinspector",
+    "demo",
+)
+
+
+def password_class_count(password: str) -> int:
+    """密码里用到了几类字符：小写、大写、数字、符号。"""
+    classes = 0
+    if any(ch.islower() for ch in password):
+        classes += 1
+    if any(ch.isupper() for ch in password):
+        classes += 1
+    if any(ch.isdigit() for ch in password):
+        classes += 1
+    if any(not ch.isalnum() for ch in password):
+        classes += 1
+    return classes
 
 
 def hash_password(password: str) -> str:
@@ -67,4 +108,11 @@ def password_problem(password: str) -> str | None:
     """密码不合规时返回一句给人看的原因，合规则返回 None。"""
     if not password or len(password) < MIN_PASSWORD_LENGTH:
         return f"密码至少 {MIN_PASSWORD_LENGTH} 位"
+    if password_class_count(password) < MIN_PASSWORD_CLASSES:
+        return "密码要同时包含至少两类字符（小写字母、大写字母、数字、符号）"
+    lowered = password.lower()
+    if any(part in lowered for part in WEAK_PASSWORD_PARTS):
+        return "这个密码包含常见弱口令片段，换一个"
+    if len(set(password)) <= 3:
+        return "密码重复字符过多，换一个"
     return None

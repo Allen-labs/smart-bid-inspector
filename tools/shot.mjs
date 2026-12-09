@@ -48,7 +48,7 @@ const sizeOption = option.size ?? '1440x900'
 const outOption = option.out ?? 'data/tmp/shots'
 const waitOption = Number(option.wait ?? 1600)
 const userOption = option.user ?? 'demo-admin'
-const passwordOption = option.password ?? 'Demo@2026'
+const passwordOption = option.password ?? 'Sbi@Show2026'
 const chromeOption =
   option.chrome ?? process.env.CHROME_PATH ?? join(homedir(), 'AppData', 'Local', 'ms-playwright', 'chromium-1234', 'chrome-win64', 'chrome.exe')
 

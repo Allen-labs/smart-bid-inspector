@@ -26,7 +26,9 @@ SAMPLE_PROJECT_NAME = "2026 年浦东新区路灯养护项目"
 SAMPLE_DIR = REPO_DIR / "testdata" / "files"
 ANSWERS_FILE = REPO_DIR / "testdata" / "answers.yaml"
 
-DEMO_PASSWORD = "Demo@2026"
+# 演示账号口令：仅用于本机演示环境（INSPECTOR_DEMO_MODE=true）。
+# 必须满足 passwords.password_problem 的强度要求——演示账号不该是唯一能绕过策略的入口。
+DEMO_PASSWORD = "Sbi@Show2026"
 
 # 四个演示账号：角色代码取自 app/auth/permissions.py
 DEMO_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
