@@ -66,7 +66,7 @@ class ProbeIn(BaseModel):
 
 @router.get("/models")
 async def get_models(profile: str | None = Query(None)) -> dict:
-    """一组模型配置。密钥只回“是否已配”与末四位。"""
+    """一组模型配置。密钥只回“是否已配”，掩码不含任何真实字符。"""
     try:
         return model_settings.describe(profile)
     except model_settings.ModelConfigError as exc:
