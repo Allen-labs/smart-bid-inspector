@@ -43,6 +43,8 @@ async def _to_out(session: AsyncSession, rows: list[Project]) -> list[ProjectOut
             name=p.name,
             procurement_mode=p.procurement_mode,
             jurisdiction=p.jurisdiction,
+            industry=p.industry,
+            group_name=p.group_name,
             stage=p.stage,
             created_at=p.created_at,
             document_count=documents.get(p.id, 0),
@@ -121,6 +123,8 @@ async def create_project(body: ProjectCreate, session: AsyncSession = Depends(ge
         name=body.name.strip(),
         procurement_mode=body.procurement_mode,
         jurisdiction=body.jurisdiction.value,
+        industry=(body.industry or None),
+        group_name=(body.group_name or None),
         model_judgement_enabled=body.model_judgement_enabled,
     )
     session.add(project)

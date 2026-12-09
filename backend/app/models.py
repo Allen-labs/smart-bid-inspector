@@ -35,6 +35,10 @@ class Project(Base):
     name: Mapped[str] = mapped_column(String(200))
     procurement_mode: Mapped[str | None] = mapped_column(String(50))
     jurisdiction: Mapped[str] = mapped_column(String(20), default="gov")  # gov | construction | common
+    # 业务属性：行业与归口分组。列表按它们展示与筛选。
+    # 以前只有内置项目有这两项，真实项目一律显示“通用/未分组”，这一列等于没有信息
+    industry: Mapped[str | None] = mapped_column(String(30))
+    group_name: Mapped[str | None] = mapped_column(String(50))
     stage: Mapped[str] = mapped_column(String(20), default="draft")
     # 负责人与指定的复核人（users.id）；归档后只读。示例项目由“载入示例”生成，访客只能看它
     owner_id: Mapped[str | None] = mapped_column(String(32), index=True)

@@ -180,11 +180,28 @@ def install_one(base: str, cookie: str, folder: Path, *, replace: bool) -> dict:
             "name": name,
             "procurement_mode": manifest.get("procurement_mode", "公开招标"),
             "jurisdiction": manifest.get("jurisdiction", "common"),
+            # 行业与归口分组：列表按它们展示，不填就显示“通用/未分组”
+            "industry": manifest.get("industry"),
+            "group_name": manifest.get("group_name", "集团采购评审"),
         },
     )
     if status not in (200, 201):
         raise SystemExit(f"建项目失败：{status} {project}")
     project_id = project["id"]
+
+    # 把当前登录用户设为项目负责人：列表里的“经办人”取项目成员表的 owner，
+    # 不设就永远显示“未指定”，真实项目不该这样。
+    # /api/auth/me 直接返回用户对象（没有再包一层 user）
+    _, me = _request(base, "GET", "/api/auth/me", cookie=cookie)
+    user_id = me.get("id") or (me.get("user") or {}).get("id")
+    if user_id:
+        _request(
+            base,
+            "POST",
+            f"/api/projects/{project_id}/members",
+            cookie=cookie,
+            body={"user_id": user_id, "role_in_project": "owner"},
+        )
 
     # 投标人
     bidder_ids: dict[str, str] = {}

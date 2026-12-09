@@ -11,6 +11,9 @@ export interface Project {
   name: string
   procurement_mode: string | null
   jurisdiction: Jurisdiction
+  /** 行业与归口分组：列表按它们展示；未填写时为 null */
+  industry?: string | null
+  group_name?: string | null
   stage: string
   created_at: string
   document_count: number
@@ -28,6 +31,8 @@ export interface ProjectCreate {
   name: string
   procurement_mode?: string | null
   jurisdiction: Jurisdiction
+  industry?: string | null
+  group_name?: string | null
 }
 
 export interface ProjectUpdate {

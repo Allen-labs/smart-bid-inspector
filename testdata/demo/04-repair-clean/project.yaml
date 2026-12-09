@@ -1,6 +1,6 @@
 slug: 04-repair-clean
 name: 某中学教学楼维修改造工程
-industry: construction
+industry: repair_works
 procurement_mode: 公开招标
 jurisdiction: construction
 summary: 四家投标文件作者、设备、地址、报价均不同，正文各自编写，只有照录招标文件的公共条款相似。用来验证系统不制造假阳性。

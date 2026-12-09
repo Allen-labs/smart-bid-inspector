@@ -552,10 +552,9 @@ async function projectCardOf(project: Project): Promise<ProjectCard> {
   return {
     id: project.id,
     name: project.name,
-    // 后端没有行业字段：给 null，展示层按“通用”处理
-    industry: null as unknown as IndustryKey,
+    industry: (project.industry ?? null) as unknown as IndustryKey,
     procurement_mode: project.procurement_mode ?? '未填写',
-    group: '未分组',
+    group: project.group_name || '未分组',
     owner: members.owner || '未指定',
     bidder_count: project.bidder_count,
     document_count: project.document_count,
@@ -718,9 +717,9 @@ export const liveSource: Pick<
     return {
       id: project.id,
       name: project.name,
-      industry: null as unknown as IndustryKey,
+      industry: (project.industry ?? null) as unknown as IndustryKey,
       procurement_mode: project.procurement_mode ?? '未填写',
-      group: '未分组',
+      group: project.group_name || '未分组',
       owner: members.owner || '未指定',
       bidder_count: project.bidder_count,
       document_count: project.document_count,
@@ -867,7 +866,7 @@ export const liveSource: Pick<
       project: {
         id: project.id,
         name: project.name,
-        industry: null as unknown as IndustryKey,
+        industry: (project.industry ?? null) as unknown as IndustryKey,
         procurement_mode: project.procurement_mode ?? '未填写',
       },
       run_id: run.id,

@@ -32,6 +32,9 @@ class ProjectCreate(BaseModel):
     name: str = Field(min_length=1, max_length=200)
     procurement_mode: str | None = Field(default=None, max_length=50)
     jurisdiction: Jurisdiction = Jurisdiction.gov
+    # 业务属性：行业与归口分组，列表按它们展示；不填时列表显示“未填写”
+    industry: str | None = Field(default=None, max_length=30)
+    group_name: str | None = Field(default=None, max_length=50)
     # 这次分析要不要用模型研判；不填就是开
     model_judgement_enabled: bool = True
 
@@ -41,6 +44,8 @@ class ProjectOut(BaseModel):
     name: str
     procurement_mode: str | None
     jurisdiction: str
+    industry: str | None = None
+    group_name: str | None = None
     stage: str
     created_at: datetime
     document_count: int = 0
@@ -62,6 +67,8 @@ class ProjectUpdate(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=200)
     procurement_mode: str | None = Field(default=None, max_length=50)
     jurisdiction: Jurisdiction | None = None
+    industry: str | None = Field(default=None, max_length=30)
+    group_name: str | None = Field(default=None, max_length=50)
     stage: str | None = Field(default=None, max_length=20)
     reviewer_id: str | None = Field(default=None, max_length=32)
     model_judgement_enabled: bool | None = None
