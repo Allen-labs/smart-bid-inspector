@@ -41,6 +41,8 @@ services:
       INSPECTOR_TRUSTED_PROXIES: "172.16.0.0/12,127.0.0.1,::1"
       INSPECTOR_COOKIE_SECURE: "true"
       INSPECTOR_EXPOSE_DOCS: "false"
+      # 生产不显示内置项目：库里有什么就显示什么，不拿夹具数据充数
+      INSPECTOR_FIXTURES_ENABLED: "false"
       # 模型服务：只放变量名，值来自 .env
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}

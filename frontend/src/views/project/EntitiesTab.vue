@@ -369,7 +369,7 @@ const grouped = computed(() => {
       v-else
       :icon="GitBranch"
       title="还没有关系图"
-      description="这个项目还没有可用的分析结果。先做一次分析，或到材料里补齐投标人档案与外部数据。"
+      description="这个项目还没有可用的分析结果。先做一次分析，或到材料里补齐投标人档案与检索平台取回的数据。"
     />
 
     <p class="text-xs leading-[1.6] text-muted-foreground">

@@ -52,6 +52,9 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None
     # 是否公开 /docs 与 /openapi.json。线上默认关闭：接口文档不需要给外部看
     expose_docs: bool = False
+    # 是否启用内置项目与内置总览（本地演示、离线试用用）。
+    # 生产必须关掉：否则库里是空的，界面却显示内置的 6 个项目，等于在说谎
+    fixtures_enabled: bool = True
     # 会话签名与凭据加密用的主密钥，只从环境变量读。不配时首次启动自动生成一份，存在数据目录下（不进版本管理）
     secret_key: str | None = None
     # 演示模式：登录页显示演示账号，示例项目可反复重置

@@ -124,6 +124,11 @@ def create_app() -> FastAPI:
     async def root() -> dict:
         return {"name": "慧眼识标", "version": VERSION}
 
+    @app.get("/api/features")
+    async def features() -> dict:
+        """前端启动时读的环境开关。只回“有哪些能力”，不含任何配置细节。"""
+        return {"fixtures": get_settings().fixtures_enabled}
+
     @app.post("/api/admin/shutdown")
     async def shutdown_server() -> dict:
         """本机一键停止。触发服务的正常退出流程，数据库会被妥善关闭；

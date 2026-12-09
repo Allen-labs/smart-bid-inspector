@@ -8,8 +8,9 @@ import { RETRIEVAL_PLATFORM } from '@/fixtures/retrieval'
 import { RULE_LIBRARY } from '@/fixtures/rules'
 import { TENDER_CHECKS } from '@/fixtures/tenderChecks'
 import { liveSource } from '@/lib/data/live'
+import { fixturesEnabled } from '@/lib/data/features'
 import { liveRetrievalApi } from '@/lib/data/retrievalLive'
-import type { DataSource } from '@/lib/types/analysis'
+import type { DataSource, OverviewData } from '@/lib/types/analysis'
 import type { AgentSource, CredentialInput, ModelInput, RetrievalCredential, RetrievalSourceApi, RetrievalSourceInput } from '@/lib/types/agent'
 import type { Rule, RuleChangeAction, RuleInput, RuleLibrary, RuleLibrarySource } from '@/lib/types/library'
 
@@ -19,10 +20,57 @@ const isFixture = (id: string): boolean => FIXTURE_IDS.has(id)
 /** 页面要按来源换一种读法时（例如实体关系页）用它判断，不必自己再维护一份编号 */
 export const isFixtureProject = (id: string): boolean => isFixture(id)
 
+/**
+ * 只用真实项目算总览。生产（关掉夹具）走这里。
+ *
+ * 九类分布与报表清单目前只有内置夹具提供，真实项目这边先给空数组——
+ * 宁可空着，也不拿夹具的数字充数。
+ */
+async function liveOverview(): Promise<OverviewData> {
+  const projects = await liveSource.listProjects().catch(() => [])
+  const pending = projects.reduce((sum, item) => sum + (item.status === 'reviewing' ? 1 : 0), 0)
+  const reports = projects
+    .filter((item) => item.grade && item.last_analysis_at)
+    .sort((x, y) => (y.last_analysis_at ?? '').localeCompare(x.last_analysis_at ?? ''))
+    .slice(0, 4)
+    .map((item) => ({
+      project_id: item.id,
+      project_name: item.name,
+      grade: item.grade!,
+      generated_at: item.last_analysis_at!,
+      operator: item.owner,
+    }))
+  return {
+    metrics: [
+      { key: 'projects', label: '项目', value: projects.length, how: '全部项目，含还没有分析的', to: '/projects' },
+      { key: 'analyses', label: '分析次数', value: projects.reduce((sum, item) => sum + item.analysis_count, 0), how: '各项目分析次数的和，含进行中的', to: '/projects' },
+      { key: 'groups', label: '关联组', value: projects.reduce((sum, item) => sum + item.group_count, 0), how: '分析出的关联组，不含已排除的', to: '/projects?status=reviewing' },
+      { key: 'pending_review', label: '待复核', value: pending, how: '还没有复核完的项目', to: '/projects?status=reviewing' },
+    ],
+    running: [],
+    todo: [
+      { key: 'review', label: '待复核项目', value: pending, to: '/projects?status=reviewing' },
+      { key: 'data', label: '待补数据', value: projects.filter((item) => item.status === 'missing_data').length, to: '/projects?status=missing_data' },
+    ],
+    projects: projects.map((item) => ({ ...item, graph: null })),
+    categories: [],
+    reports,
+    generated_at: new Date().toISOString(),
+  }
+}
+
 /** 分析：总览、项目、材料、分析、报告。总览仍由夹具提供，项目其余部分按来源分流。 */
 export const analysisSource: DataSource = {
-  overview: () => fixtureSource.overview(),
+  async overview(): Promise<OverviewData> {
+    // 生产关掉夹具：只用真实项目算总览。库里没有项目时给一份诚实的空总览，
+    // 不能把内置的 6 个项目当成线上数据摆出来
+    if (await fixturesEnabled()) return fixtureSource.overview()
+    return liveOverview()
+  },
   async listProjects() {
+    if (!(await fixturesEnabled())) {
+      return liveSource.listProjects().catch(() => [])
+    }
     const fixtures = await fixtureSource.listProjects()
     let live: Awaited<ReturnType<typeof liveSource.listProjects>> = []
     try {
