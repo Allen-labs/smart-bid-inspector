@@ -1,0 +1,198 @@
+"""慧眼识标 SmartBidInspector 后端入口。"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import signal
+import sys
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.middleware.gzip import GZipMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from sqlalchemy import text
+
+from app.api import (
+    admin,
+    assistant,
+    auth,
+    bidders,
+    compare,
+    documents,
+    external,
+    health,
+    inspections,
+    kb,
+    knowledge,
+    members,
+    projects,
+    providers,
+    requirements,
+    samples,
+    system,
+)
+from app.api import (
+    entities as entities_api,
+)
+from app.api import (
+    models as models_api,
+)
+from app.api import runs as recent_runs
+from app.auth.middleware import install_auth
+from app.core import db
+from app.core.config import FRONTEND_DIST, VERSION, get_settings
+from app.core.errors import error_body, install_handlers
+from app.inspection.engine import mark_interrupted
+from app.kb import service as kb_service
+from app.models import Base
+from app.ops.migrations import run_migrations
+from app.providers import registry
+
+if sys.platform == "win32":
+    # psycopg 的异步模式在 Windows 上需要 Selector 事件循环
+    asyncio.set_event_loop_policy(asyncio.WindowsSelectorEventLoopPolicy())
+
+log = logging.getLogger("inspector")
+
+
+async def prepare_database() -> None:
+    """建表、跑迁移；顺带确认 pgvector 可用（向量检索要用）。"""
+    engine = await db.startup()
+    try:
+        async with engine.begin() as conn:
+            await conn.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        db.pgvector_ready = True
+    except Exception as exc:  # noqa: BLE001 - 没有 pgvector 也要能启动，由健康检查如实报告
+        log.warning("pgvector 不可用，语义检索将受影响：%s", type(exc).__name__)
+    async with engine.begin() as conn:
+        await conn.run_sync(Base.metadata.create_all)
+    # 知识库的表达式索引与向量列、核验任务表：各自幂等补齐，缺了也不影响其余功能
+    await kb_service.ensure_schema()
+    await registry.ensure_schema()
+    # 建表语句只管新库和新增的表；已有表的新列、索引等增量改动走带版本号的迁移
+    result = await run_migrations(engine, baseline_ready=True)
+    if result["applied"]:
+        log.info("本次执行了迁移：%s", "、".join(result["applied"]))
+    # 上次进程被强杀或退出时没跑完的运行：如实标成失败，不留“运行中”
+    interrupted = await mark_interrupted()
+    if interrupted:
+        log.warning("有 %d 次运行在上次退出时被中断，已标记为失败", interrupted)
+
+
+@asynccontextmanager
+async def lifespan(_: FastAPI):
+    await prepare_database()
+    yield
+    await db.shutdown()
+
+
+def create_app() -> FastAPI:
+    app = FastAPI(title="慧眼识标 API", version=VERSION, lifespan=lifespan)
+    install_handlers(app)
+    # 响应压缩：JSON 与前端静态资源都能明显变小；1 KB 以下不压
+    app.add_middleware(GZipMiddleware, minimum_size=1024)
+
+    @app.get("/api")
+    async def root() -> dict:
+        return {"name": "慧眼识标", "version": VERSION}
+
+    @app.post("/api/admin/shutdown")
+    async def shutdown_server() -> dict:
+        """本机一键停止。触发服务的正常退出流程，数据库会被妥善关闭；
+        强杀进程会让数据库来不及收尾，下次启动可能读到最后一次的残留状态。"""
+        asyncio.get_running_loop().call_later(0.5, signal.raise_signal, signal.SIGTERM)
+        return {"message": "正在停止"}
+
+    for router in (
+        health.router,
+        auth.router,
+        admin.router,
+        assistant.router,
+        assistant.policy_router,
+        models_api.router,
+        entities_api.router,
+        members.router,
+        projects.router,
+        bidders.router,
+        documents.router,
+        inspections.router,
+        compare.router,
+        recent_runs.router,
+        requirements.router,
+        kb.router,
+        knowledge.router,
+        # 项目知识：/projects/{id}/knowledge 与 projects.router 同一前缀，单独一个 router
+        knowledge.project_router,
+        providers.router,
+        samples.router,
+        system.router,
+        external.router,
+    ):
+        app.include_router(router, prefix="/api")
+
+    # 登录与权限：必须在启动前装上；它在路由之后注册也要写在前面，避免带着旧进程跑
+    install_auth(app)
+
+    @app.middleware("http")
+    async def forwarded_headers(request: Request, call_next):
+        """反代后面还原真实来源地址与协议。
+
+        只采信受信任代理（默认本机 nginx）发来的 X-Forwarded-For / X-Forwarded-Proto；
+        客户端直连时这两个头一律忽略，否则谁都能把自己写成内网地址、把 http 写成 https。
+        """
+        settings = get_settings()
+        peer = request.client.host if request.client else ""
+        trusted = {item.strip() for item in settings.trusted_proxies.split(",") if item.strip()}
+        if trusted and (peer in trusted or "*" in trusted):
+            forwarded_for = request.headers.get("x-forwarded-for", "")
+            if forwarded_for:
+                # 最左边是真实客户端；后面几段是逐层代理
+                real_ip = forwarded_for.split(",")[0].strip()
+                if real_ip:
+                    request.scope["client"] = (real_ip, 0)
+            proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+            if proto in {"http", "https"}:
+                request.scope["scheme"] = proto
+        return await call_next(request)
+
+    @app.middleware("http")
+    async def security_headers(request: Request, call_next):
+        """安全响应头：禁止被别的页面嵌入、禁止嗅探类型、不带来源信息、接口不缓存。"""
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        if request.url.path.startswith("/api"):
+            response.headers.setdefault("Cache-Control", "no-store")
+        return response
+
+    @app.middleware("http")
+    async def same_origin(request: Request, call_next):
+        """本机服务只接受同源写操作：别的网页不能往这里塞文件或删项目。"""
+        if request.method in {"POST", "PUT", "DELETE", "PATCH"}:
+            origin = request.headers.get("origin")
+            if origin and origin.split("//", 1)[-1] != request.headers.get("host"):
+                return JSONResponse(status_code=403, content=error_body("SYS_FORBIDDEN", "拒绝跨站请求"))
+        return await call_next(request)
+
+    # 前端构建产物由后端托管：单进程启动，本机一条命令就能跑。
+    # 前端用的是历史路由，深链接（/projects/xxx）刷新时也要返回首页，不能 404。
+    if FRONTEND_DIST.is_dir():
+        app.mount("/assets", StaticFiles(directory=FRONTEND_DIST / "assets"), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        async def spa(full_path: str):
+            if full_path.startswith("api/") or full_path.startswith("api"):
+                raise HTTPException(status_code=404, detail="接口不存在")
+            target = (FRONTEND_DIST / full_path).resolve()
+            if full_path and target.is_file() and FRONTEND_DIST.resolve() in target.parents:
+                return FileResponse(target)
+            return FileResponse(FRONTEND_DIST / "index.html")
+
+    return app
+
+
+app = create_app()

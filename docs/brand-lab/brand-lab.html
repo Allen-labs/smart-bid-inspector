@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>标志方案</title>
+<style>
+  :root { --ink:#0f172a; --muted:#64748b; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:"Segoe UI","Microsoft YaHei UI",system-ui,sans-serif; color:var(--ink); background:#fff; }
+  .page { padding:40px 48px 64px; }
+  h1 { font-size:18px; font-weight:600; margin:0 0 4px; }
+  .sub { font-size:12.5px; color:var(--muted); margin:0 0 32px; }
+  .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:28px; }
+  .card { border:1px solid #e2e8f0; border-radius:12px; overflow:hidden; }
+  .row { display:flex; align-items:center; justify-content:center; min-height:132px; gap:28px; }
+  .row.light { background:#fff; }
+  .row.tinted { background:#f8fafc; }
+  .row.dark { background:#0b1626; color:#fff; }
+  .meta { padding:12px 14px 14px; border-top:1px solid #eef2f7; }
+  .name { font-size:13px; font-weight:600; }
+  .note { font-size:11.5px; color:var(--muted); margin-top:3px; line-height:1.6; }
+  .lockup { display:flex; align-items:center; gap:10px; }
+  .word { font-size:17px; font-weight:600; letter-spacing:0.02em; }
+  .tag { font-size:10.5px; letter-spacing:0.18em; color:#8ba0b8; margin-top:2px; }
+  .sm { font-size:11px; color:var(--muted); }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>慧眼识标 · 标志方案</h1>
+  <p class="sub">每个方案看三件事：16–20px 是否清楚、单色是否成立、能否和字标组成稳定锁定。深色底用于导航与登录页。</p>
+  <div class="grid">
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <g stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M4 11V8a4 4 0 0 1 4-4h3"/><path d="M21 4h3a4 4 0 0 1 4 4v3"/><path d="M28 21v3a4 4 0 0 1-4 4h-3"/><path d="M11 28H8a4 4 0 0 1-4-4v-3"/></g>
+          <circle cx="16" cy="16" r="5.2" stroke="currentColor" stroke-width="2.2"/><circle cx="16" cy="16" r="1.9" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <g stroke="currentColor" stroke-width="2.8" stroke-linecap="round"><path d="M4 11V8a4 4 0 0 1 4-4h3"/><path d="M21 4h3a4 4 0 0 1 4 4v3"/><path d="M28 21v3a4 4 0 0 1-4 4h-3"/><path d="M11 28H8a4 4 0 0 1-4-4v-3"/></g>
+          <circle cx="16" cy="16" r="5.4" stroke="currentColor" stroke-width="2.4"/><circle cx="16" cy="16" r="2" fill="currentColor"/>
+        </svg>
+        <div class="lockup">
+          <div>
+            <div class="word">慧眼识标</div>
+            <div class="tag">BID INSPECTION</div>
+          </div>
+        </div>
+      </div>
+      <div class="meta"><div class="name">现用：取景框 + 靶点</div><div class="note">四角描边在小尺寸下变成噪点，中间同心圆是最常见的靶心语汇，缺乏识别度。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <path d="M5 7.5 15.6 16 5 24.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27 7.5 16.4 16 27 24.5" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="14.2" y="14.2" width="3.6" height="3.6" rx="0.9" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <path d="M5 7.5 15.6 16 5 24.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M27 7.5 16.4 16 27 24.5" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+          <rect x="14" y="14" width="4" height="4" rx="1" fill="currentColor"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">A · 收束</div><div class="note">两个折角向中心收束，构成一只抽象的眼；中心方块是落点。几何、无描边噪点，20px 仍成立。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <rect x="3.5" y="11.5" width="17" height="17" rx="3.2" stroke="currentColor" stroke-width="2.6"/>
+          <rect x="11.5" y="3.5" width="17" height="17" rx="3.2" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <rect x="3" y="12" width="17" height="17" rx="3.4" stroke="currentColor" stroke-width="2.9"/>
+          <rect x="12" y="3" width="17" height="17" rx="3.4" fill="currentColor"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">B · 双面</div><div class="note">一实一虚两个面交错，读作“从两面看同一份文件”。最抽象、最像设计过的标志，但与“审查”关联需靠字标。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <rect x="3.2" y="3.2" width="25.6" height="25.6" rx="7" stroke="currentColor" stroke-width="2.6"/>
+          <path d="M9.8 16.4l4.3 4.4 8.1-9" stroke="currentColor" stroke-width="3.1" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <rect x="3" y="3" width="26" height="26" rx="7.5" stroke="currentColor" stroke-width="3"/>
+          <path d="M9.6 16.4l4.4 4.5 8.3-9.2" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">C · 审查章</div><div class="note">方圆内一枚勾，意为“审过、有结论”。最直白稳妥，但“方框加勾”在工具类产品里过于常见。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <path d="M6.4 4h12.2L26 11.4V26a2 2 0 0 1-2 2H6.4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M18.4 4v7.6H26" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+          <path d="M9.4 20.6h12.4" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <path d="M6.2 3.6h12.6L26.4 11.2V26a2.2 2.2 0 0 1-2.2 2.2H6.2A2.2 2.2 0 0 1 4 26V5.8a2.2 2.2 0 0 1 2.2-2.2z" stroke="currentColor" stroke-width="2.7" stroke-linejoin="round"/>
+          <path d="M9.2 20.8h12.6" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">D · 判定线</div><div class="note">文件轮廓加一条加重线，意为“划到这一条”。务实，但文件图标同样常见，且折角在 16px 会糊。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <path d="M6.2 27 16 5.4 25.8 27" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M11.2 18.6h9.6" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <path d="M5.6 27.4 16 4.6l10.4 22.8" stroke="currentColor" stroke-width="3.3" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M10.8 18.8h10.4" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">E · 标</div><div class="note">“标”字去掉木字旁后的骨架，也像一支向上的箭头（中标）。仅用两笔，扩展性最好，可单色印在任何材质上。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <path d="M16 3.5 29 27H3z" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+          <circle cx="16" cy="18.4" r="3.4" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <path d="M16 3 29.4 27.4H2.6z" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+          <circle cx="16" cy="18.6" r="3.7" fill="currentColor"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">F · 靶</div><div class="note">三角靶加实心点，最接近“瞄准标的”的意思。识别快，但三角形在标识里偏随意，正式感弱于 A/E。</div></div>
+    </div>
+
+    <div class="card">
+      <div class="row light">
+        <svg width="64" height="64" viewBox="0 0 32 32" fill="none">
+          <path d="M4.5 12.2 16 4.5l11.5 7.7v12.4a2 2 0 0 1-2 2H6.5a2 2 0 0 1-2-2z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>
+          <path d="M16 11.6v13" stroke="currentColor" stroke-width="3.1" stroke-linecap="round"/>
+          <circle cx="16" cy="9.2" r="1.9" fill="currentColor"/>
+        </svg>
+      </div>
+      <div class="row dark" style="min-height:76px">
+        <svg width="20" height="20" viewBox="0 0 32 32" fill="none">
+          <path d="M4.2 12 16 4l11.8 8v12.6a2.2 2.2 0 0 1-2.2 2.2H6.4a2.2 2.2 0 0 1-2.2-2.2z" stroke="currentColor" stroke-width="2.9" stroke-linejoin="round"/>
+          <path d="M16 11.4v13.4" stroke="currentColor" stroke-width="3.3" stroke-linecap="round"/>
+        </svg>
+        <div class="lockup"><div><div class="word">慧眼识标</div><div class="tag">BID INSPECTION</div></div></div>
+      </div>
+      <div class="meta"><div class="name">G · 卷宗</div><div class="note">档案封面加中缝，像一份被抽出来的卷宗。有行业气质，但“法院卷宗”联想偏强，容易被读成律所产品。</div></div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

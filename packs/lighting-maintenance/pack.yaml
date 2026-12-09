@@ -1,0 +1,9 @@
+# 领域包清单。引擎按这个文件找规则与词典，代码里不再写死路径。
+# 新增一个行业：复制这个目录、改内容，引擎代码不动。
+id: lighting-maintenance
+name: 照明设施养护
+enabled: true
+rules:
+  pre_tender: rules/pre_tender.yaml
+  mid_bid: rules/mid_bid.yaml
+lexicon: lexicon/requirements.yaml

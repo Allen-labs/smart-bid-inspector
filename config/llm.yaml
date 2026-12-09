@@ -1,0 +1,102 @@
+# 模型服务配置：按「配置组（profile）」组织，一组就是一套完整可用的接入。
+#
+# 一个配置组里可以写：
+#   - 多个 provider（提供方）：每个提供方有地址、密钥变量名、超时、限流；
+#   - 每个 provider 下多个 model（模型）：都写清楚远程名与能力；
+#   - 本组自己的 routing：哪类任务先试哪个模型；
+#   - 本组自己的限流、超时、重试、缓存、工具上限。
+#
+# 运行时用 active 指定当前生效的组；环境变量 INSPECTOR_LLM_PROFILE 可以覆盖。
+# 界面「模型服务」页按组展示：新建组、切换组、在组里增删 provider 与 model、录入密钥、探连通。
+#
+# 密钥一律不写在这里：只写 ${环境变量名}，值放在本机 secrets 或环境变量里，不进版本库。
+# 地址与模型名的占位符也支持 ${...}，所以同一份配置可以在不同环境装不同的值。
+
+# 当前生效的配置组。名字是下面 profiles 的 key。
+active: default
+
+profiles:
+  # ── 默认组：通用的 OpenAI 兼容接入。不写死任何厂商名，换网关只改这一组。 ──
+  default:
+    label: 默认配置
+    description: 通用 OpenAI 兼容接入；地址、模型名、密钥都在这一组里配
+    providers:
+      - name: primary
+        type: openai_compatible
+        base_url: ${LLM_BASE_URL}
+        api_key: ${LLM_API_KEY}
+        timeout_s: 60
+        max_retries: 2
+        retry_backoff_s: 0.5
+        rate_limit_rpm: 120
+        enabled: true
+        priority: 1
+        models:
+          - id: main
+            remote_name: ${LLM_MODEL}
+            context_tokens: 128000
+            supports: { json_schema: true, tools: true, vision: true }
+          - id: backup
+            remote_name: ${LLM_MODEL_BACKUP}
+            context_tokens: 128000
+            supports: { json_schema: true, tools: true, vision: false }
+
+      # 再挂一个提供方：主提供方连不上时按 priority 顺延。
+      # - name: secondary
+      #   type: openai_compatible
+      #   base_url: ${SECONDARY_LLM_BASE_URL}
+      #   api_key: ${SECONDARY_LLM_API_KEY}
+      #   enabled: false
+      #   priority: 2
+      #   models:
+      #     - id: main
+      #       remote_name: ${SECONDARY_LLM_MODEL}
+
+    # 本组的路由：任务 → 按顺序尝试的模型 id（本组任意提供方下的 id）。
+    routing:
+      clause_judge: [main, backup]
+      similarity_judge: [main, backup]
+      extraction: [main, backup]
+      rating_explainer: [main, backup]
+      vision_extract: [main]
+      assistant: [main, backup]
+      entity_extract: [main, backup]
+      relation_infer: [main, backup]
+
+    calls:
+      timeout_s: 60
+      max_retries: 2
+      retry_backoff_s: 0.5
+    rate_limit:
+      rpm: 120
+    circuit_breaker:
+      failures: 3
+      cooldown_seconds: 60
+    cache:
+      enabled: false
+      ttl_seconds: 86400
+      max_entries: 500
+    budget:
+      max_calls_per_run: 150
+      max_prompt_tokens: 600000
+      max_completion_tokens: 60000
+    tools:
+      enabled: true
+      max_rounds: 3
+    limits:
+      mid_max_reviews: 12
+      mid_concurrency: 4
+
+  # ── 示例：另一套独立配置（内网模型或另一家网关）。去掉注释即可启用。 ──
+  # local:
+  #   label: 内网模型
+  #   description: 部署在内网的推理服务，走 OpenAI 兼容接口
+  #   providers:
+  #     - name: local
+  #       base_url: http://10.0.0.10:8000/v1
+  #       api_key: ${LOCAL_LLM_API_KEY}
+  #       models:
+  #         - id: main
+  #           remote_name: qwen3-32b
+  #   routing:
+  #     clause_judge: [main]

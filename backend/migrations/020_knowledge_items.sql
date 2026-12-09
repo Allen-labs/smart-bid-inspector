@@ -1,0 +1,33 @@
+-- 知识条目：三层（公用、领域、项目）加六个集合（法规、规则、标准、范例、案例、术语）。
+-- 条目是“这件事”，版本是“这件事的某一版内容”；只废止不删除，历史结论才能追溯当时依据的是哪一版。
+CREATE TABLE IF NOT EXISTS knowledge_items (
+    id varchar(32) PRIMARY KEY,
+    collection varchar(20) NOT NULL,
+    layer varchar(20) NOT NULL,
+    domain varchar(60),
+    project_id varchar(32),
+    title varchar(300) NOT NULL,
+    source varchar(300),
+    source_url varchar(500),
+    legal_level varchar(50),
+    effective_from date,
+    effective_to date,
+    wording varchar(20),
+    credibility varchar(20),
+    status varchar(20) NOT NULL DEFAULT 'draft',
+    current_version_id varchar(32),
+    published_version_id varchar(32),
+    replaced_by varchar(32),
+    created_by varchar(50),
+    reviewed_by varchar(50),
+    published_at timestamptz,
+    created_at timestamptz NOT NULL DEFAULT now(),
+    updated_at timestamptz NOT NULL DEFAULT now(),
+    strength varchar(10) NOT NULL DEFAULT 'weak',
+    enabled boolean NOT NULL DEFAULT true,
+    hit_count integer NOT NULL DEFAULT 0,
+    project_kind varchar(20),
+    origin varchar(160),
+    needs_recheck boolean NOT NULL DEFAULT false,
+    recheck_reason text
+);

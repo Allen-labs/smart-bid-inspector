@@ -1,0 +1,281 @@
+# 核验源注册表：五类核验源。新增一个核验源只加这里一条；接口类另加一个适配器实现。
+#
+# kind：regulation 法规库、standard 标准库、qualification 资质平台、public 公开数据、manual 人工
+# access：决定降级链怎么走
+#   local  本地库比对，不出网（法规库、行业标准库）
+#   api    官方接口，需要凭据与联网策略放行
+#   manual 官方没有接口：任何模式下都不出网，只生成人工核验任务
+# has_official_api：官方是否提供接口。false 且 access 不是 local 的核验源永不出网。
+# mode：默认模式。off 关闭、live 实时接口、snapshot 快照、demo 演示数据、manual 人工核验
+# default_blocked_reason：这条核验源受阻时默认记的原因，取值见 app/external/reasons.py 的九类
+# blocked_reasons：这条核验源可能出现的受阻原因
+# fields：这条核验源取哪些字段（只取与审查相关的字段）
+# mapping：我方字段 → 接口返回字段；接口返回里没映射的字段一律丢弃
+# refresh_interval_days：更新周期（天）；cache_ttl_hours：缓存有效期（小时）
+# domain：受限（白名单）模式下出网要匹配的域名
+
+egress_allowlist:
+  - api.qichacha.com
+  - open.api.tianyancha.com
+  - api.bochaai.com
+
+default_cache_ttl_hours: 24
+
+verifiers:
+  - code: regulation-library
+    name: 法规库
+    kind: regulation
+    access: local
+    has_official_api: false
+    official_url: ""
+    mode: live
+    refresh_interval_days: 30
+    cache_ttl_hours: 24
+    fields: [法规全称, 条款序数, 条文摘录, 效力层级, 有效期]
+    blocked_reasons: [material_missing, needs_confirmation]
+    default_blocked_reason: material_missing
+    evidence: none
+    description: 本地法规库比对：从已发布的法规条目里取条文，不出网。
+
+  - code: standard-library
+    name: 行业标准库
+    kind: standard
+    access: local
+    has_official_api: false
+    official_url: ""
+    mode: live
+    refresh_interval_days: 30
+    cache_ttl_hours: 24
+    fields: [标准名称, 指标名称, 限值, 单位, 测试方法, 适用条件]
+    blocked_reasons: [material_missing, needs_confirmation]
+    default_blocked_reason: material_missing
+    evidence: none
+    description: 本地行业标准库比对：从已导入的标准里取指标限值，不出网。
+
+  - code: mohurd-jzsc
+    name: 四库一平台企业资质
+    kind: qualification
+    access: manual
+    has_official_api: false
+    official_url: https://jzsc.mohurd.gov.cn/data/company
+    mode: manual
+    refresh_interval_days: 90
+    cache_ttl_hours: 0
+    fields: [企业名称, 统一社会信用代码, 资质类别, 资质等级, 有效期]
+    blocked_reasons: [authorization_required, captcha_required, login_required]
+    default_blocked_reason: authorization_required
+    evidence: screenshot
+    description: 官方没有公开接口：只生成人工核验任务，由人登录官方入口核验并留存截图。
+
+  - code: cnca-cert
+    name: 全国认证认可信息公共服务平台
+    kind: qualification
+    access: manual
+    has_official_api: false
+    official_url: https://cx.cnca.cn/
+    mode: manual
+    refresh_interval_days: 90
+    cache_ttl_hours: 0
+    fields: [证书编号, 获证组织, 认证机构, 认证项目, 有效期, 证书状态]
+    blocked_reasons: [authorization_required, captcha_required]
+    default_blocked_reason: authorization_required
+    evidence: screenshot
+    description: 官方没有接口：只生成人工核验任务。
+
+  - code: nea-license
+    name: 国家能源局资质和信用信息系统
+    kind: qualification
+    access: manual
+    has_official_api: false
+    official_url: https://zzhc.nea.gov.cn/
+    mode: manual
+    refresh_interval_days: 90
+    cache_ttl_hours: 0
+    fields: [许可证编号, 许可类别, 许可等级, 有效期, 证书状态]
+    blocked_reasons: [authorization_required, captcha_required]
+    default_blocked_reason: authorization_required
+    evidence: screenshot
+    description: 官方没有接口：只生成人工核验任务。
+
+  - code: gsxt-enterprise
+    name: 国家企业信用信息公示系统
+    kind: public
+    access: manual
+    has_official_api: false
+    official_url: https://www.gsxt.gov.cn/
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [企业名称, 统一社会信用代码, 法定代表人, 股东, 注册地址, 联系电话, 登记状态]
+    blocked_reasons: [captcha_required, login_required, site_unreachable]
+    default_blocked_reason: captcha_required
+    evidence: screenshot
+    description: 官方入口有反爬挑战：不抓取、不绕过验证码，只生成人工核验任务。
+
+  - code: qcc-open
+    name: 企查查开放平台（工商与关联）
+    kind: public
+    access: api
+    has_official_api: true
+    official_url: https://open.qichacha.com/
+    domain: api.qichacha.com
+    base_url: https://api.qichacha.com
+    path: /ECIV4/Search/Company
+    mode: off
+    refresh_interval_days: 7
+    cache_ttl_hours: 24
+    fields: [企业名称, 统一社会信用代码, 法定代表人, 股东, 实际控制人, 注册地址, 联系电话]
+    blocked_reasons: [credential_missing, account_expired, rate_limited, site_unreachable]
+    default_blocked_reason: credential_missing
+    evidence: none
+    mapping:
+      name: Name
+      credit_code: CreditCode
+      legal_person: OperName
+      shareholders: Partners
+      controller: ActualController
+      address: Address
+      phone: Phone
+      co_bids: BidRecords
+    description: 官方接口，需要企业实名与白名单；默认关闭，配好凭据并放行联网策略后才调用。
+
+  - code: tianyancha-open
+    name: 天眼查开放平台（工商与关联）
+    kind: public
+    access: api
+    has_official_api: true
+    official_url: https://open.tianyancha.com/
+    domain: open.api.tianyancha.com
+    base_url: https://open.api.tianyancha.com
+    path: /services/open/ic/baseinfo/2.0
+    mode: off
+    refresh_interval_days: 7
+    cache_ttl_hours: 24
+    fields: [企业名称, 统一社会信用代码, 法定代表人, 股东, 实际控制人, 注册地址, 联系电话]
+    blocked_reasons: [credential_missing, account_expired, rate_limited, site_unreachable]
+    default_blocked_reason: credential_missing
+    evidence: none
+    mapping:
+      name: name
+      credit_code: creditCode
+      legal_person: legalPersonName
+      shareholders: shareholders
+      controller: actualController
+      address: regLocation
+      phone: phoneNumber
+      co_bids: bidRecords
+    description: 官方接口，按次计费；默认关闭。
+
+  - code: bocha-search
+    name: 公开网页检索（博查 Web Search API）
+    kind: public
+    access: api
+    has_official_api: true
+    official_url: https://open.bochaai.com/
+    domain: api.bochaai.com
+    base_url: https://api.bochaai.com
+    path: /v1/web-search
+    mode: off
+    refresh_interval_days: 1
+    cache_ttl_hours: 12
+    fields: [标题, 摘要, 链接, 发布时间, 站点名]
+    blocked_reasons: [credential_missing, account_expired, rate_limited, site_unreachable]
+    default_blocked_reason: credential_missing
+    evidence: none
+    mapping:
+      title: title
+      snippet: snippet
+      url: url
+      published_at: datePublished
+      site: siteName
+    description: 官方接口，返回的公开网页结果只作为线索，标注来源与时间，不直接作为结论。
+
+  - code: wenshu-court
+    name: 中国裁判文书网
+    kind: public
+    access: manual
+    has_official_api: false
+    official_url: https://wenshu.court.gov.cn/
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [案号, 案由, 当事人, 裁判日期, 裁判结果]
+    blocked_reasons: [login_required, captcha_required]
+    default_blocked_reason: login_required
+    evidence: screenshot
+    description: 官方入口需要登录：不抓取、不绕过登录，只生成人工核验任务。
+
+  - code: ccgp-shanghai
+    name: 上海政府采购网
+    kind: public
+    access: manual
+    has_official_api: false
+    official_url: https://www.ccgp-shanghai.gov.cn/
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [公告标题, 项目编号, 采购人, 中标供应商, 发布日期]
+    blocked_reasons: [site_unreachable, captcha_required]
+    default_blocked_reason: site_unreachable
+    evidence: screenshot
+    description: 官方入口拒绝程序访问：只生成人工核验任务，用于核对历史是否共同参投。
+
+  - code: creditchina
+    name: 信用中国
+    kind: public
+    access: manual
+    has_official_api: false
+    official_url: https://www.creditchina.gov.cn/
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [主体名称, 失信行为, 处罚决定, 处罚日期]
+    blocked_reasons: [captcha_required, authorization_required]
+    default_blocked_reason: captcha_required
+    evidence: screenshot
+    description: 官方没有接口：只生成人工核验任务。
+
+  - code: exec-open
+    name: 中国执行信息公开网
+    kind: public
+    access: manual
+    has_official_api: false
+    official_url: http://zxgk.court.gov.cn/
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [被执行人, 执行法院, 案号, 执行标的, 立案日期]
+    blocked_reasons: [login_required, captcha_required]
+    default_blocked_reason: login_required
+    evidence: screenshot
+    description: 官方入口需要登录：只生成人工核验任务。
+
+  - code: ggzy-bulletin
+    name: 全国公共资源交易平台
+    kind: public
+    access: manual
+    has_official_api: false
+    official_url: https://www.ggzy.gov.cn/
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [公告标题, 项目编号, 招标人, 中标人, 发布日期]
+    blocked_reasons: [needs_confirmation, captcha_required]
+    default_blocked_reason: needs_confirmation
+    evidence: screenshot
+    description: 官方没有接口：只生成人工核验任务，用于核对历史是否共同参投。
+
+  - code: manual-review
+    name: 人工核验
+    kind: manual
+    access: manual
+    has_official_api: false
+    official_url: ""
+    mode: manual
+    refresh_interval_days: 30
+    cache_ttl_hours: 0
+    fields: [核验事项, 核验结论, 存证文件]
+    blocked_reasons: [needs_confirmation, material_missing]
+    default_blocked_reason: needs_confirmation
+    evidence: screenshot
+    description: 通用人工核验：由核验人填写官方查询入口、核验结论并上传存证。

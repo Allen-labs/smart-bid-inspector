@@ -1,0 +1,67 @@
+# 测试样本的标准答案
+# 由 testdata/build_testdata.py 生成的样本对应这份答案；审查结果逐条对照，命中、漏报、误报一目了然。
+# 样本素材来自真实招标文件与真实投标技术标，个人信息与企业名称已换成虚构值。
+
+bidders:
+  A: 上海甲辰照明工程有限公司
+  B: 上海乙巳电气安装有限公司
+  C: 上海丙戌照明科技有限公司
+
+# 标前：18 条植入的问题条款。rule 是应当命中的规则，quote_contains 是证据里应当出现的原文片段。
+pre:
+  - { id: P01, rule: A1-01, grade: 重点关注, quote_contains: "须在上海市浦东新区注册成立" }
+  - { id: P02, rule: A1-02, grade: 疑似风险, quote_contains: "进沪备案" }
+  - { id: P03, rule: A1-03, grade: 重点关注, quote_contains: "信用评价分不低于 80 分" }
+  - { id: P04, rule: A1-04, grade: 重点关注, quote_contains: "浦东新区行政区域内的路灯养护项目业绩" }
+  - { id: P05, rule: A3-01, grade: 重点关注, quote_contains: "注册资本不少于 5000 万元" }
+  - { id: P06, rule: A3-03, grade: 重点关注, quote_contains: "成立满 8 年" }
+  - { id: P07, rule: A3-05, grade: 疑似风险, quote_contains: "不少于 25 人" }
+  - { id: P08, rule: A3-08, grade: 疑似风险, quote_contains: "仅接受投标人基本户开户行出具的银行保函" }
+  - { id: P09, rule: A4-01, grade: 重点关注, quote_contains: "国有控股企业" }
+  - { id: P10, rule: A4-02, grade: 疑似风险, quote_contains: "不接受联合体投标" }
+  - { id: P11, rule: A5-01, grade: 重点关注, quote_contains: "PHILIPS 品牌" }
+  - { id: P12, rule: A5-03, grade: 重点关注, quote_contains: "唯一授权书" }
+  - { id: P13, rule: A6-01, grade: 重点关注, quote_contains: "三体系认证证书" }
+  - { id: P14, rule: A6-04, grade: 疑似风险, quote_contains: "综合实力评审" }
+  - { id: P15, rule: A6-05, grade: 重点关注, quote_contains: "价格分 8 分" }
+  - { id: P16, rule: A7-01, grade: 重点关注, quote_contains: "同时具备不少于 2000 平方米的自有仓库" }
+  - { id: P17, rule: A7-04, grade: 疑似风险, quote_contains: "递交原件并现场验证" }
+  - { id: P18, rule: A7-07, grade: 疑似风险, quote_contains: "质保期 8 年" }
+
+# 标前：不应被报出的条款。证据里出现这些片段就算误报。
+pre_negatives:
+  - "独立承担民事责任"
+  - "依法缴纳税收和社会保障资金"
+  - "没有重大违法记录"
+  - "投标有效期为 90 天"
+  - "最高限价为 986.5 万元"
+  - "中标后，项目负责人须常驻现场"
+  - "项目所在地设立售后服务点"
+  - "近三年经审计的财务报告"
+  - "国家强制性产品认证"
+  - "价格部分 30 分"
+  - "项目负责人近 6 个月的社保证明"
+  - "评标委员会由 5 名成员组成"
+
+# 标中：应当查出的线索。bidders 是涉及的投标人代号。
+mid:
+  - { id: M01, rule: B1-01, bidders: [A, B], note: 文档作者相同（张工） }
+  - { id: M02, rule: B1-02, bidders: [A, B], note: 公司属性相同且与乙的名称不符 }
+  - { id: M03, rule: B1-03, bidders: [A, B], note: 创建时间相差 4.5 分钟 }
+  - { id: M04, rule: B1-04, bidders: [A, B], note: 编辑会话标识完全相同 }
+  - { id: M05, rule: B1-07, bidders: [A, B], note: 上传 IP 相同 }
+  - { id: M06, rule: B2-02, bidders: [A, B], note: 联系人姓名相同（张某） }
+  - { id: M07, rule: B2-03, bidders: [A, B], note: 电话与邮箱相同 }
+  - { id: M08, rule: B3-01, bidders: [A, B], note: 自主章节文本高度相似 }
+  - { id: M09, rule: B3-06, bidders: [A, B, C], note: 三家报价呈等差（各差 2.5 万元） }
+  - { id: M10, rule: B4-01, bidders: [B], note: 乙的文件里出现甲的公司名称（证据挂在文件归属方） }
+  - { id: M11, rule: B1-06, bidders: [A, B], note: 制作机器码相同 }
+  - { id: M12, rule: B10-01, bidders: [A, B], note: 保证金从同一账户转出 }
+
+# 标中：不应出现的线索
+mid_negatives:
+  - { rule: B1-01, bidders: [A, C], note: 丙的作者与甲不同 }
+  - { rule: B2-03, bidders: [A, C], note: 丙的联系方式与甲不同 }
+  - { rule: B4-01, bidders: [B, C], note: 丙的文件里没有乙的名称 }
+
+mid_rating: 重点核查

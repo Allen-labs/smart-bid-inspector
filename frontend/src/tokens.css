@@ -1,0 +1,263 @@
+/* 慧眼识标 · 设计令牌。视觉规范见 frontend/DESIGN.md。
+   改颜色只改这里，组件与页面不写自定义颜色。
+
+   方向：浅色的精密仪器。面板是浅色的机身，关系图谱画在一块深色示波屏上。
+   主色藏青只表示“可操作、当前选中”；信号青只出现在示波屏里；红色只留给“重点核查”。 */
+
+@theme inline {
+    /* 拉丁字母与数字用 IBM Plex Sans，中文用思源黑体；都随构建产物本地提供 */
+    --font-sans: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", system-ui, sans-serif;
+    --font-heading: var(--font-sans);
+    --font-serif: var(--font-sans);
+    --font-mono: "JetBrains Mono", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+
+    --color-sidebar-ring: var(--sidebar-ring);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar: var(--sidebar);
+    --color-ring: var(--ring);
+    --color-input: var(--input);
+    --color-border: var(--border);
+    --color-line-strong: var(--line-strong);
+    --color-destructive: var(--destructive);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-accent: var(--accent);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-muted: var(--muted);
+    --color-foreground-3: var(--foreground-3);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-secondary: var(--secondary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-primary-hover: var(--primary-hover);
+    --color-primary-soft: var(--primary-soft);
+    --color-primary: var(--primary);
+    --color-brand-soft: var(--brand-soft);
+    --color-brand: var(--brand);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-popover: var(--popover);
+    --color-card-foreground: var(--card-foreground);
+    --color-card: var(--card);
+    --color-foreground: var(--foreground);
+    --color-background: var(--background);
+
+    /* 语义色五个家族：重点、疑似、一般、通过、未定。颜色、圆点、文字三重编码 */
+    --color-grade-high: var(--tone-high);
+    --color-grade-high-bg: var(--tone-high-bg);
+    --color-grade-high-border: var(--tone-high-border);
+    --color-grade-high-solid: var(--tone-high-solid);
+    --color-grade-suspect: var(--tone-suspect);
+    --color-grade-suspect-bg: var(--tone-suspect-bg);
+    --color-grade-suspect-border: var(--tone-suspect-border);
+    --color-grade-suspect-solid: var(--tone-suspect-solid);
+    --color-grade-watch: var(--tone-watch);
+    --color-grade-watch-bg: var(--tone-watch-bg);
+    --color-grade-watch-border: var(--tone-watch-border);
+    --color-grade-watch-solid: var(--tone-watch-solid);
+    --color-grade-ok: var(--tone-ok);
+    --color-grade-ok-bg: var(--tone-ok-bg);
+    --color-grade-ok-border: var(--tone-ok-border);
+    --color-grade-ok-solid: var(--tone-ok-solid);
+    --color-grade-pending: var(--tone-pending);
+    --color-grade-pending-bg: var(--tone-pending-bg);
+    --color-grade-pending-border: var(--tone-pending-border);
+    --color-grade-pending-solid: var(--tone-pending-solid);
+
+    /* 示波屏一族：深色屏底、屏上文字、信号青 */
+    --color-ink: var(--ink);
+    --color-ink-2: var(--ink-2);
+    --color-ink-border: var(--ink-border);
+    --color-ink-text: var(--ink-text);
+    --color-ink-text-dim: var(--ink-text-dim);
+    --color-signal: var(--signal);
+    --color-signal-soft: var(--signal-soft);
+    /* 示波屏上的五个等级 */
+    --color-scope-high: var(--scope-high);
+    --color-scope-suspect: var(--scope-suspect);
+    --color-scope-watch: var(--scope-watch);
+    --color-scope-ok: var(--scope-ok);
+    --color-scope-pending: var(--scope-pending);
+
+    /* 阴影两级：面板贴地、悬停上浮、弹层浮起 */
+    --shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
+    --shadow-lift: 0 14px 30px -16px rgba(16, 24, 40, 0.24), 0 2px 6px 0 rgba(16, 24, 40, 0.06);
+    --shadow-popover: 0 18px 44px -14px rgba(16, 24, 40, 0.26), 0 2px 6px 0 rgba(16, 24, 40, 0.08);
+    --shadow-deep: 0 18px 44px -16px rgba(15, 23, 42, 0.55);
+
+    --animate-pulse: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+
+    /* 圆角：控件 6、面板 10、示波屏与弹层 14 */
+    --radius-xs: 4px;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 20px;
+    --radius-3xl: 24px;
+    --radius-4xl: 28px;
+    --radius-panel: 10px;
+    --radius-screen: 14px;
+
+    /* 关键数字两档 */
+    --text-kpi: 2.25rem;
+    --text-kpi--line-height: 1;
+    --text-kpi-lg: 3rem;
+    --text-kpi-lg--line-height: 1;
+}
+
+:root {
+    color-scheme: light;
+    --background: #f3f4f7; /* 画布：浅冷灰，白色面板浮在上面 */
+    --foreground: #14181f; /* 正文 */
+    --foreground-3: #667085; /* 第三层文字：时间戳、计数说明，白底上约 4.9:1 */
+    --card: #ffffff;
+    --card-foreground: #14181f;
+    --popover: #ffffff;
+    --popover-foreground: #14181f;
+    --primary: #16306e; /* 主色藏青：按钮、链接、选中态 */
+    --primary-hover: #0f2460;
+    --primary-foreground: #ffffff;
+    --primary-soft: #e9eef9; /* 主色浅底：选中行、标签底 */
+    --brand: #16306e; /* 旧名保留给老页面，值同主色 */
+    --brand-soft: #e9eef9;
+    --secondary: #f1f3f6;
+    --secondary-foreground: #14181f;
+    --muted: #f1f3f5; /* 浅灰填充：表头、悬停行、次要区块 */
+    --muted-foreground: #596273; /* 次文本，白底上约 6:1 */
+    --accent: #eef1f6;
+    --accent-foreground: #14181f;
+    --destructive: #b42318;
+    --border: #e4e7ec; /* 发丝边 */
+    --line-strong: #d0d5dd;
+    --input: #c9d0da;
+    --ring: #16306e;
+    --radius: 8px;
+
+    /* 侧栏：白色，靠发丝边与画布分开 */
+    --sidebar: #ffffff;
+    --sidebar-foreground: #4b5563;
+    --sidebar-primary: #16306e;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #e9eef9;
+    --sidebar-accent-foreground: #14181f;
+    --sidebar-border: #e4e7ec;
+    --sidebar-ring: #16306e;
+
+    /* 示波屏：深夜蓝的屏底（不是墨黑），信号青只在这里用 */
+    --ink: #12224a;
+    --ink-2: #1a2d5c;
+    --ink-border: #2b3f76;
+    --ink-text: #e6ecf8;
+    --ink-text-dim: #8f9cbd;
+    --signal: #38d6f5;
+    --signal-soft: rgba(56, 214, 245, 0.16);
+    --scope-grid: rgba(230, 236, 248, 0.075);
+    --scope-glow: rgba(56, 214, 245, 0.32);
+
+    --tone-high: #b42318;
+    --tone-high-bg: #fef3f2;
+    --tone-high-border: #fecdca;
+    --tone-high-solid: #d92d20;
+    --tone-suspect: #b54708;
+    --tone-suspect-bg: #fffaeb;
+    --tone-suspect-border: #fedf89;
+    --tone-suspect-solid: #f79009;
+    --tone-watch: #0e7090;
+    --tone-watch-bg: #ecfdff;
+    --tone-watch-border: #cff9fe;
+    --tone-watch-solid: #06aed4;
+    --tone-ok: #067647;
+    --tone-ok-bg: #ecfdf3;
+    --tone-ok-border: #abefc6;
+    --tone-ok-solid: #12b76a;
+    --tone-pending: #475467;
+    --tone-pending-bg: #f2f4f7;
+    --tone-pending-border: #e4e7ec;
+    --tone-pending-solid: #98a2b3;
+
+    /* 示波屏上的五个等级：同一语义换成屏上看得清的亮色 */
+    --scope-high: #ff7a70;
+    --scope-suspect: #fbbf24;
+    --scope-watch: #38bdf8;
+    --scope-ok: #4ade80;
+    --scope-pending: #94a3b8;
+
+    /* 动效：页面进入 180 毫秒，状态变化 150 到 200 毫秒，缓出 */
+    --duration-fast: 150ms;
+    --duration-base: 200ms;
+    --duration-enter: 180ms;
+    --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* 深色主题：同一套语义令牌换成深色取值。示波屏在深色下比画布再深一档 */
+.dark {
+    color-scheme: dark;
+    --background: #0c111d;
+    --foreground: #e6eaf2;
+    --foreground-3: #98a2b3;
+    --card: #121a2b;
+    --card-foreground: #e6eaf2;
+    --popover: #161f33;
+    --popover-foreground: #e6eaf2;
+    --primary: #a9c0f5;
+    --primary-hover: #c0d1f8;
+    --primary-foreground: #0b1530;
+    --primary-soft: #1a2a4d;
+    --brand: #a9c0f5;
+    --brand-soft: #1a2a4d;
+    --secondary: #1a2334;
+    --secondary-foreground: #e6eaf2;
+    --muted: #182238;
+    --muted-foreground: #9aa6bc;
+    --accent: #1b2640;
+    --accent-foreground: #e6eaf2;
+    --destructive: #f97066;
+    --border: #22304a;
+    --line-strong: #33435f;
+    --input: #37435a;
+    --ring: #a9c0f5;
+
+    --sidebar: #0f1626;
+    --sidebar-foreground: #a3aec4;
+    --sidebar-primary: #a9c0f5;
+    --sidebar-primary-foreground: #0b1530;
+    --sidebar-accent: #18233c;
+    --sidebar-accent-foreground: #e6ecf8;
+    --sidebar-border: #1d2942;
+    --sidebar-ring: #a9c0f5;
+
+    --ink: #0e1a3a;
+    --ink-2: #16264c;
+    --ink-border: #263767;
+    --ink-text: #e6ecf8;
+    --ink-text-dim: #8f9cbd;
+
+    --tone-high: #f97066;
+    --tone-high-bg: #2c1517;
+    --tone-high-border: #5c2a2d;
+    --tone-high-solid: #f97066;
+    --tone-suspect: #fdb022;
+    --tone-suspect-bg: #2b2110;
+    --tone-suspect-border: #5c471a;
+    --tone-suspect-solid: #fdb022;
+    --tone-watch: #67e3f9;
+    --tone-watch-bg: #0d2a33;
+    --tone-watch-border: #1d4a58;
+    --tone-watch-solid: #67e3f9;
+    --tone-ok: #6ce9a6;
+    --tone-ok-bg: #10261d;
+    --tone-ok-border: #1d4a37;
+    --tone-ok-solid: #6ce9a6;
+    --tone-pending: #98a2b3;
+    --tone-pending-bg: #1b2129;
+    --tone-pending-border: #2a323d;
+    --tone-pending-solid: #98a2b3;
+
+    --shadow-card: 0 1px 2px 0 rgba(0, 0, 0, 0.4);
+    --shadow-lift: 0 14px 30px -16px rgba(0, 0, 0, 0.7), 0 2px 6px 0 rgba(0, 0, 0, 0.4);
+    --shadow-popover: 0 18px 44px -14px rgba(0, 0, 0, 0.7), 0 2px 6px 0 rgba(0, 0, 0, 0.4);
+    --shadow-deep: 0 18px 44px -16px rgba(0, 0, 0, 0.7);
+}

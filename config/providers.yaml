@@ -1,0 +1,74 @@
+# 外部数据源：启用、模式、限流、缓存、降级。
+#
+# 模式语义：
+#   off      标记未核，不取数
+#   live     实时接口。第一版一律不可用：调用时返回“未接入实时接口”，不抓取任何网站
+#   snapshot 读 data/snapshots/{name}/{日期}.json 里的离线快照
+#   mock     读内置演示数据（每一条都标明“演示数据”）
+#   manual   生成人工核验任务，由人登录官方入口核验并留存证据
+#
+# fallback：当前模式取不到数据时降级到的模式（留空则不降级）。
+# rate_limit_rpm：每分钟最多调用次数，0 表示不限；cache_ttl_s：结果缓存秒数，0 表示不缓存。
+# 密钥不写在这里，接口地址也不写在这里：第一版没有任何出网调用。
+#
+# 界面上的“数据源配置”页保存后会重写本文件（注释会丢，字段保留）。
+
+providers:
+  - name: gsxt
+    kind: company
+    mode: off
+    enabled: false
+    rate_limit_rpm: 30
+    cache_ttl_s: 86400
+    fallback: manual
+    description: 企业信息：股东、法定代表人、最终受益人等登记信息。官方入口为国家企业信用信息公示系统；第一版未接入实时接口，默认关闭。
+    last_error: ""
+
+  - name: bocha
+    kind: search
+    mode: off
+    enabled: false
+    rate_limit_rpm: 60
+    cache_ttl_s: 3600
+    fallback: manual
+    description: 搜索引擎：公开网页里的企业关联信息与历史中标公告。第一版未接入实时接口，默认关闭。
+    last_error: ""
+
+  - name: manual
+    kind: manual
+    mode: manual
+    enabled: true
+    rate_limit_rpm: 0
+    cache_ttl_s: 0
+    fallback: ""
+    description: 公开数据人工核验：生成核验任务，由人登录官方查询入口核对并上传存证。
+    last_error: ""
+
+  - name: snapshot
+    kind: snapshot
+    mode: snapshot
+    enabled: true
+    rate_limit_rpm: 120
+    cache_ttl_s: 3600
+    fallback: manual
+    description: 离线快照：读 data/snapshots/snapshot/ 下导入的 JSON 或 CSV 快照，不联网。
+    last_error: ""
+
+  - name: mock
+    kind: mock
+    mode: mock
+    enabled: true
+    rate_limit_rpm: 600
+    cache_ttl_s: 0
+    fallback: manual
+    description: 模拟数据：内置演示数据，用于流程演示与联调；每一条都标明“演示数据”，不得作为认定依据。
+    last_error: ""
+
+# 人工核验的官方查询入口（只登记入口，本系统不抓取）：
+official_sources:
+  - name: 国家企业信用信息公示系统
+    url: https://www.gsxt.gov.cn/
+  - name: 中国裁判文书网
+    url: https://wenshu.court.gov.cn/
+  - name: 上海政府采购网
+    url: https://www.ccgp-shanghai.gov.cn/

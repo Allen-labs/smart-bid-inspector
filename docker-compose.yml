@@ -1,0 +1,46 @@
+# 慧眼识标：后端 + PostgreSQL（带 pgvector）。
+# 用法：docker compose up -d --build，然后打开 http://127.0.0.1:8765
+# 模型网关与外部数据的密钥放在工程根目录的 .env（不进版本管理），这里只引用变量名。
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: inspector
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-inspector}
+      POSTGRES_DB: inspector
+    volumes:
+      - inspector-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inspector -d inspector"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      INSPECTOR_DATABASE_URL: postgresql://inspector:${POSTGRES_PASSWORD:-inspector}@db:5432/inspector
+      INSPECTOR_SECRET_KEY: ${INSPECTOR_SECRET_KEY:-}
+      INSPECTOR_DEMO_MODE: ${INSPECTOR_DEMO_MODE:-true}
+      # 模型网关：只放变量名，值来自 .env
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_MODEL_BACKUP: ${LLM_MODEL_BACKUP:-}
+    env_file:
+      - path: .env
+        required: false
+    ports:
+      - "8765:8765"
+    volumes:
+      - inspector-data:/var/lib/inspector
+    restart: unless-stopped
+
+volumes:
+  inspector-db:
+  inspector-data:

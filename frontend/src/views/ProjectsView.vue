@@ -1,0 +1,284 @@
+<script setup lang="ts">
+import { FolderKanban, Plus, Search, X } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+
+import EmptyState from '@/components/common/EmptyState.vue'
+import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import GradeBadge from '@/components/common/GradeBadge.vue'
+import Panel from '@/components/common/Panel.vue'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Segmented, type SegmentOption } from '@/components/ui/segmented'
+import { Skeleton } from '@/components/ui/skeleton'
+import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useProjects } from '@/composables/useData'
+import AppShell from '@/layouts/AppShell.vue'
+import { formatTime } from '@/lib/format'
+import { PROJECT_STATUS, gradeRank, industryName } from '@/lib/grades'
+import type { ProjectCard, ProjectStatus } from '@/lib/types/analysis'
+
+const VALID_STATUSES: readonly ProjectStatus[] = ['running', 'reviewing', 'missing_data', 'done', 'preparing']
+
+const route = useRoute()
+const router = useRouter()
+
+const { data, isPending, error, refetch } = useProjects()
+const allProjects = computed<ProjectCard[]>(() => data.value ?? [])
+
+function parseStatus(raw: unknown): 'all' | ProjectStatus {
+  const value = typeof raw === 'string' ? raw : ''
+  return VALID_STATUSES.includes(value as ProjectStatus) ? (value as ProjectStatus) : 'all'
+}
+
+const activeStatus = ref<'all' | ProjectStatus>(parseStatus(route.query.status))
+const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
+
+watch(
+  () => route.query.status,
+  (val) => {
+    const parsed = parseStatus(val)
+    if (parsed !== activeStatus.value) activeStatus.value = parsed
+  },
+)
+
+watch(activeStatus, (next) => {
+  const current = parseStatus(route.query.status)
+  if (next === current) return
+  const query = { ...route.query }
+  if (next === 'all') delete query.status
+  else query.status = next
+  void router.replace({ path: '/projects', query })
+})
+
+const statusCounts = computed(() => {
+  const counts: Record<ProjectStatus, number> = {
+    preparing: 0,
+    running: 0,
+    reviewing: 0,
+    missing_data: 0,
+    done: 0,
+  }
+  for (const item of allProjects.value) counts[item.status] += 1
+  return counts
+})
+
+const summaryText = computed(() => {
+  const total = allProjects.value.length
+  const reviewing = statusCounts.value.reviewing
+  const missing = statusCounts.value.missing_data
+  return `共 ${total} 个项目 · ${reviewing} 个待复核 · ${missing} 个待补数据`
+})
+
+const filterOptions = computed<SegmentOption[]>(() => [
+  { value: 'all', label: '全部', count: allProjects.value.length },
+  { value: 'running', label: PROJECT_STATUS.running, count: statusCounts.value.running },
+  { value: 'reviewing', label: PROJECT_STATUS.reviewing, count: statusCounts.value.reviewing },
+  { value: 'missing_data', label: PROJECT_STATUS.missing_data, count: statusCounts.value.missing_data },
+  { value: 'done', label: PROJECT_STATUS.done, count: statusCounts.value.done },
+  { value: 'preparing', label: PROJECT_STATUS.preparing, count: statusCounts.value.preparing },
+])
+
+function timeValue(iso: string | null): number {
+  if (!iso) return 0
+  const ms = new Date(iso).getTime()
+  return Number.isNaN(ms) ? 0 : ms
+}
+
+const filteredProjects = computed<ProjectCard[]>(() => {
+  const q = keyword.value.trim().toLowerCase()
+  return allProjects.value
+    .filter((item) => {
+      if (activeStatus.value !== 'all' && item.status !== activeStatus.value) return false
+      if (q && !item.name.toLowerCase().includes(q)) return false
+      return true
+    })
+    .sort((a, b) => {
+      const rankDiff = gradeRank(a.grade) - gradeRank(b.grade)
+      if (rankDiff !== 0) return rankDiff
+      const analysisDiff = timeValue(b.last_analysis_at) - timeValue(a.last_analysis_at)
+      if (analysisDiff !== 0) return analysisDiff
+      return timeValue(b.created_at) - timeValue(a.created_at)
+    })
+})
+
+const STATUS_DOT: Record<ProjectStatus, string> = {
+  running: 'bg-primary animate-pulse',
+  reviewing: 'bg-grade-suspect-solid',
+  missing_data: 'bg-grade-watch-solid',
+  done: 'bg-grade-ok-solid',
+  preparing: 'bg-grade-pending-solid',
+}
+
+const STATUS_TEXT: Record<ProjectStatus, string> = {
+  running: 'text-primary font-medium',
+  reviewing: 'text-grade-suspect font-medium',
+  missing_data: 'text-grade-watch',
+  done: 'text-grade-ok',
+  preparing: 'text-muted-foreground',
+}
+
+function openProject(item: ProjectCard) {
+  void router.push(`/projects/${item.id}`)
+}
+
+function resetFilters() {
+  activeStatus.value = 'all'
+  keyword.value = ''
+}
+</script>
+
+<template>
+  <AppShell>
+    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 class="text-[26px] leading-tight font-semibold tracking-tight text-foreground">项目</h1>
+        <p class="mt-1 text-[13px] text-muted-foreground tabular-nums">
+          <template v-if="isPending">
+            <Skeleton class="inline-block h-4 w-56 align-middle" />
+          </template>
+          <template v-else>{{ summaryText }}</template>
+        </p>
+      </div>
+      <Button @click="router.push('/projects/new')">
+        <Plus :size="16" :stroke-width="1.75" />
+        新建项目
+      </Button>
+    </div>
+
+    <Panel flush>
+      <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
+        <Segmented v-model="activeStatus" :options="filterOptions" class="max-w-full overflow-x-auto" />
+        <div class="relative w-64 max-w-full">
+          <Search
+            :size="15"
+            :stroke-width="1.75"
+            class="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-muted-foreground"
+            aria-hidden="true"
+          />
+          <Input
+            v-model="keyword"
+            placeholder="按项目名搜索"
+            class="h-8 pr-8 pl-8 text-[13px]"
+            aria-label="按项目名搜索"
+          />
+          <button
+            v-if="keyword"
+            type="button"
+            class="absolute top-1/2 right-2 -translate-y-1/2 rounded-sm p-0.5 text-muted-foreground hover:text-foreground"
+            aria-label="清空搜索"
+            @click="keyword = ''"
+          >
+            <X :size="14" :stroke-width="1.75" />
+          </button>
+        </div>
+      </div>
+
+      <ErrorNotice v-if="error" class="m-5" :error="error" @retry="refetch()" />
+
+      <EmptyState
+        v-else-if="!isPending && filteredProjects.length === 0"
+        class="m-5 border-none"
+        :icon="FolderKanban"
+        :title="
+          keyword.trim()
+            ? `没有名称包含「${keyword.trim()}」的项目`
+            : activeStatus !== 'all'
+              ? `当前「${PROJECT_STATUS[activeStatus]}」下没有项目`
+              : '还没有项目'
+        "
+        :description="
+          keyword.trim()
+            ? '换一个关键词，或清空搜索查看全部项目。'
+            : activeStatus !== 'all'
+              ? '可以切换其他状态筛选，或查看全部项目。'
+              : '新建一个项目并上传招标与投标文件，即可开始围标串标风险分析。'
+        "
+      >
+        <Button v-if="keyword.trim() || activeStatus !== 'all'" variant="outline" @click="resetFilters">
+          查看全部项目
+        </Button>
+        <Button v-else @click="router.push('/projects/new')">
+          <Plus :size="16" :stroke-width="1.75" />
+          新建项目
+        </Button>
+      </EmptyState>
+
+      <Table v-else>
+        <TableCaption class="sr-only">项目列表</TableCaption>
+        <TableHeader>
+          <TableRow class="bg-muted/50 hover:bg-muted/50">
+            <TableHead scope="col" class="pl-5">项目名</TableHead>
+            <TableHead scope="col" class="w-32">行业</TableHead>
+            <TableHead scope="col" class="w-24">经办人</TableHead>
+            <TableHead scope="col" class="w-24 text-right">投标人数</TableHead>
+            <TableHead scope="col" class="w-40">风险等级</TableHead>
+            <TableHead scope="col" class="w-40">最近分析</TableHead>
+            <TableHead scope="col" class="w-28 pr-5">状态</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          <template v-if="isPending">
+            <TableRow v-for="row in 6" :key="row" class="h-14">
+              <TableCell class="pl-5">
+                <Skeleton class="h-4 w-64" />
+                <Skeleton class="mt-1.5 h-3 w-40" />
+              </TableCell>
+              <TableCell><Skeleton class="h-4 w-20" /></TableCell>
+              <TableCell><Skeleton class="h-4 w-14" /></TableCell>
+              <TableCell class="text-right"><Skeleton class="ml-auto h-4 w-8" /></TableCell>
+              <TableCell><Skeleton class="h-5 w-24 rounded-full" /></TableCell>
+              <TableCell><Skeleton class="h-4 w-28" /></TableCell>
+              <TableCell class="pr-5"><Skeleton class="h-4 w-16" /></TableCell>
+            </TableRow>
+          </template>
+          <TableRow
+            v-for="item in filteredProjects"
+            v-else
+            :key="item.id"
+            class="group h-14 cursor-pointer transition-colors duration-150 hover:bg-muted/60"
+            tabindex="0"
+            @click="openProject(item)"
+            @keydown.enter.prevent="openProject(item)"
+          >
+            <TableCell class="max-w-0 pl-5">
+              <RouterLink
+                :to="`/projects/${item.id}`"
+                class="block truncate font-medium text-foreground transition-colors duration-150 group-hover:text-primary"
+                :title="item.name"
+                @click.stop
+              >
+                {{ item.name }}
+              </RouterLink>
+              <p class="mt-0.5 truncate text-xs text-muted-foreground">
+                {{ [item.procurement_mode, item.group].filter(Boolean).join(' · ') }}
+              </p>
+            </TableCell>
+            <TableCell class="text-[13px] text-muted-foreground">
+              {{ industryName(item.industry) }}
+            </TableCell>
+            <TableCell class="text-[13px] text-muted-foreground">
+              {{ item.owner }}
+            </TableCell>
+            <TableCell class="text-right text-[13px] tabular-nums text-foreground">
+              {{ item.bidder_count }}
+            </TableCell>
+            <TableCell>
+              <!-- 18 像素的圆环读不出弧长，像加载圈；表格里只用等级标签，颜色与文字两重编码 -->
+              <GradeBadge :grade="item.grade" />
+            </TableCell>
+            <TableCell class="text-[13px] tabular-nums text-muted-foreground">
+              {{ item.last_analysis_at ? formatTime(item.last_analysis_at) : '还没有分析' }}
+            </TableCell>
+            <TableCell class="pr-5">
+              <span :class="['inline-flex items-center gap-1.5 text-[13px]', STATUS_TEXT[item.status]]">
+                <span :class="['size-1.5 shrink-0 rounded-full', STATUS_DOT[item.status]]" aria-hidden="true" />
+                {{ PROJECT_STATUS[item.status] }}
+              </span>
+            </TableCell>
+          </TableRow>
+        </TableBody>
+      </Table>
+    </Panel>
+  </AppShell>
+</template>

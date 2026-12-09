@@ -1,0 +1,200 @@
+/* Hallmark · shape: app screen · genre: precision instrument · theme: custom
+ * paper: #ffffff on #f3f4f7 · accent: #16306e · signal: #38d6f5 (scope screens only) · display/body: IBM Plex Sans + Noto Sans SC
+ * nav: left sidebar, collapsible, seven items in three groups · signature: the dark scope screen carrying the relationship network
+ * states: hover, disabled, loading, error, empty */
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn-vue/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@import "./tokens.css";
+
+@layer base {
+    * {
+        @apply border-border;
+    }
+
+    /* 焦点环统一：2px 主色 + 2px 偏移 */
+    *:focus-visible {
+        outline: 2px solid var(--ring);
+        outline-offset: 2px;
+    }
+
+    html {
+        -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+        @apply bg-background font-sans text-foreground;
+        font-size: 14px;
+        line-height: 1.5715;
+        /* 数字统一等宽：金额、页码、耗时上下对齐 */
+        font-variant-numeric: tabular-nums lining-nums;
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        caret-color: var(--primary);
+    }
+
+    /* 浏览器自带的表面也按设计走：选中、光标、滚动条、下划线 */
+    ::selection {
+        background: color-mix(in srgb, var(--primary) 20%, transparent);
+    }
+
+    a {
+        text-underline-offset: 3px;
+    }
+
+    button:not(:disabled),
+    [role="button"]:not(:disabled) {
+        cursor: pointer;
+    }
+
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: var(--input) transparent;
+    }
+
+    /* 用户要求减少动态效果时，关闭所有非必要动画（设计质量底线） */
+    @media (prefers-reduced-motion: reduce) {
+        *,
+        *::before,
+        *::after {
+            animation-duration: 0.01ms !important;
+            animation-iteration-count: 1 !important;
+            transition-duration: 0.01ms !important;
+            scroll-behavior: auto !important;
+        }
+    }
+}
+
+@layer components {
+    /* 标题：与正文同一套无衬线，600 字重。不用宋体，不用额外字距 */
+    .font-display {
+        font-family: var(--font-sans);
+        font-weight: 600;
+        letter-spacing: 0;
+    }
+
+    /* 发丝分割线 */
+    .hairline {
+        box-shadow: inset 0 -1px 0 var(--border);
+    }
+
+    /* 旧页面留下的类名：左侧色条已不用，保留空规则避免样式报错 */
+    .grade-rail {
+        position: relative;
+    }
+
+    /* 面板：白色的机身。发丝边，一档阴影 */
+    .panel {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-panel);
+        box-shadow: var(--shadow-card);
+    }
+
+    /* 能点的面板：悬停时轻微上浮 */
+    .panel-link {
+        transition:
+            box-shadow var(--duration-base) var(--ease-out),
+            transform var(--duration-base) var(--ease-out),
+            border-color var(--duration-base) var(--ease-out);
+    }
+    .panel-link:hover {
+        box-shadow: var(--shadow-lift);
+        transform: translateY(-2px);
+        border-color: var(--line-strong);
+    }
+
+    /* 示波屏：深色屏底加细网格。关系图谱只画在这上面，信号青也只在这里用 */
+    .scope {
+        position: relative;
+        isolation: isolate;
+        overflow: hidden;
+        background: var(--ink);
+        border: 1px solid var(--ink-border);
+        border-radius: var(--radius-screen);
+        color: var(--ink-text);
+    }
+    .scope::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background-image:
+            linear-gradient(var(--scope-grid) 1px, transparent 1px),
+            linear-gradient(90deg, var(--scope-grid) 1px, transparent 1px);
+        background-size: 24px 24px;
+        background-position: center;
+        pointer-events: none;
+    }
+
+    /* 关键数字：等宽、收紧字距 */
+    .num {
+        font-variant-numeric: tabular-nums lining-nums;
+        letter-spacing: -0.01em;
+    }
+}
+
+/* 长文本的阅读行宽不超过 72 个字符 */
+.measure {
+    max-width: 72ch;
+}
+
+/* 页面进场：180 毫秒淡入上移，只此一处全局动效 */
+.page-enter {
+    animation: page-in 180ms var(--ease-out);
+}
+
+@keyframes page-in {
+    from {
+        opacity: 0;
+        transform: translateY(6px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .page-enter {
+        animation: none;
+    }
+}
+
+/* 打印审查意见书时只留意见书本身 */
+@media print {
+    .no-print,
+    aside,
+    header[data-topbar] {
+        display: none !important;
+    }
+    main {
+        padding: 0 !important;
+        background: var(--card);
+    }
+}
+
+/* 智能分析进度条：渐变来回游动 */
+.run-progress {
+    animation: run-slide 1.6s var(--ease-out) infinite alternate;
+}
+
+@keyframes run-slide {
+    from {
+        margin-left: 0;
+    }
+    to {
+        margin-left: 200%;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .run-progress {
+        animation: none;
+        width: 60%;
+        margin: 0 auto;
+    }
+}

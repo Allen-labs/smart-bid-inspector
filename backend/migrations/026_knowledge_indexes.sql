@@ -1,0 +1,20 @@
+-- 知识库的检索索引：按集合、层级、状态、领域、项目、来源标识查得快。索引名与模型里的一致，重复执行是空操作。
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_collection ON knowledge_items (collection);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_layer ON knowledge_items (layer);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_domain ON knowledge_items (domain);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_project_id ON knowledge_items (project_id);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_status ON knowledge_items (status);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_published_version_id ON knowledge_items (published_version_id);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_project_kind ON knowledge_items (project_kind);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_origin ON knowledge_items (origin);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_lookup ON knowledge_items (collection, layer, status);
+CREATE INDEX IF NOT EXISTS ix_knowledge_items_project ON knowledge_items (project_id, project_kind);
+CREATE INDEX IF NOT EXISTS ix_knowledge_versions_item_id ON knowledge_versions (item_id);
+CREATE INDEX IF NOT EXISTS ix_knowledge_versions_state ON knowledge_versions (state);
+CREATE INDEX IF NOT EXISTS ix_knowledge_reviews_item_id ON knowledge_reviews (item_id);
+CREATE INDEX IF NOT EXISTS ix_knowledge_reviews_version_id ON knowledge_reviews (version_id);
+CREATE INDEX IF NOT EXISTS ix_knowledge_promotions_project_id ON knowledge_promotions (project_id);
+CREATE INDEX IF NOT EXISTS ix_knowledge_promotions_status ON knowledge_promotions (status);
+CREATE INDEX IF NOT EXISTS ix_kb_chunks_item_id ON kb_chunks (item_id);
+CREATE INDEX IF NOT EXISTS ix_kb_chunks_version_id ON kb_chunks (version_id);
+CREATE INDEX IF NOT EXISTS ix_kb_chunks_layer ON kb_chunks (layer);

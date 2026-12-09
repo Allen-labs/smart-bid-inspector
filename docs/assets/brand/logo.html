@@ -1,0 +1,87 @@
+<!doctype html>
+<!-- 标志素材的排版页：用无头浏览器截图成透明底 PNG，供 PPT 与文档使用。 -->
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      @font-face {
+        font-family: 'Noto Sans SC';
+        font-weight: 600;
+        src: url('../../../frontend/node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-600-normal.woff2') format('woff2');
+      }
+      @font-face {
+        font-family: 'Noto Sans SC';
+        font-weight: 500;
+        src: url('../../../frontend/node_modules/@fontsource/noto-sans-sc/files/noto-sans-sc-chinese-simplified-500-normal.woff2') format('woff2');
+      }
+      html,
+      body {
+        margin: 0;
+        background: transparent;
+      }
+      .lockup {
+        display: flex;
+        align-items: center;
+        gap: 56px;
+        width: 1600px;
+        height: 400px;
+        padding: 0 96px;
+        box-sizing: border-box;
+        color: #1463a8;
+        font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+      }
+      .lockup svg {
+        width: 232px;
+        height: 232px;
+        flex: none;
+      }
+      .name {
+        font-size: 132px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        line-height: 1;
+        color: #14181f;
+      }
+      .tagline {
+        margin-top: 28px;
+        font-size: 44px;
+        font-weight: 500;
+        letter-spacing: 0.3em;
+        color: #5b6470;
+      }
+      .mark {
+        width: 1024px;
+        height: 1024px;
+        display: grid;
+        place-items: center;
+        color: #1463a8;
+      }
+      .mark svg {
+        width: 880px;
+        height: 880px;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script>
+      const MARK = `<svg viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <g stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 11V8a4 4 0 0 1 4-4h3"/><path d="M21 4h3a4 4 0 0 1 4 4v3"/>
+          <path d="M28 21v3a4 4 0 0 1-4 4h-3"/><path d="M11 28H8a4 4 0 0 1-4-4v-3"/>
+        </g>
+        <circle cx="16" cy="16" r="5.2" stroke="currentColor" stroke-width="2.2"/>
+        <circle cx="16" cy="16" r="1.9" fill="currentColor"/>
+      </svg>`
+      const root = document.getElementById('root')
+      const kind = new URLSearchParams(location.search).get('kind') || 'lockup'
+      if (kind === 'mark') {
+        root.innerHTML = `<div class="mark">${MARK}</div>`
+      } else if (kind === 'inverted') {
+        root.innerHTML = `<div class="lockup" style="background:#1463a8;color:#fff"><div style="color:#fff">${MARK}</div><div><div class="name" style="color:#fff">慧眼识标</div><div class="tagline" style="color:rgba(255,255,255,.8)">招投标风险审查</div></div></div>`
+      } else {
+        root.innerHTML = `<div class="lockup">${MARK}<div><div class="name">慧眼识标</div><div class="tagline">招投标风险审查</div></div></div>`
+      }
+    </script>
+  </body>
+</html>

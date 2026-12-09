@@ -1,0 +1,171 @@
+<script setup lang="ts">
+/**
+ * 项目工作台外壳。页签三个，与主线三步一一对应：材料 → 分析 → 报告。
+ * 外壳只管项目信息条、页签与页签内容的装载；材料页是本组的，分析与报告由各自的页签组件实现。
+ */
+import { FolderX, LoaderCircle, Play, RefreshCw } from '@lucide/vue'
+import { computed, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { toast } from 'vue-sonner'
+
+import EmptyState from '@/components/common/EmptyState.vue'
+import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import GradeBadge from '@/components/common/GradeBadge.vue'
+import DocumentViewerHost from '@/components/project/DocumentViewerHost.vue'
+import { Button } from '@/components/ui/button'
+import { Skeleton } from '@/components/ui/skeleton'
+import AppShell from '@/layouts/AppShell.vue'
+import { isNotFound } from '@/lib/api'
+import { industryName, PROJECT_STATUS } from '@/lib/grades'
+import { PROJECT_TABS, type ProjectTab } from '@/nav'
+import { useProgress, useProject, useStartAnalysis } from '@/composables/useData'
+
+import AnalysisTab from './AnalysisTab.vue'
+import MaterialsTab from './MaterialsTab.vue'
+import ReportTab from './ReportTab.vue'
+import EntitiesTab from './EntitiesTab.vue'
+import SettingsTab from './SettingsTab.vue'
+
+const route = useRoute()
+const router = useRouter()
+
+const projectId = computed(() => String(route.params.id ?? ''))
+const isTab = (value: unknown): value is ProjectTab =>
+  typeof value === 'string' && PROJECT_TABS.some((item) => item.key === value)
+const tab = computed<ProjectTab>(() => (isTab(route.params.tab) ? route.params.tab : 'analysis'))
+
+function goTab(key: ProjectTab) {
+  if (key === tab.value) return
+  void router.push(`/projects/${projectId.value}/${key}`)
+}
+
+const project = useProject(projectId)
+const progress = useProgress(projectId)
+const running = computed(() => Boolean(progress.data.value))
+
+const start = useStartAnalysis(projectId)
+const starting = ref(false)
+async function startAnalysis() {
+  if (running.value || starting.value) return
+  starting.value = true
+  try {
+    await start.mutateAsync()
+    toast.success('分析已开始', { description: '在“分析”页签可以看到进行到哪一步' })
+    void router.push(`/projects/${projectId.value}/analysis`)
+  } catch (error) {
+    toast.error('分析没有开始', { description: error instanceof Error ? error.message : '请稍后重试' })
+  } finally {
+    starting.value = false
+  }
+}
+
+const everAnalyzed = computed(() => Boolean(project.data.value?.last_analysis_at))
+watch(
+  running,
+  (value, before) => {
+    if (before && !value) void project.refetch()
+  },
+  { immediate: false },
+)
+</script>
+
+<template>
+  <AppShell>
+    <!-- 项目不存在或读取失败 -->
+    <EmptyState
+      v-if="project.isError.value && isNotFound(project.error.value)"
+      :icon="FolderX"
+      title="没有这个项目"
+      description="项目可能已经删除，或者编号不对。回到项目列表看看有哪些项目。"
+    >
+      <Button @click="router.push('/projects')">回项目列表</Button>
+    </EmptyState>
+    <div v-else-if="project.isError.value">
+      <ErrorNotice :error="project.error.value" @retry="() => project.refetch()" />
+    </div>
+
+    <!-- 加载骨架 -->
+    <div v-else-if="project.isLoading.value" class="space-y-5">
+      <div class="panel px-6 py-5">
+        <Skeleton class="h-7 w-[420px] max-w-full" />
+        <div class="mt-3 flex gap-2">
+          <Skeleton class="h-5 w-24" />
+          <Skeleton class="h-5 w-28" />
+          <Skeleton class="h-5 w-20" />
+          <Skeleton class="h-5 w-20" />
+        </div>
+      </div>
+      <Skeleton class="h-10 w-72" />
+      <Skeleton class="h-64 w-full" />
+    </div>
+
+    <template v-else-if="project.data.value">
+      <!-- 项目信息条 -->
+      <header class="panel flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 py-5">
+        <div class="min-w-0">
+          <h1 class="text-[24px] leading-[1.25] font-semibold tracking-tight text-foreground">{{ project.data.value.name }}</h1>
+          <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
+            <span>{{ industryName(project.data.value.industry) }}</span>
+            <span aria-hidden="true" class="text-border">·</span>
+            <span>{{ project.data.value.procurement_mode }}</span>
+            <span aria-hidden="true" class="text-border">·</span>
+            <span>{{ project.data.value.group }}</span>
+            <span aria-hidden="true" class="text-border">·</span>
+            <span>经办人 {{ project.data.value.owner }}</span>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center gap-2">
+            <span
+              class="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground"
+            >
+              <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
+              {{ PROJECT_STATUS[project.data.value.status] }}
+            </span>
+            <GradeBadge :grade="project.data.value.grade" />
+          </div>
+        </div>
+        <div class="flex shrink-0 flex-col items-end gap-2">
+          <Button v-if="running" size="lg" disabled aria-live="polite">
+            <LoaderCircle :size="16" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
+            分析中{{ progress.data.value ? ` · ${progress.data.value.step_name}` : '' }}
+          </Button>
+          <Button v-else size="lg" :disabled="starting" @click="startAnalysis">
+            <component :is="everAnalyzed ? RefreshCw : Play" :size="16" :stroke-width="1.75" aria-hidden="true" />
+            {{ starting ? '正在开始…' : everAnalyzed ? '重新分析' : '开始分析' }}
+          </Button>
+          <p class="text-xs text-muted-foreground tabular-nums">
+            {{ everAnalyzed ? '已完成过分析，可重新分析' : '还没有分析过' }}
+          </p>
+        </div>
+      </header>
+
+      <!-- 页签：路径切换，分享出去能回到同一处 -->
+      <nav class="mt-5 flex items-center gap-1 border-b border-border" aria-label="项目页签">
+        <button
+          v-for="item in PROJECT_TABS"
+          :key="item.key"
+          type="button"
+          :aria-current="tab === item.key ? 'page' : undefined"
+          :class="
+            tab === item.key
+              ? 'border-primary text-foreground'
+              : 'border-transparent text-muted-foreground hover:border-border hover:text-foreground'
+          "
+          class="-mb-px border-b-2 px-3.5 py-2.5 text-sm font-medium transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          @click="goTab(item.key)"
+        >
+          {{ item.label }}
+        </button>
+      </nav>
+
+      <div class="mt-5">
+        <MaterialsTab v-if="tab === 'materials'" :project-id="projectId" />
+        <AnalysisTab v-else-if="tab === 'analysis'" :project-id="projectId" />
+        <ReportTab v-else-if="tab === 'report'" :project-id="projectId" />
+        <EntitiesTab v-else-if="tab === 'entities'" :project-id="projectId" />
+        <SettingsTab v-else :project-id="projectId" />
+      </div>
+    </template>
+
+    <DocumentViewerHost />
+  </AppShell>
+</template>

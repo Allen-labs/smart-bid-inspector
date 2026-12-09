@@ -1,0 +1,229 @@
+# 投标文件审查规则（围标串标）。规则内容全部来自这里，代码里不再写死。
+# 约定：
+#   grade      规则给出的等级；线索的最终等级由比对结果与融合决定（见设计文档 04 §5.3）
+#   strength   strong：单独即可定级的强证据；weak：需要模型或证据支持的弱信号
+#   kind       subject：主体关联线索（谁和谁是一伙）；behavior：行为线索（做了什么）
+#   statutory  是否属于法定“视为串通”情形（《政府采购货物和服务招标投标管理办法》第三十七条）
+#   model_review  即使等级高也要送模型排除公共素材的规则
+version: "2026-12-08"
+stage: mid
+
+defaults:
+  similar_threshold: 0.85      # 段落相似度阈值
+  min_similar_length: 40       # 参与相似度比对的段落最短长度
+  time_window_minutes: 10      # 文档创建或修改时间相差多少分钟以内算高度重合
+  default_authors:             # 软件默认用户名，不算“同一人编制”的证据
+    - administrator
+    - admin
+    - user
+    - unknown
+    - microsoft
+    - microsoft office user
+    - wps
+    - libreoffice
+
+# 平台导出表的列名映射：换一份列名不同的平台表，改这里即可，代码不用改。
+# 匹配规则：表头里包含其中任意一个词即认为是对应的列。
+platform_columns:
+  bidder_name: [投标人, 供应商, 单位名称, 投标单位]
+  price: [投标报价, 报价, 总价, 投标总价]
+  upload_ip: [上传IP, IP, ip, IP地址, 上传地址]
+  machine_code: [制作机器码, 机器码, MAC, mac, 物理地址]
+  ca_lock: [加密锁, CA锁, 锁号, 加密锁号]
+  create_id: [创建标识码, 标识码]
+  deposit_account: [保证金账户, 保证金转出, 转出账户, 保证金转出账户]
+
+rules:
+  - id: B1-01
+    category: B1
+    category_name: 同人编制
+    name: 文档作者或最后保存者相同
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项
+
+  - id: B1-02
+    category: B1
+    category_name: 同人编制
+    name: 文档公司属性相同，且与投标人名称不符
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项
+
+  - id: B1-03
+    category: B1
+    category_name: 同人编制
+    name: 文档创建或修改时间高度重合
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项
+
+  - id: B1-04
+    category: B1
+    category_name: 同人编制
+    name: 编辑会话标识集合高度重合
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项
+
+  - id: B1-06
+    category: B1
+    category_name: 同人编制
+    name: 制作机器码、加密锁号或创建标识码相同
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项
+
+  - id: B1-07
+    category: B1
+    category_name: 同人编制
+    name: 投标文件上传 IP 相同
+    grade: 一般关注
+    strength: weak
+    kind: behavior
+    statutory: false
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项
+
+  - id: B2-02
+    category: B2
+    category_name: 联系人一致
+    name: 项目成员或联系人姓名相同
+    grade: 重点核查
+    strength: weak
+    kind: subject
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（三）项、《中华人民共和国招标投标法实施条例》第四十条第（三）项
+
+  - id: B2-03
+    category: B2
+    category_name: 联系人一致
+    name: 联系方式相同
+    grade: 重点核查
+    strength: weak
+    kind: subject
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（三）项、《中华人民共和国招标投标法实施条例》第四十条第（三）项
+
+  - id: B3-01
+    category: B3
+    category_name: 文件异常一致
+    name: 自主章节文本高度相似
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    model_review: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《中华人民共和国招标投标法实施条例》第四十条第（四）项
+
+  - id: B3-04
+    category: B3
+    category_name: 文件异常一致
+    name: 投标文件中出现相同图片
+    grade: 疑似异常
+    strength: weak
+    kind: behavior
+    statutory: true
+    model_review: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《中华人民共和国招标投标法实施条例》第四十条第（四）项
+
+  - id: B3-06
+    category: B3
+    category_name: 文件异常一致
+    name: 报价呈规律性差异
+    grade: 疑似异常
+    strength: weak
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《中华人民共和国招标投标法实施条例》第四十条第（四）项
+
+  - id: B4-01
+    category: B4
+    category_name: 文件相互混装
+    name: 投标文件中出现他方公司名称
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（五）项、《中华人民共和国招标投标法实施条例》第四十条第（五）项
+
+  - id: B10-01
+    category: B10
+    category_name: 保证金同源
+    name: 保证金从同一账户转出
+    grade: 重点核查
+    strength: strong
+    kind: behavior
+    statutory: true
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（六）项、《中华人民共和国招标投标法实施条例》第四十条第（六）项
+
+  # ---------- 以下三类依赖外部或历史资料：没有资料时显式标“未核”，不静默略过 ----------
+
+  - id: B5-01
+    category: B5
+    category_name: 专家供应商串通
+    name: 某位专家对单一投标人的打分显著偏离该专家的其他打分
+    grade: 疑似异常
+    strength: weak
+    kind: behavior
+    statutory: false
+    needs: 评标打分表
+    basis: 《中华人民共和国招标投标法实施条例》第四十一条、《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第四十条
+    note: 单次偏离不足以认定串通，需结合该专家的分项评分与利益关系核实
+
+  - id: B5-02
+    category: B5
+    category_name: 专家供应商串通
+    name: 评标打分表的合计与各专家给分之和不一致
+    grade: 疑似异常
+    strength: weak
+    kind: behavior
+    statutory: false
+    needs: 评标打分表
+    basis: 《中华人民共和国招标投标法实施条例》第四十一条
+    note: 属计算错误，直接影响排序
+
+  - id: B6-01
+    category: B6
+    category_name: 供应商关联关系
+    name: 不同投标人的股东、高管或联系方式存在交叉
+    grade: 疑似异常
+    strength: weak
+    kind: subject
+    statutory: true
+    needs: 外部企业数据（工商、股东、高管）
+    basis: 《中华人民共和国招标投标法实施条例》第三十四条、第四十条第（二）项
+    note: 关系来源与时间必须注明；主体关联不等于本次投标行为串通
+
+  - id: B7-01
+    category: B7
+    category_name: 约定特定中标
+    name: 存在事先约定中标对象的记录，且与报价或响应行为对应
+    grade: 重点核查
+    strength: weak
+    kind: behavior
+    statutory: true
+    needs: 评审记录、约谈或沟通记录
+    basis: 《中华人民共和国招标投标法实施条例》第三十九条、第四十条
+    note: 未提供约定材料时，不得从中标结果或报价排序反推事先约定
+
+  - id: B8-01
+    category: B8
+    category_name: 陪标恶意串通
+    name: 同一投标人组合跨项目反复出现，并伴随异常报价或无效响应
+    grade: 重点核查
+    strength: weak
+    kind: behavior
+    statutory: true
+    needs: 历史投标记录
+    basis: 《中华人民共和国招标投标法实施条例》第三十九条、第四十条第（三）项
+    note: 共同参投本身不足以认定陪标，须有跨项目重复与异常行为互证

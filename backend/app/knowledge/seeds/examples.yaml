@@ -1,0 +1,269 @@
+version: '2026-12-08'
+collected_on: '2026-12-08'
+source: testdata/answers.yaml
+examples:
+- key: pre-P01
+  kind: risk
+  title: 风险条款范例：须在上海市浦东新区注册成立
+  quote: 须在上海市浦东新区注册成立
+  rule: A1-01
+  grade: 重点关注
+- key: pre-P02
+  kind: risk
+  title: 风险条款范例：进沪备案
+  quote: 进沪备案
+  rule: A1-02
+  grade: 疑似风险
+- key: pre-P03
+  kind: risk
+  title: 风险条款范例：信用评价分不低于 80 分
+  quote: 信用评价分不低于 80 分
+  rule: A1-03
+  grade: 重点关注
+- key: pre-P04
+  kind: risk
+  title: 风险条款范例：浦东新区行政区域内的路灯养护项目业绩
+  quote: 浦东新区行政区域内的路灯养护项目业绩
+  rule: A1-04
+  grade: 重点关注
+- key: pre-P05
+  kind: risk
+  title: 风险条款范例：注册资本不少于 5000 万元
+  quote: 注册资本不少于 5000 万元
+  rule: A3-01
+  grade: 重点关注
+- key: pre-P06
+  kind: risk
+  title: 风险条款范例：成立满 8 年
+  quote: 成立满 8 年
+  rule: A3-03
+  grade: 重点关注
+- key: pre-P07
+  kind: risk
+  title: 风险条款范例：不少于 25 人
+  quote: 不少于 25 人
+  rule: A3-05
+  grade: 疑似风险
+- key: pre-P08
+  kind: risk
+  title: 风险条款范例：仅接受投标人基本户开户行出具的银行保函
+  quote: 仅接受投标人基本户开户行出具的银行保函
+  rule: A3-08
+  grade: 疑似风险
+- key: pre-P09
+  kind: risk
+  title: 风险条款范例：国有控股企业
+  quote: 国有控股企业
+  rule: A4-01
+  grade: 重点关注
+- key: pre-P10
+  kind: risk
+  title: 风险条款范例：不接受联合体投标
+  quote: 不接受联合体投标
+  rule: A4-02
+  grade: 疑似风险
+- key: pre-P11
+  kind: risk
+  title: 风险条款范例：PHILIPS 品牌
+  quote: PHILIPS 品牌
+  rule: A5-01
+  grade: 重点关注
+- key: pre-P12
+  kind: risk
+  title: 风险条款范例：唯一授权书
+  quote: 唯一授权书
+  rule: A5-03
+  grade: 重点关注
+- key: pre-P13
+  kind: risk
+  title: 风险条款范例：三体系认证证书
+  quote: 三体系认证证书
+  rule: A6-01
+  grade: 重点关注
+- key: pre-P14
+  kind: risk
+  title: 风险条款范例：综合实力评审
+  quote: 综合实力评审
+  rule: A6-04
+  grade: 疑似风险
+- key: pre-P15
+  kind: risk
+  title: 风险条款范例：价格分 8 分
+  quote: 价格分 8 分
+  rule: A6-05
+  grade: 重点关注
+- key: pre-P16
+  kind: risk
+  title: 风险条款范例：同时具备不少于 2000 平方米的自有仓库
+  quote: 同时具备不少于 2000 平方米的自有仓库
+  rule: A7-01
+  grade: 重点关注
+- key: pre-P17
+  kind: risk
+  title: 风险条款范例：递交原件并现场验证
+  quote: 递交原件并现场验证
+  rule: A7-04
+  grade: 疑似风险
+- key: pre-P18
+  kind: risk
+  title: 风险条款范例：质保期 8 年
+  quote: 质保期 8 年
+  rule: A7-07
+  grade: 疑似风险
+- key: pre-negative-01
+  kind: safe
+  title: 不应报出的写法：独立承担民事责任
+  quote: 独立承担民事责任
+  rule: ''
+  grade: ''
+- key: pre-negative-02
+  kind: safe
+  title: 不应报出的写法：依法缴纳税收和社会保障资金
+  quote: 依法缴纳税收和社会保障资金
+  rule: ''
+  grade: ''
+- key: pre-negative-03
+  kind: safe
+  title: 不应报出的写法：没有重大违法记录
+  quote: 没有重大违法记录
+  rule: ''
+  grade: ''
+- key: pre-negative-04
+  kind: safe
+  title: 不应报出的写法：投标有效期为 90 天
+  quote: 投标有效期为 90 天
+  rule: ''
+  grade: ''
+- key: pre-negative-05
+  kind: safe
+  title: 不应报出的写法：最高限价为 986.5 万元
+  quote: 最高限价为 986.5 万元
+  rule: ''
+  grade: ''
+- key: pre-negative-06
+  kind: safe
+  title: 不应报出的写法：中标后，项目负责人须常驻现场
+  quote: 中标后，项目负责人须常驻现场
+  rule: ''
+  grade: ''
+- key: pre-negative-07
+  kind: safe
+  title: 不应报出的写法：项目所在地设立售后服务点
+  quote: 项目所在地设立售后服务点
+  rule: ''
+  grade: ''
+- key: pre-negative-08
+  kind: safe
+  title: 不应报出的写法：近三年经审计的财务报告
+  quote: 近三年经审计的财务报告
+  rule: ''
+  grade: ''
+- key: pre-negative-09
+  kind: safe
+  title: 不应报出的写法：国家强制性产品认证
+  quote: 国家强制性产品认证
+  rule: ''
+  grade: ''
+- key: pre-negative-10
+  kind: safe
+  title: 不应报出的写法：价格部分 30 分
+  quote: 价格部分 30 分
+  rule: ''
+  grade: ''
+- key: pre-negative-11
+  kind: safe
+  title: 不应报出的写法：项目负责人近 6 个月的社保证明
+  quote: 项目负责人近 6 个月的社保证明
+  rule: ''
+  grade: ''
+- key: pre-negative-12
+  kind: safe
+  title: 不应报出的写法：评标委员会由 5 名成员组成
+  quote: 评标委员会由 5 名成员组成
+  rule: ''
+  grade: ''
+cases:
+- key: mid-M01
+  title: 投标文件审查的典型线索：文档作者相同（张工）
+  rule: B1-01
+  note: 文档作者相同（张工）
+  bidders:
+  - A
+  - B
+- key: mid-M02
+  title: 投标文件审查的典型线索：公司属性相同且与乙的名称不符
+  rule: B1-02
+  note: 公司属性相同且与乙的名称不符
+  bidders:
+  - A
+  - B
+- key: mid-M03
+  title: 投标文件审查的典型线索：创建时间相差 4.5 分钟
+  rule: B1-03
+  note: 创建时间相差 4.5 分钟
+  bidders:
+  - A
+  - B
+- key: mid-M04
+  title: 投标文件审查的典型线索：编辑会话标识完全相同
+  rule: B1-04
+  note: 编辑会话标识完全相同
+  bidders:
+  - A
+  - B
+- key: mid-M05
+  title: 投标文件审查的典型线索：上传 IP 相同
+  rule: B1-07
+  note: 上传 IP 相同
+  bidders:
+  - A
+  - B
+- key: mid-M06
+  title: 投标文件审查的典型线索：联系人姓名相同（张某）
+  rule: B2-02
+  note: 联系人姓名相同（张某）
+  bidders:
+  - A
+  - B
+- key: mid-M07
+  title: 投标文件审查的典型线索：电话与邮箱相同
+  rule: B2-03
+  note: 电话与邮箱相同
+  bidders:
+  - A
+  - B
+- key: mid-M08
+  title: 投标文件审查的典型线索：自主章节文本高度相似
+  rule: B3-01
+  note: 自主章节文本高度相似
+  bidders:
+  - A
+  - B
+- key: mid-M09
+  title: 投标文件审查的典型线索：三家报价呈等差（各差 2.5 万元）
+  rule: B3-06
+  note: 三家报价呈等差（各差 2.5 万元）
+  bidders:
+  - A
+  - B
+  - C
+- key: mid-M10
+  title: 投标文件审查的典型线索：乙的文件里出现甲的公司名称（证据挂在文件归属方）
+  rule: B4-01
+  note: 乙的文件里出现甲的公司名称（证据挂在文件归属方）
+  bidders:
+  - B
+- key: mid-M11
+  title: 投标文件审查的典型线索：制作机器码相同
+  rule: B1-06
+  note: 制作机器码相同
+  bidders:
+  - A
+  - B
+- key: mid-M12
+  title: 投标文件审查的典型线索：保证金从同一账户转出
+  rule: B10-01
+  note: 保证金从同一账户转出
+  bidders:
+  - A
+  - B
