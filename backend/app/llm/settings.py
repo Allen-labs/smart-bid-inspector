@@ -82,10 +82,13 @@ def _env_name(value: Any) -> str | None:
 
 
 def mask(secret: str) -> str:
-    text = (secret or "").strip()
-    if len(text) <= 8:
-        return "****" if text else ""
-    return f"{text[:5]}****{text[-4:]}"
+    """给界面看的“已配置”标记。
+
+    不揭示密钥的任何真实字符：前后几位都不留。
+    形如 sk-9b****c325 的掩码会露出发放方前缀与末四位，足以被人确认密钥来源或拿去试探，
+    所以只回固定长度的星号，含义只有“这一项有值”。
+    """
+    return "********" if (secret or "").strip() else ""
 
 
 # ---------- 读 ----------

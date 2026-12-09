@@ -63,8 +63,11 @@ def decrypt(token: str) -> str:
         raise ValueError("密文无法解开：主密钥可能已更换") from exc
 
 
-def mask(plain: str, keep: int = 4) -> str:
-    """给人看的掩码：只留末尾几位，如 ****abcd。"""
-    if len(plain) <= keep:
-        return "*" * len(plain)
-    return "*" * 8 + plain[-keep:]
+def mask(plain: str, keep: int = 0) -> str:
+    """给界面看的“已配置”标记：不揭示任何真实字符。
+
+    早期实现保留末四位（****abcd），但那足以让人确认手里的一串候选里哪一个是对的，
+    对 API 密钥与密码来说就是泄露。现在一律只回固定星号，含义只有“这一项有值”。
+    keep 参数保留是为了兼容旧调用点，不再起作用。
+    """
+    return "********" if (plain or "").strip() else ""

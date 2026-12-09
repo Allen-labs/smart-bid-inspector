@@ -279,7 +279,7 @@ const TASK_LABEL: Record<string, string> = {
                 : 'border-grade-high-border bg-grade-high-bg text-grade-high'"
             >
               <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-              {{ provider.api_key_configured ? `密钥已配 ${provider.api_key_masked}` : '还没有配密钥' }}
+              {{ provider.api_key_configured ? '密钥已配置' : '还没有配密钥' }}
             </span>
           </template>
 
