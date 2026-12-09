@@ -9,8 +9,9 @@
 
 [DEFAULT]
 backend = systemd
-# 白名单：回环 + 运维常用出口段（按需增删；宁可少封，也不要失去运维通道）
-ignoreip = 127.0.0.1/8 ::1
+# 白名单：回环 + 运维出口（按需增删；宁可少封，也不要失去运维通道）
+# 220.248.73.122 是运维常用出口，IP 变化时改这里或换成网段
+ignoreip = 127.0.0.1/8 ::1 220.248.73.122
 bantime = 1h
 bantime.increment = true
 bantime.maxtime = 1d
@@ -19,9 +20,10 @@ maxretry = 6
 
 [sshd]
 enabled = true
-# 注意：改过 SSH 端口时必须与 sshd 实际端口一致，否则 jail 抓不到日志
+# 注意：改过 SSH 端口时必须与 sshd 实际端口一致，否则 jail 抓不到日志。
+# SSH 已经禁用密码登录，正常运维不会触发；阈值放宽，避免批量部署时自我封锁。
 port = 8022
-maxretry = 5
+maxretry = 8
 bantime = 2h
 
 [inspector-login]
