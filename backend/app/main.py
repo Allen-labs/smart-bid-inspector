@@ -212,6 +212,9 @@ def create_app() -> FastAPI:
         async def spa(full_path: str):
             if full_path.startswith("api/") or full_path.startswith("api"):
                 raise HTTPException(status_code=404, detail="接口不存在")
+            # 关掉文档时，这几个路径不该回落到首页（否则看起来像“文档还开着”）
+            if not settings.expose_docs and full_path in {"docs", "redoc", "openapi.json"}:
+                raise HTTPException(status_code=404, detail="页面不存在")
             target = (FRONTEND_DIST / full_path).resolve()
             if full_path and target.is_file() and FRONTEND_DIST.resolve() in target.parents:
                 return FileResponse(target)
