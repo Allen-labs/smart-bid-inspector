@@ -120,6 +120,11 @@ class ChatResult:
         return self.finish_reason == "length" and not (self.content or "").strip() and not self.tool_calls
 
     @property
+    def reasoning_model(self) -> bool:
+        """这次响应带思考过程：说明该模型会先想再答，max_tokens 要给思考留出空间。"""
+        return bool((self.reasoning or "").strip())
+
+    @property
     def prompt_tokens(self) -> int:
         return int(self.usage.get("prompt_tokens") or 0)
 
@@ -848,6 +853,21 @@ async def complete(
             reasoning_effort=reasoning_effort,
         )
         breaker.record(result.ok)
+        if result.ok and result.truncated:
+            # 思考把额度用光了、正文为空：当成这次调用失败，换下一个候选。
+            # 否则空正文会一路被当成“模型没意见”，还会被写进结果缓存，之后相同输入全部命中空答案
+            breaker.record(False)
+            await _emit("fallback", "改用备用模型", "上一个模型输出被截断", model=result.model, status="skipped")
+            result = ChatResult(
+                ok=False,
+                status=result.status,
+                error="输出被截断（思考用完了额度）",
+                latency_ms=result.latency_ms,
+                model=result.model,
+                reasoning=result.reasoning,
+                finish_reason=result.finish_reason,
+            )
+            continue
         if result.ok:
             break
 
@@ -885,7 +905,9 @@ async def complete(
 
     if ctx is not None:
         ctx.budget.record(result)
-        if not tools:
+        # 只缓存有正文、又没被截断的结果：空答案一旦进缓存，之后相同输入永远拿到空
+        usable = bool((result.content or "").strip()) or bool(result.tool_calls)
+        if not tools and usable and not result.truncated:
             ctx.cache.put(cache_key, result)
     await _emit(
         "llm_call",

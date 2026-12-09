@@ -88,11 +88,12 @@ profiles:
       mid_concurrency: 4
 
   # ── 官方 DeepSeek：OpenAI 兼容接口，两档模型。
+  #    模型名按官方 /v1/models 实测返回填写（deepseek-flash / deepseek-v4-pro）。
   #    能力按实际情况声明：支持 JSON 输出与工具调用，不支持读图，
   #    所以 vision_extract 不挂到这个组上（扫描页识别退回 OCR，而不是把图发给模型）。 ──
   deepseek:
     label: DeepSeek 官方
-    description: api.deepseek.com；deepseek-chat 走日常研判，deepseek-reasoner 兜底更难的推理
+    description: api.deepseek.com；flash 走日常研判，pro 兜底更难的推理
     providers:
       - name: official
         type: openai_compatible
@@ -106,12 +107,12 @@ profiles:
         priority: 1
         models:
           - id: main
-            remote_name: deepseek-chat
-            context_tokens: 64000
+            remote_name: deepseek-flash
+            context_tokens: 128000
             supports: { json_schema: true, tools: true, vision: false }
           - id: backup
-            remote_name: deepseek-reasoner
-            context_tokens: 64000
+            remote_name: deepseek-v4-pro
+            context_tokens: 128000
             supports: { json_schema: true, tools: true, vision: false }
     routing:
       clause_judge: [main, backup]

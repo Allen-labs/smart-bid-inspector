@@ -184,6 +184,33 @@ def test_review_step_marks_mode_reason_when_every_call_fails(monkeypatch: pytest
     assert detail["失败"] == 1
 
 
+def test_truncated_output_is_not_accepted_as_a_model_answer(monkeypatch: pytest.MonkeyPatch):
+    """推理模型把 max_tokens 用在思考上、正文为空时，必须当成失败。
+
+    这条曾经会静默通过：空正文被当作“模型没有异议”，还会写进结果缓存，
+    之后相同输入一直命中空答案——等级永远停在规则那一档，没人看得出模型其实没答。
+    """
+    truncated = ChatResult(
+        ok=True,
+        status=200,
+        content="",
+        finish_reason="length",
+        reasoning="想了很久……",
+        latency_ms=30,
+    )
+
+    async def fake_chat(messages, **kwargs):
+        return truncated
+
+    monkeypatch.setattr(pair_judge.client, "chat", fake_chat)
+    recorder = Recorder()
+    results, detail, reason = _run(mid._review_with_model([draft()], PROVIDER, recorder))
+    # 没有可用的模型结论：如实记为失败，而不是“模型认为没问题”
+    assert reason == "模型调用全部失败，本次只执行规则比对"
+    assert detail["失败"] == 1
+    assert all(item.ok is False for item in results.values())
+
+
 def _run(coroutine):
     import asyncio
 
