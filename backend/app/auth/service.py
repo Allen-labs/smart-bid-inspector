@@ -234,6 +234,8 @@ async def open_session(
     """新建会话，返回（Cookie 里的令牌, 会话行）。令牌只在这一次出现，之后库里只有它的哈希。"""
     token = secrets.token_urlsafe(32)
     now = datetime.now(UTC)
+    # 顺手清掉过期会话：列表按 expires_at 过滤，但行会一直留着，一年下来积几千行
+    await session.execute(delete(Session).where(Session.expires_at <= now))
     row = Session(
         user_id=user.id,
         token_hash=token_hash(token),
