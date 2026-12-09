@@ -50,8 +50,9 @@ services:
     volumes:
       - inspector-data:/var/lib/inspector
     ports:
-      # 只绑本机回环：外部只能经 nginx 进来
-      - "127.0.0.1:8765:8765"
+      # 只绑本机回环：外部只能经 nginx 进来。
+      # 宿主端口用 8788 而不是 8765：这台机器上 8765 已被别的服务占用
+      - "127.0.0.1:8788:8765"
     restart: unless-stopped
     logging:
       driver: json-file
