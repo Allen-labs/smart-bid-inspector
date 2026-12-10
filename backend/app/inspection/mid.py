@@ -12,6 +12,7 @@ import asyncio
 import csv
 import logging
 import re
+import statistics
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
@@ -261,8 +262,16 @@ def _price(raw: str) -> float | None:
 
 
 def _draft(
-    rule_id: str, title: str, grade: str, reason: str, evidence: list[Evidence], suggestion: str, confidence: float
+    rule_id: str,
+    title: str,
+    grade: str,
+    reason: str,
+    evidence: list[Evidence],
+    suggestion: str,
+    confidence: float,
+    other_explanations: str = "",
 ) -> Draft:
+    """一条线索草稿。other_explanations 不传时用文档属性类线索的默认解释；报价类线索要写自己的。"""
     rule = MID.rules.get(rule_id)
     category = rule.category if rule else rule_id.split("-")[0]
     return Draft(
@@ -276,7 +285,8 @@ def _draft(
         evidence=evidence,
         suggestion=suggestion,
         confidence=confidence,
-        other_explanations="已排除招标文件模板与软件默认用户名；仍需核对是否为同一打印店或平台统一转换。",
+        other_explanations=other_explanations
+        or "已排除招标文件模板与软件默认用户名；仍需核对是否为同一打印店或平台统一转换。",
         rule_strength=rule.strength if rule else ("strong" if rule_id in STRONG_RULES else "weak"),
     )
 
@@ -568,6 +578,74 @@ def _analyse_platform(rows: list[dict[str, str]], bids: list[BidFile]) -> list[D
     return drafts
 
 
+# 报价统计筛查的两条阈值：单项目、只看开标记录就会算，但只能作提示，不能单独定级。
+CLOSE_TOP_GAP = 0.005  # 前两名报价相差不到 0.5%
+LOW_DISPERSION_CV = 0.01  # 三家以上报价的变异系数不到 1%
+# 纯统计的报价筛查：只提示，不算作“独立事实”，不参与项目评级（见 _clusters 与 _rate）
+STATISTICAL_RULES = frozenset({"B3-07", "B3-08"})
+
+
+def _price_statistics(price_by_bidder: dict[str, tuple[str, float]], platform: Loaded) -> list[Draft]:
+    """报价的两条统计筛查：前两名异常接近、报价离散度过低。
+
+    这两条只看开标记录里的数字，不读标书正文；用来提示“值得看一眼分项单价与成本构成”，
+    两条都定为“一般关注”（弱信号），不参与把项目推到最高档。
+    报价完全相同不在这里报：同价有大量正当解释（框架协议、定额计价），不属于离散度问题。
+    """
+    prices = sorted(price_by_bidder.values(), key=lambda item: item[1])
+    if len(prices) < 2:
+        return []
+    drafts: list[Draft] = []
+    (n1, p1), (n2, p2) = prices[0], prices[1]
+    gap = p2 - p1
+    if p1 > 0 and 0 < gap < CLOSE_TOP_GAP * p1:
+        drafts.append(
+            _draft(
+                "B3-07",
+                f"前两名报价异常接近（{n1}、{n2}）",
+                "一般关注",
+                f"最低报价 {p1:,.0f} 元与次低报价 {p2:,.0f} 元只差 {gap:,.0f} 元，"
+                f"不到最低报价的 {CLOSE_TOP_GAP * 100:.1f}%，竞争性存疑。",
+                [
+                    platform.evidence(0, None, f"{n} 投标报价 {p:,.0f} 元", bidder_name=n)
+                    for n, p in ((n1, p1), (n2, p2))
+                ],
+                "核对两家的分项单价与成本构成，确认报价差异是否来自真实的技术方案与成本；只有两家投标的项目不足以据此判断。",
+                0.45,
+                other_explanations=(
+                    "市场竞争充分、产品同质化程度高时，前两名报价也可能非常接近；"
+                    "本条只提示竞争性存疑，不代表串通，需要结合分项报价与成本构成核实。"
+                ),
+            )
+        )
+    if len(prices) >= 3:
+        values = [price for _name, price in prices]
+        mean = statistics.fmean(values)
+        if mean > 0:
+            cv = statistics.pstdev(values) / mean
+            if 0 < cv < LOW_DISPERSION_CV:
+                drafts.append(
+                    _draft(
+                        "B3-08",
+                        f"报价离散度过低（{len(values)} 家）",
+                        "一般关注",
+                        f"{len(values)} 家投标人的报价都在 {values[0]:,.0f} 元至 {values[-1]:,.0f} 元之间，"
+                        f"变异系数只有 {cv * 100:.2f}%，报价集中得不寻常。",
+                        [
+                            platform.evidence(0, None, f"{n} 投标报价 {p:,.0f} 元", bidder_name=n)
+                            for n, p in prices
+                        ],
+                        "核对各家分项单价是否也高度一致；若分项也几乎相同，再结合文档属性与联系人判断是否同一方编制。",
+                        0.4,
+                        other_explanations=(
+                            "工程定额计价、甲供材占比高、或按招标文件给定公式报价时，各家总价也可能很接近；"
+                            "本条只提示离散度异常，需要分项单价佐证。"
+                        ),
+                    )
+                )
+    return drafts
+
+
 def _analyse_platform_group(rows: list[dict[str, str]], bids: list[BidFile]) -> list[Draft]:
     if not rows:
         return []
@@ -627,6 +705,9 @@ def _analyse_platform_group(rows: list[dict[str, str]], bids: list[BidFile]) -> 
                     )
                 )
                 break
+
+        # 只做统计、不回原文的两条筛查：前两名接近度、报价离散度
+        drafts.extend(_price_statistics(price_by_bidder, platform))
 
     # 制作机器码、加密锁、创建标识码相同：同人编制的强证据
     for label, column_key, rule_id, grade in (
@@ -790,7 +871,15 @@ def _clusters(drafts: list[Draft]) -> list[dict]:
     for name in parent:
         root = find(name)
         group = groups.setdefault(
-            root, {"members": set(), "subject": set(), "behavior": set(), "statutory": False, "statutory_categories": set()}
+            root,
+            {
+                "members": set(),
+                "subject": set(),
+                "behavior": set(),
+                "statistics": set(),
+                "statutory": False,
+                "statutory_categories": set(),
+            },
         )
         group["members"].add(name)
     for group in groups.values():
@@ -805,7 +894,13 @@ def _clusters(drafts: list[Draft]) -> list[dict]:
         # 但代码里单一时间维度只给“一般关注”，评级时却仍按法定强证据算，
         # 结果“联系方式相同 + 时间接近 + 报价有规律”就能定到最高档。
         statutory = bool(rule and rule.statutory and draft.rule_strength == "strong" and draft.grade == "重点核查")
-        group["subject" if kind == "subject" else "behavior"].add(_fact(draft))
+        # 纯统计筛查（报价接近度、离散度）只作提示：不并入行为线索，也不参与评级。
+        # 它们看的是数字分布，不看标书内容；市场竞争充分时同样会出现，
+        # 把它算进“独立事实”会让一份干净标书凭空长出一个等级。
+        if draft.rule_id in STATISTICAL_RULES:
+            group["statistics"].add(_fact(draft))
+        else:
+            group["subject" if kind == "subject" else "behavior"].add(_fact(draft))
         group["statutory"] = group["statutory"] or statutory
         if statutory and kind != "subject":
             group["statutory_categories"].add(draft.category)
@@ -834,7 +929,17 @@ def _rate(drafts: list[Draft], bidders: int, has_platform: bool = True) -> tuple
             reason += "缺平台导出表，上传 IP、制作机器码、加密锁号未核。"
         return "未发现异常", reason
 
-    best = max(_clusters(drafts), key=lambda item: (len(item["subject"]) + len(item["behavior"]), item["statutory"]))
+    groups = _clusters(drafts)
+    best = max(groups, key=lambda item: (len(item["subject"]) + len(item["behavior"]), item["statutory"]))
+    if not best["subject"] and not best["behavior"]:
+        # 只有统计提示：说明“报价分布值得看一眼”，但不足以推断协同
+        statistical = sum(len(group["statistics"]) for group in groups)
+        if statistical:
+            return (
+                "一般关注",
+                f"报价分布有 {statistical} 处值得核实的地方（前两名接近或离散度过低），"
+                "但标书内容没有发现关联，不足以推断协同；先核对分项单价与成本构成。",
+            )
     subject, behavior = len(best["subject"]), len(best["behavior"])
     members = list(best["members"])
     scope = "" if members == ["未标明投标人"] else f"，指向同一组投标人（{'、'.join(members)}）"

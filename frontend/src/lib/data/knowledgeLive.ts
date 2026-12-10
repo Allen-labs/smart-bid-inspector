@@ -2,7 +2,7 @@
  * 知识库页的真实数据源（替换原来的夹具）。
  *
  * 数据来自三个真实接口：
- * - 手法：由 GET /api/rules 的 53 条规则按类别聚合而来——每一类是一组“怎么看这种手法”，
+ * - 手法：由 GET /api/rules 的 55 条规则按类别聚合而来——每一类是一组“怎么看这种手法”，
  *   依据、判定信号、依赖的数据都取规则包里的原文，不另写一份。
  * - 法规 / 案例 / 术语：GET /api/knowledge/items?collection=regulation|case|term
  * - 分类计数：GET /api/knowledge/collections

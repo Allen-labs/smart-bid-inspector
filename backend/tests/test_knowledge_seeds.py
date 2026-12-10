@@ -184,6 +184,34 @@ async def test_seed_update_republishes_only_untouched_regulations(client, monkey
 
 
 
+async def test_new_pack_rule_is_created_even_after_a_commit(client):
+    """规则包新增一条规则时能补建并发布。
+
+    这条是回归：补建内部会 commit，已加载的条目对象随之过期；若之后还访问它们的属性，
+    异步上下文会报 MissingGreenlet，整个知识库种子装载失败（以前 53 条都在库里，从未走到补建分支）。
+    """
+    async with db.session_factory()() as session:
+        library = await rule_service.library(session)
+        code = "B3-07"
+        if code in library:
+            item, _content = library[code]
+            await session.execute(
+                update(KnowledgeVersion).where(KnowledgeVersion.id == item.published_version_id).values(content="占位")
+            )
+            await session.delete(item)
+            await session.commit()
+        result = await rule_service.ensure_pack_rules(session)
+        assert result["created"] >= 1
+        # 补建后重新读：新规则在库里、已发布、正文是规则包结构
+        library = await rule_service.library(session)
+        assert "B3-07" in library and "B3-08" in library
+        _item, content = library["B3-07"]
+        assert "申报" in content or "B3-07" in content
+        # 再跑一次不重复建
+        again = await rule_service.ensure_pack_rules(session)
+        assert again["created"] == 0
+
+
 async def test_pack_rule_refresh_follows_the_pack_and_respects_user_edits(client, monkeypatch):
     """系统种的规则条目：内容跟规则包不一样就按规则包刷新；用户维护过内容的条目不动。"""
     async with db.session_factory()() as session:

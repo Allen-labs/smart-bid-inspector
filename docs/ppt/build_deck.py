@@ -573,7 +573,7 @@ def boundary(deck, page, total):
     slide.shapes.add_connector(1, Inches(6.78), Inches(1.95), Inches(6.78), Inches(6.4)).line.color.rgb = LINE
     box(slide, Inches(7.05), Inches(1.95), Inches(5.7), Inches(0.32), "下一步补什么", size=14, bold=True, color=INK)
     for index, (headline, detail) in enumerate([
-        ("统计报价筛查", "前两名报价接近度、报价离散度，同样回到报价表原文"),
+        ("平台级交易数据对接", "把开标记录按投标人归集到跨项目视图，做中标率与陪标画像"),
         ("平台级行为画像", "对接交易平台导出数据，按投标人聚合跨项目行为"),
         ("企业信息数据源", "接入企业股权与人员数据，检索结果分级标注可信度"),
         ("行业与地方规则", "按行业扩充规则包；按客户所在地补充地方规定"),

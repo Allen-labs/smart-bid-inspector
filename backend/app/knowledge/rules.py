@@ -390,22 +390,28 @@ async def ensure_pack_rules(session: AsyncSession) -> dict[str, int]:
     用户维护过内容的条目不动。返回 {"created": 补建条数, "refreshed": 刷新条数}。
     """
     codes = [rule.id for rule in load_pre_rules()] + list(load_mid_config().rules)
-    library_now = await library(session)
-    created = refreshed = 0
+    # 先把缺的补建完：_ensure_item 内部会 commit，已加载的条目对象随之过期，
+    # 之后再访问它们的属性会在异步上下文里触发懒加载并报 MissingGreenlet。
+    # 所以补建阶段只记编号，补建完重新读一次规则库，再做内容刷新。
+    missing = [code for code in codes if code not in (await library(session))]
+    for code in missing:
+        await _ensure_item(session, code)
+    if missing:
+        await session.commit()
+    refreshed = 0
+    library_now = await library(session)  # 补建之后重新读：此前的对象已随 commit 过期
     for code in codes:
         entry = library_now.get(code)
         if entry is None:
-            await _ensure_item(session, code)
-            created += 1
             continue
         item, _content = entry
         rule, wanted, _source = _pack_entry(code)
         before = item.published_version_id
         await _refresh_seeded(session, item, wanted, rule.name)
         refreshed += int(item.published_version_id != before)
-    if created or refreshed:
+    if missing or refreshed:
         await session.commit()
-    return {"created": created, "refreshed": refreshed}
+    return {"created": len(missing), "refreshed": refreshed}
 
 
 ALIGN_MARK = "py-rule-strength"  # 写进 schema_migrations 的标记：这段对齐只执行一次
