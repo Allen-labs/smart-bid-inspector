@@ -18,8 +18,9 @@ const active = ref(0)
 const input = ref<HTMLInputElement | null>(null)
 const router = useRouter()
 
-/* 项目与投标人：项目来自总览的项目列表；投标人按项目从材料里带出来 */
-const { data: projectsData } = useProjects()
+/* 项目与投标人：项目来自总览的项目列表；投标人按项目从材料里带出来。
+   面板挂在每一页上，只在打开时才去取，否则打开任意一页都会先跑一遍项目列表。 */
+const { data: projectsData } = useProjects(open)
 
 const biddersQuery = useQuery({
   queryKey: ['palette', 'bidders'],

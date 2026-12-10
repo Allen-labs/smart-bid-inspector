@@ -21,8 +21,16 @@ export function useOverview() {
   return useOverviewData()
 }
 
-export function useProjects() {
-  return useQuery({ queryKey: ['projects'], queryFn: () => analysisSource.listProjects() })
+/**
+ * 项目列表。每一项都要再查运行、成员、投标人与线索，项目一多就是几十个请求，
+ * 所以浮在每一页上的命令面板、智能助手按需打开，别让打开任意一页都先跑一遍列表。
+ */
+export function useProjects(enabled?: MaybeRefOrGetter<boolean>) {
+  return useQuery({
+    queryKey: ['projects'],
+    queryFn: () => analysisSource.listProjects(),
+    enabled: enabled === undefined ? true : computed(() => Boolean(toValue(enabled))),
+  })
 }
 
 export function useProject(id: MaybeRefOrGetter<string>) {

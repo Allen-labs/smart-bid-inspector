@@ -17,13 +17,12 @@ import { useRoute, useRouter } from 'vue-router'
 import AgentMark from '@/components/brand/AgentMark.vue'
 import ChatThread from '@/components/assistant/ChatThread.vue'
 import { assistantConfigApi, type ConversationMessage } from '@/lib/api/assistantConfig'
-import { useProjects } from '@/composables/useData'
+import { useProject, useProjects } from '@/composables/useData'
 import type { ResumeTurn } from '@/composables/useChatStream'
 import { onAssistant, type AssistantContext } from '@/lib/assistantBridge'
 
 const route = useRoute()
 const router = useRouter()
-const { data: projectsData } = useProjects()
 
 const open = ref(false)
 const thread = ref<InstanceType<typeof ChatThread> | null>(null)
@@ -56,9 +55,14 @@ const scope = ref(route.path.match(/^\/projects\/([^/]+)/)?.[1] ?? 'global')
 const pinnedProject = ref('')
 const projectId = computed(() => pinnedProject.value || (scope.value === 'global' ? '' : scope.value))
 
+// 顶栏只借一个项目名：单查这一个项目，不必把整张项目列表连同每项的运行与线索都拉下来。
+// 面板里的项目切换下拉确实要整张列表，那就等面板打开再取。
+const { data: projectDetail } = useProject(projectId)
+const { data: projectsData } = useProjects(() => open.value)
+
 const projectName = computed(() => {
   if (!projectId.value) return ''
-  return projectsData.value?.find((item) => item.id === projectId.value)?.name ?? '当前项目'
+  return projectDetail.value?.name ?? '当前项目'
 })
 
 /** 正在看的对象：标题显示在顶栏，发问时作为上下文一起带过去 */
