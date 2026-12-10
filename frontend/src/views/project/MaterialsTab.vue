@@ -4,7 +4,7 @@
  * 四类材料分区、投标人就绪情况、待补数据的提示与上传入口，以及招标文件体检入口。
  * 真实项目（source: 'live'）在这里上传并在线打开原文；内置项目不收上传，给了去新建项目的说明。
  */
-import { ArrowRight, CircleAlert, ExternalLink, FileStack, FileWarning, FolderX, Play, ScanSearch, TriangleAlert, Users } from '@lucide/vue'
+import { ArrowRight, CircleAlert, ExternalLink, FileStack, FolderX, Play, TriangleAlert, Users } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -12,7 +12,7 @@ import { toast } from 'vue-sonner'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import Panel from '@/components/common/Panel.vue'
-import MaterialFileTable from '@/components/materials/MaterialFileTable.vue'
+import MaterialSectionPanel from '@/components/materials/MaterialSectionPanel.vue'
 import MaterialUploadPanel from '@/components/materials/MaterialUploadPanel.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -20,7 +20,7 @@ import { useDocumentViewer } from '@/components/viewer/useDocumentViewer'
 import { useMaterials, useProject, useStartAnalysis } from '@/composables/useData'
 import { errorText } from '@/lib/api'
 import { isBackendStarting } from '@/lib/api/project'
-import type { MaterialItem, MissingData } from '@/lib/types/analysis'
+import type { MaterialItem, MaterialRole, MaterialSection, MissingData } from '@/lib/types/analysis'
 
 import TenderCheckDrawer from './TenderCheckDrawer.vue'
 
@@ -41,6 +41,14 @@ const readyBidders = computed(() => bidders.value.filter((bidder) => bidder.read
 const starting = ref(false)
 const checkOpen = ref(false)
 
+/** 四类材料按主次取用：招标文件、投标文件整行，平台导出表与评标资料并排 */
+function sectionOf(role: MaterialRole): MaterialSection | null {
+  return board.value?.sections.find((section) => section.role === role) ?? null
+}
+const tenderSection = computed(() => sectionOf('tender'))
+const bidSection = computed(() => sectionOf('bid'))
+const sideSections = computed(() => [sectionOf('platform'), sectionOf('evaluation')].filter((item): item is MaterialSection => Boolean(item)))
+
 function openFile(item: MaterialItem) {
   viewer.show({
     documentId: item.id,
@@ -57,7 +65,7 @@ async function beginAnalysis() {
     await start.mutateAsync()
     void router.push(`/projects/${props.projectId}/analysis`)
   } catch (error) {
-    toast.error('分析没有开始', { description: errorText(error) })
+    toast.error('分析启动失败', { description: errorText(error) })
   } finally {
     starting.value = false
   }
@@ -82,9 +90,9 @@ function goToMissing(item: MissingData) {
       </div>
       <p class="mt-3.5 text-[15px] font-medium text-foreground">正在启动，材料马上就能看</p>
       <p class="mt-1.5 max-w-[480px] text-sm leading-[1.65] text-muted-foreground">
-        慧眼识标正在连接本地服务，首次启动大约需要一分钟。不用刷新页面，这里会自动接上。
+        慧眼识标正在连接本地服务，首次启动约需一分钟。页面会自动恢复，无需刷新。
       </p>
-      <Button class="mt-5" variant="outline" @click="() => materials.refetch()">再试一次</Button>
+      <Button class="mt-5" variant="outline" @click="() => materials.refetch()">立即重试</Button>
     </div>
   </div>
 
@@ -149,45 +157,34 @@ function goToMissing(item: MissingData) {
       v-else-if="project.data.value?.status === 'running'"
       class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 rounded-panel border border-border bg-secondary px-5 py-4"
     >
-      <p class="text-sm text-foreground">分析正在进行中，材料这边先不用动。</p>
-      <Button variant="outline" size="sm" @click="router.push(`/projects/${props.projectId}/analysis`)">看分析进度</Button>
+      <p class="text-sm text-foreground">分析正在进行，本轮结束前材料保持只读。</p>
+      <Button variant="outline" size="sm" @click="router.push(`/projects/${props.projectId}/analysis`)">查看分析进度</Button>
     </div>
 
-    <!-- 四类材料分区 -->
+    <!-- 四类材料：招标文件、投标文件各占整行，平台导出表与评标资料并排 -->
     <div class="grid items-start gap-5 xl:grid-cols-2 [&>*]:min-w-0">
-      <Panel
-        v-for="section in board.sections"
+      <MaterialSectionPanel
+        v-if="tenderSection"
+        class="xl:col-span-2"
+        :section="tenderSection"
+        :openable="Boolean(isLive)"
+        @open="openFile"
+        @tender-check="checkOpen = true"
+      />
+      <MaterialSectionPanel
+        v-if="bidSection"
+        class="xl:col-span-2"
+        :section="bidSection"
+        :openable="Boolean(isLive)"
+        @open="openFile"
+      />
+      <MaterialSectionPanel
+        v-for="section in sideSections"
         :key="section.role"
-        :title="section.label"
-        :description="section.purpose"
-        :flush="true"
-      >
-        <template #actions>
-          <div class="flex flex-wrap items-center gap-2">
-            <span class="rounded-full border border-border bg-secondary px-2 py-0.5 text-xs tabular-nums text-muted-foreground">
-              {{ section.items.length }} 份
-            </span>
-            <span
-              v-if="section.items.some((item) => item.parse_status === 'failed')"
-              class="inline-flex items-center gap-1 rounded-full border border-grade-high-border bg-grade-high-bg px-2 py-0.5 text-xs font-medium text-grade-high"
-            >
-              <FileWarning :size="12" :stroke-width="1.75" aria-hidden="true" />
-              {{ section.items.filter((item) => item.parse_status === 'failed').length }} 份解析失败
-            </span>
-            <span
-              v-else-if="section.items.some((item) => item.parse_status === 'pending')"
-              class="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs text-muted-foreground"
-            >
-              {{ section.items.filter((item) => item.parse_status === 'pending').length }} 份待解析
-            </span>
-            <Button v-if="section.role === 'tender'" variant="outline" size="xs" data-tender-check @click="checkOpen = true">
-              <ScanSearch :size="13" :stroke-width="1.75" aria-hidden="true" />
-              招标文件体检
-            </Button>
-          </div>
-        </template>
-        <MaterialFileTable :items="section.items" :openable="Boolean(isLive)" :show-bidder="section.role === 'bid'" @open="openFile" />
-      </Panel>
+        :section="section"
+        :openable="Boolean(isLive)"
+        @open="openFile"
+      />
     </div>
 
     <!-- 投标人就绪情况 -->
@@ -286,7 +283,7 @@ function goToMissing(item: MissingData) {
     :description="
       isLive
         ? '上传招标文件和各家投标文件后，这里会列出全部材料。'
-        : '内置项目的材料由数据文件提供，重新加载一下再试。'
+        : '内置项目的材料由数据文件提供，请重新加载后再试。'
     "
   >
     <Button variant="outline" @click="() => materials.refetch()">重新加载</Button>

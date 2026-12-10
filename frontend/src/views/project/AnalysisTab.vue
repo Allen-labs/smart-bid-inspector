@@ -259,7 +259,7 @@ function start() {
   selectedRunId.value = ''
   startAnalysis(undefined, {
     onSuccess: () => toast.success('已开始分析，七步做完后这里会更新结论与图谱'),
-    onError: () => toast.error('没有开始成功，请稍后再试'),
+    onError: () => toast.error('启动失败，请稍后再试'),
   })
 }
 

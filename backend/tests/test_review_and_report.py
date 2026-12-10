@@ -21,7 +21,7 @@ NO_RELATIONS = "已查范围内未发现关联关系"
 RELATION_HEADERS = ["主体", "关系", "对象", "证据"]
 REVIEW_HEADERS = ["时间", "线索", "动作", "原等级", "新等级", "复核人", "理由"]
 EVIDENCE_HEADERS = ["文件", "页码", "摘录"]
-COVER_HEADERS = ["项目名称", "检查阶段", "编制人", "复核人", "报告日期"]
+COVER_HEADERS = ["项目名称", "分析阶段", "编制人", "复核人", "报告日期"]
 
 
 async def _seed(stage: str = "pre", count: int = 1) -> dict:
@@ -292,7 +292,7 @@ async def test_reports_carry_cover_review_records_appendix_and_relation_table(cl
 
     # Excel
     book = _xlsx((await client.get(f"/api/runs/{seed['run_id']}/report", params={"format": "xlsx"})).content)
-    for name in ("封面", "问题清单", "检查摘要", "关联关系", "复核记录", "审查过程", "附录"):
+    for name in ("封面", "线索清单", "分析摘要", "关联关系", "复核记录", "分析过程", "附录"):
         assert name in book, name
     assert book["封面"][0] == COVER_HEADERS
     cover = dict(zip(book["封面"][0], book["封面"][1], strict=True))
@@ -311,7 +311,7 @@ async def test_reports_carry_cover_review_records_appendix_and_relation_table(cl
     # JSON
     payload = json.loads((await client.get(f"/api/runs/{seed['run_id']}/report", params={"format": "json"})).content)
     assert payload["封面"]["项目名称"] == "2026 年路灯养护项目"
-    assert payload["封面"]["检查阶段"] == "投标文件审查"
+    assert payload["封面"]["分析阶段"] == "投标文件分析"
     assert payload["封面"]["编制人"] == "张工"
     assert set(payload["封面"]["复核人"].split("、")) == {"测试管理员"}
     assert payload["封面"]["报告日期"] == datetime.now().strftime("%Y-%m-%d")

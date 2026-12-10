@@ -13,6 +13,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { errorText } from '@/lib/api'
 import { assistantConfigApi, type ConversationSummary } from '@/lib/api/assistantConfig'
 import { TOOL_LABEL } from '@/lib/api/assistant'
+import { plainText } from '@/lib/chatText'
 
 const queryClient = useQueryClient()
 
@@ -40,7 +41,7 @@ const removeMutation = useMutation({
     selected.value = null
     toast.success('已删除这段会话')
   },
-  onError: (error) => toast.error('没有删除成功', { description: errorText(error) }),
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
 })
 
 const shortTime = (iso: string | null) => {
@@ -56,7 +57,7 @@ const shortTime = (iso: string | null) => {
   <div class="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
     <!-- 会话列表 -->
     <div class="min-w-0">
-      <p class="text-xs font-medium text-muted-foreground">最近 {{ list.length }} 段会话</p>
+      <p class="text-xs font-medium text-muted-foreground">会话记录 <span class="num">{{ list.length }}</span> 段</p>
       <div v-if="listQuery.isPending.value" class="mt-2 space-y-2">
         <Skeleton v-for="index in 4" :key="index" class="h-12 w-full" />
       </div>
@@ -86,13 +87,19 @@ const shortTime = (iso: string | null) => {
       </ul>
       <div v-else class="mt-2 rounded-md border border-dashed border-border px-4 py-6 text-center">
         <MessagesSquare :size="18" :stroke-width="1.6" class="mx-auto text-muted-foreground" aria-hidden="true" />
-        <p class="mt-2 text-[13px] text-muted-foreground">还没有会话。在右下角的助手问过问题后，这里会有记录。</p>
+        <p class="mt-2 text-[13px] text-muted-foreground">暂无会话记录。在右下角助手或智能体页提问后，记录会显示在这里。</p>
       </div>
     </div>
 
     <!-- 对话内容 -->
     <div class="min-w-0">
-      <div v-if="messagesQuery.isPending.value" class="space-y-2">
+      <!-- 一段会话都没有：右边只说一句去哪提问，不挂永远转不完的骨架 -->
+      <div v-if="!listQuery.isPending.value && !list.length" class="flex h-full min-h-[220px] items-center justify-center rounded-md border border-dashed border-border px-6 text-center">
+        <p class="max-w-[360px] text-[13px] leading-[1.7] text-muted-foreground">
+          会话只保存提问与回答的原文，可在右下角助手或智能体页发起提问。
+        </p>
+      </div>
+      <div v-else-if="messagesQuery.isPending.value" class="space-y-2">
         <Skeleton v-for="index in 4" :key="index" class="h-14 w-full" />
       </div>
       <div v-else-if="messagesQuery.data.value?.length" class="max-h-[520px] space-y-3 overflow-y-auto rounded-md border border-border bg-card px-4 py-3">
@@ -105,7 +112,7 @@ const shortTime = (iso: string | null) => {
           <p
             class="max-w-[85%] rounded-lg px-3 py-2 text-[13px] leading-[1.7] whitespace-pre-wrap"
             :class="message.role === 'user' ? 'bg-primary text-primary-foreground' : 'bg-muted text-foreground'"
-          >{{ message.text }}</p>
+          >{{ message.role === 'user' ? message.text : plainText(message.text) }}</p>
           <p v-if="message.tools.length" class="text-[12px] text-foreground-3">
             查了
             <span v-for="tool in message.tools" :key="tool.tool" class="ml-1">
@@ -115,7 +122,7 @@ const shortTime = (iso: string | null) => {
         </div>
       </div>
       <div v-else class="rounded-md border border-dashed border-border px-6 py-10 text-center">
-        <p class="text-[13px] text-muted-foreground">选左边一段会话看完整对话。</p>
+        <p class="text-[13px] text-muted-foreground">从左侧选择一段会话查看完整对话。</p>
       </div>
     </div>
   </div>

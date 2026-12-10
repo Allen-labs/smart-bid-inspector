@@ -25,10 +25,10 @@ import type { Document, DocumentRole, Jurisdiction, Project } from '@/lib/types'
 
 /** 第一步右侧的准备清单：每类材料用来分析什么 */
 const MATERIALS = [
-  { icon: FileText, title: '招标文件', text: '资格条件、评分办法、实质性条款。用来排除照录招标文件的段落，也能做招标文件体检。' },
-  { icon: Files, title: '各家投标文件', text: '每家一份或几份，至少两家才能互相比对。整个文件夹拖进来，子文件夹名当作投标人名。' },
-  { icon: Table2, title: '平台导出表', text: '交易平台导出的开标记录。有了它能分析制作机器码、加密锁号、上传地址和保证金账户。' },
-  { icon: ClipboardCheck, title: '评标资料', text: '评分汇总表与各位专家的评分表，开标后才有。用来分析评标打分异常。' },
+  { icon: FileText, title: '招标文件', text: '资格条件、评分办法、实质性条款。用于排除照录招标文件的段落，也可做招标文件体检。' },
+  { icon: Files, title: '各家投标文件', text: '每家一份或多份，至少两家方可互相比对。可整文件夹拖入，以子文件夹名作为投标人名。' },
+  { icon: Table2, title: '平台导出表', text: '交易平台导出的开标记录，用于分析制作机器码、加密锁号、上传地址与保证金账户。' },
+  { icon: ClipboardCheck, title: '评标资料', text: '评分汇总表与各专家评分表，开标后取得，用于分析评标打分异常。' },
 ]
 
 const STEPS = [
@@ -179,8 +179,8 @@ function goNext() {
   <AppShell>
     <div class="mx-auto max-w-[1040px]">
       <header class="mb-5">
-        <h1 class="text-[26px] leading-tight font-semibold tracking-tight text-foreground">新建项目</h1>
-        <p class="mt-1 text-[13px] text-muted-foreground">一个项目对应一次招标；填完项目信息、上传材料，就可以开始分析</p>
+        <h1 class="font-display text-[24px] leading-[1.2] tracking-[-0.015em] text-foreground">新建项目</h1>
+        <p class="mt-1 text-[13px] leading-6 text-muted-foreground">一个项目对应一次招标：填写项目信息、上传材料后即可开始分析。</p>
       </header>
 
       <div class="mb-6 rounded-panel border border-border bg-card px-6 py-4 shadow-card">
@@ -212,7 +212,7 @@ function goNext() {
       <div v-if="step === 0" class="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_400px]">
       <Panel
         title="填写项目信息"
-        description="一个项目对应一次招标。点“下一步”即创建项目，之后进入材料上传。"
+        description="一个项目对应一次招标。点击“下一步”即创建项目，随后进入材料上传。"
       >
         <StartupNotice v-if="backendStarting" :error="createError" :retrying="creating" @retry="submitStepOne('upload')" />
 
@@ -262,7 +262,7 @@ function goNext() {
           </div>
 
           <Alert v-if="createError" tone="error">
-            <p class="text-xs leading-[1.6]">项目没有创建成功：{{ errorText(createError) }}</p>
+            <p class="text-xs leading-[1.6]">项目创建失败：{{ errorText(createError) }}</p>
           </Alert>
 
           <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
@@ -503,7 +503,7 @@ function goNext() {
           </Button>
           <div class="flex flex-wrap items-center gap-2">
             <Button variant="ghost" as-child>
-              <RouterLink :to="`/projects/${project.id}/materials`">稍后分析，先看材料</RouterLink>
+              <RouterLink :to="`/projects/${project.id}/materials`">稍后分析，查看材料</RouterLink>
             </Button>
             <Button size="lg" :disabled="!canStart || starting" @click="startAnalysis()">
               <Play :size="16" :stroke-width="1.75" />

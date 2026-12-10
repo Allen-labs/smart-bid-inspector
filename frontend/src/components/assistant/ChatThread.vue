@@ -11,6 +11,7 @@ import { useRouter } from 'vue-router'
 
 import AgentMark from '@/components/brand/AgentMark.vue'
 import { useChatStream, type ChatToolTrace, type ResumeTurn } from '@/composables/useChatStream'
+import { plainText } from '@/lib/chatText'
 
 const props = withDefaults(
   defineProps<{
@@ -82,36 +83,7 @@ watch(
 
 /** 模型偶尔带 Markdown 强调符号，聊天气泡里只保留纯文字；井号可能在行首，也可能跟在一句话后面 */
 function plain(text: string): string {
-  return tableToLines(
-    text
-      .replace(/\*\*([^*]+)\*\*/g, '$1')
-      .replace(/\*([^*]+)\*/g, '$1')
-      .replace(/#{1,6}\s*/g, '')
-      .trim(),
-  )
-}
-
-/**
- * 模型偶尔还是画表格：分隔行（|---|---|）直接丢掉，数据行把竖线换成“｜”并去掉空单元格，
- * 参数里的下划线写成空格。对话里只呈现一条一行的纯文本，不露出 Markdown 代码块的形状。
- */
-function tableToLines(text: string): string {
-  const out: string[] = []
-  for (const rawLine of text.split('\n')) {
-    const line = rawLine.trim()
-    if (!line.includes('|')) {
-      out.push(rawLine)
-      continue
-    }
-    if (/^\|?[\s:|-]+\|?$/.test(line)) continue  // 表格分隔行
-    const cells = line
-      .split('|')
-      .map((cell) => cell.trim())
-      .filter(Boolean)
-    if (cells.length >= 2) out.push('· ' + cells.join(' ｜ '))
-    else if (cells.length === 1) out.push(cells[0]!)
-  }
-  return out.join('\n')
+  return plainText(text)
 }
 
 /** 模型偶尔把小标题写在同一段里（“……。结论：”）：句末出现的段名先切到新行，分段才认得出来 */
@@ -422,7 +394,7 @@ const EvidenceText = defineComponent({
         role="status"
       >
         <LoaderCircle :size="13" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
-        正在想…
+        正在生成回答…
       </p>
     </div>
 
@@ -430,7 +402,7 @@ const EvidenceText = defineComponent({
     <div v-if="modelUnavailable" class="border-t px-4 py-2.5 sm:px-5" :class="dark ? 'border-ink-border bg-ink-2' : 'border-border bg-grade-suspect-bg'">
       <p class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] leading-[1.6]" :class="dark ? 'text-ink-text' : 'text-foreground'">
         <CircleAlert class="size-3.5 shrink-0" :class="dark ? 'text-gold-bright' : 'text-grade-suspect'" :stroke-width="1.75" aria-hidden="true" />
-        模型服务还没有配置好，暂时回答不了。先去「模型服务」配好提供方、模型名与密钥。
+        模型服务尚未配置，暂无法回答。请先在「模型服务」中配置提供方、模型名与密钥。
         <button
           type="button"
           class="font-medium underline decoration-dotted underline-offset-2"

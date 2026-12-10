@@ -39,7 +39,7 @@ const MODES: Array<{ value: SourceMode; label: string; hint: string }> = [
   { value: 'live', label: '实时接口', hint: '按接口实时查询；出网受联网策略约束。' },
   { value: 'snapshot', label: '离线快照', hint: '用已导入的快照取数，不实时出网。' },
   { value: 'manual', label: '人工查询', hint: '没有开放接口，由人查完把结果登记进来。' },
-  { value: 'off', label: '关闭', hint: '这一源不再取数。' },
+  { value: 'off', label: '关闭', hint: '该检索源不再取数。' },
 ]
 
 const form = ref({ enabled: true, mode: 'live' as SourceMode, interval: 30, baseUrl: '' })
@@ -90,14 +90,14 @@ const queryClient = useQueryClient()
 
 const testMutation = useMutation({
   mutationFn: () =>
-    retrievalSourceApi.dryRun?.(props.source!.id, testSubject.value.trim()) ?? Promise.reject(new Error('这一版没有连通测试')),
+    retrievalSourceApi.dryRun?.(props.source!.id, testSubject.value.trim()) ?? Promise.reject(new Error('这一版连接失败测试')),
   onSuccess: (result) => {
     const facts = Object.entries(result.facts).slice(0, 3)
     const detail = facts.map(([key, value]) => `${key}：${String(value).slice(0, 40)}`).join('；')
     if (result.level === 'blocked') toast.warning(result.message)
     else toast.success(result.message, { description: detail || undefined })
   },
-  onError: (error) => toast.error('没有查通', { description: errorText(error) }),
+  onError: (error) => toast.error('检索失败', { description: errorText(error) }),
 })
 
 const snapshotMutation = useMutation({
@@ -110,7 +110,7 @@ const snapshotMutation = useMutation({
     toast.success(`快照已导入：${result.count} 条，数据日期 ${result.snapshot_date}`)
     snapshotFile.value = null
   },
-  onError: (error) => toast.error('快照没有导入成功', { description: errorText(error) }),
+  onError: (error) => toast.error('快照导入失败', { description: errorText(error) }),
 })
 
 function pickSnapshot(event: Event) {
@@ -166,12 +166,12 @@ function submit() {
         <!-- 启停 -->
         <label class="flex items-start justify-between gap-3 rounded-md border border-border px-3.5 py-3">
           <span class="min-w-0">
-            <span class="block text-[13px] font-medium text-foreground">在分析里使用这一源</span>
+            <span class="block text-[13px] font-medium text-foreground">在分析中使用此检索源</span>
             <span class="mt-0.5 block text-xs leading-[1.6] text-muted-foreground">
-              关掉后分析不取它的数据，报告里对应事实写成未分析，不会当成“已查未见异常”。
+              关闭后分析不读取该源数据，报告中对应事实记为未分析，不会视为“已查未见异常”。
             </span>
           </span>
-          <Switch v-model="form.enabled" class="mt-0.5 shrink-0" :disabled="!canConfigure" aria-label="在分析里使用这一源" />
+          <Switch v-model="form.enabled" class="mt-0.5 shrink-0" :disabled="!canConfigure" aria-label="在分析中使用此检索源" />
         </label>
 
         <!-- 取数方式 -->

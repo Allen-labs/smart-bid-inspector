@@ -6,6 +6,7 @@ import { useRoute, useRouter } from 'vue-router'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import GradeBadge from '@/components/common/GradeBadge.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -15,7 +16,7 @@ import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, Tabl
 import { useProjects } from '@/composables/useData'
 import AppShell from '@/layouts/AppShell.vue'
 import { formatTime } from '@/lib/format'
-import { PROJECT_STATUS, gradeRank, industryName } from '@/lib/grades'
+import { PROJECT_STATUS, gradeRank, gradeTone, industryName } from '@/lib/grades'
 import type { ProjectCard, ProjectStatus } from '@/lib/types/analysis'
 
 const VALID_STATUSES: readonly ProjectStatus[] = ['running', 'reviewing', 'missing_data', 'done', 'preparing']
@@ -67,7 +68,8 @@ const summaryText = computed(() => {
   const total = allProjects.value.length
   const reviewing = statusCounts.value.reviewing
   const missing = statusCounts.value.missing_data
-  return `共 ${total} 个项目 · ${reviewing} 个待复核 · ${missing} 个待补数据`
+  const risky = allProjects.value.filter((item) => item.grade === '重点核查' || item.grade === '疑似异常').length
+  return `共 ${total} 个项目 · ${risky} 个需要优先处理 · ${reviewing} 个待复核 · ${missing} 个待补数据`
 })
 
 const filterOptions = computed<SegmentOption[]>(() => [
@@ -118,6 +120,16 @@ const STATUS_TEXT: Record<ProjectStatus, string> = {
   preparing: 'text-muted-foreground',
 }
 
+/** 行首引导条：按风险等级取色，已完成且未发现异常的用绿；与分析页、总览同一套语义 */
+const EDGE: Record<string, string> = {
+  high: 'bg-grade-high-solid',
+  suspect: 'bg-grade-suspect-solid',
+  watch: 'bg-grade-watch-solid',
+  ok: 'bg-grade-ok-solid',
+  pending: 'bg-grade-pending-solid',
+}
+const rowEdge = (item: ProjectCard): string => (item.status === 'done' ? EDGE.ok : (EDGE[gradeTone(item.grade)] ?? EDGE.pending))
+
 function openProject(item: ProjectCard) {
   void router.push(`/projects/${item.id}`)
 }
@@ -130,21 +142,22 @@ function resetFilters() {
 
 <template>
   <AppShell>
-    <div class="mb-5 flex flex-wrap items-end justify-between gap-3">
-      <div>
-        <h1 class="text-[26px] leading-tight font-semibold tracking-tight text-foreground">项目</h1>
-        <p class="mt-1 text-[13px] text-muted-foreground tabular-nums">
+    <PageHeader title="项目" description="每一次招标的全部材料与分析结论；按风险等级与最近分析时间排序。">
+      <template #actions>
+        <Button @click="router.push('/projects/new')">
+          <Plus :size="16" :stroke-width="1.75" />
+          新建项目
+        </Button>
+      </template>
+      <template #meta>
+        <p class="text-xs text-muted-foreground tabular-nums">
           <template v-if="isPending">
             <Skeleton class="inline-block h-4 w-56 align-middle" />
           </template>
           <template v-else>{{ summaryText }}</template>
         </p>
-      </div>
-      <Button @click="router.push('/projects/new')">
-        <Plus :size="16" :stroke-width="1.75" />
-        新建项目
-      </Button>
-    </div>
+      </template>
+    </PageHeader>
 
     <Panel flush>
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
@@ -213,7 +226,8 @@ function resetFilters() {
             <TableHead scope="col" class="w-24">经办人</TableHead>
             <TableHead scope="col" class="w-24 text-right">投标人数</TableHead>
             <TableHead scope="col" class="w-40">风险等级</TableHead>
-            <TableHead scope="col" class="w-40">最近分析</TableHead>
+            <TableHead scope="col" class="w-16 text-right">线索</TableHead>
+            <TableHead scope="col" class="w-36">最近分析</TableHead>
             <TableHead scope="col" class="w-28 pr-5">状态</TableHead>
           </TableRow>
         </TableHeader>
@@ -228,6 +242,7 @@ function resetFilters() {
               <TableCell><Skeleton class="h-4 w-14" /></TableCell>
               <TableCell class="text-right"><Skeleton class="ml-auto h-4 w-8" /></TableCell>
               <TableCell><Skeleton class="h-5 w-24 rounded-full" /></TableCell>
+              <TableCell class="text-right"><Skeleton class="ml-auto h-4 w-6" /></TableCell>
               <TableCell><Skeleton class="h-4 w-28" /></TableCell>
               <TableCell class="pr-5"><Skeleton class="h-4 w-16" /></TableCell>
             </TableRow>
@@ -241,7 +256,9 @@ function resetFilters() {
             @click="openProject(item)"
             @keydown.enter.prevent="openProject(item)"
           >
-            <TableCell class="max-w-0 pl-5">
+            <TableCell class="relative max-w-0 pl-5">
+              <!-- 行首的风险色引导条：让“哪几行最要紧”在扫视时先跳出来 -->
+              <span class="absolute inset-y-2 left-0 w-[3px] rounded-full" :class="rowEdge(item)" aria-hidden="true" />
               <RouterLink
                 :to="`/projects/${item.id}`"
                 class="block truncate font-medium text-foreground transition-colors duration-150 group-hover:text-primary"
@@ -266,6 +283,9 @@ function resetFilters() {
             <TableCell>
               <!-- 18 像素的圆环读不出弧长，像加载圈；表格里只用等级标签，颜色与文字两重编码 -->
               <GradeBadge :grade="item.grade" />
+            </TableCell>
+            <TableCell class="text-right text-[13px] font-medium tabular-nums text-foreground">
+              {{ item.clue_count }}
             </TableCell>
             <TableCell class="text-[13px] tabular-nums text-muted-foreground">
               {{ item.last_analysis_at ? formatTime(item.last_analysis_at) : '还没有分析' }}

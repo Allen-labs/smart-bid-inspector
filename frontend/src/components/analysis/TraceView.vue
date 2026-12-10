@@ -166,7 +166,7 @@ function jump(key: TraceLink['key']) {
       </nav>
 
       <div v-if="disabledRules.length || restrengthRules.length" class="rounded-sm border border-dashed border-line-strong bg-card px-4 py-3 text-[13px] leading-6 text-muted-foreground">
-        规则库在这一次分析里的调整：
+        规则库在本次分析中的调整：
         <span v-if="disabledRules.length">停用了 {{ disabledRules.length }} 条（{{ disabledRules.map((item) => item.name).join('、') }}），不出这类线索</span>
         <span v-if="disabledRules.length && restrengthRules.length">；</span>
         <span v-if="restrengthRules.length">{{ restrengthRules.map((item) => `${item.name}按${item.strength === 'strong' ? '强证据' : '弱信号'}计`).join('、') }}</span>
@@ -298,7 +298,7 @@ function jump(key: TraceLink['key']) {
             </div>
             <p v-else class="mt-4 flex items-center gap-2 text-[13px] leading-6 text-muted-foreground">
               <CircleDashed :size="16" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
-              这一次没有调用模型{{ data.mode_reason ? `：${data.mode_reason}` : '，线索只经过规则比对' }}。
+              本次未调用模型{{ data.mode_reason ? `：${data.mode_reason}` : '，线索仅经过规则比对' }}。
             </p>
           </section>
 
@@ -366,7 +366,7 @@ function jump(key: TraceLink['key']) {
                   </span>
                 </button>
               </li>
-              <li v-if="!data.clues.length" class="text-[13px] leading-6 text-muted-foreground">这一次分析没有产出线索。</li>
+              <li v-if="!data.clues.length" class="text-[13px] leading-6 text-muted-foreground">本次分析未产出线索。</li>
             </ul>
             <p class="mt-3 text-xs leading-5 text-muted-foreground">带金色序号的，是项目级智能研判的推理里引用到的线索。</p>
           </section>

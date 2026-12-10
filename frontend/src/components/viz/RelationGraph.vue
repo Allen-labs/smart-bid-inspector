@@ -48,7 +48,7 @@ onBeforeUnmount(() => observer?.disconnect())
 
 /* ---------------- 布局 ---------------- */
 
-const KIND_NAME: Record<string, string> = { person: '人员', price: '报价', history: '历史项目', bidder: '投标人' }
+const KIND_NAME: Record<string, string> = { person: '人员', phone: '电话', price: '报价', history: '历史项目', bidder: '投标人' }
 const NODE_TONE: Record<string, string> = { high: 'var(--scope-high)', suspect: 'var(--scope-suspect)', watch: 'var(--scope-watch)', ok: 'var(--scope-ok)', pending: 'var(--scope-pending)' }
 const toneOf = (grade: string | null | undefined): string => {
   switch (grade) {
@@ -81,12 +81,16 @@ const layout = computed(() => {
   const legend = props.compact ? 0 : 58
   const inset = props.compact ? 0 : props.topInset
   const cy = (h - legend + inset) / 2
-  const ring = Math.min(w, h - legend - inset) * (props.compact ? 0.34 : 0.34)
+  // 外圈是椭圆而不是正圆：面板通常又宽又扁，正圆只能占中间一窄条，两侧全空着。
+  // 横向最多放到画布宽度的 38%（再留出两侧名字的位置），纵向按可用高度的 34%（上方要留两行字）。
+  const ry = (h - legend - inset) * 0.34
+  const rx = Math.min(w * 0.38, ry * 4.2)
   const bidders = props.graph.nodes.filter((node) => node.kind === 'bidder')
   const hubs = props.graph.nodes.filter((node) => node.kind !== 'bidder')
   const byId = new Map(props.graph.nodes.map((node) => [node.id, node]))
 
-  // 外圈顺序：有关联的投标人排到一起，连线不交叉
+  // 外圈顺序：按关联条数从多到少依次排开，再整圈旋转，让关联最多的那家落在正上方。
+  // 不再把有关联的几家串成一串——投标人少的时候那样会全挤在圆的半边，另一半空着。
   const neighbours = new Map<string, Set<string>>()
   for (const edge of props.graph.edges) {
     const a = byId.get(edge.source)
@@ -98,20 +102,12 @@ const layout = computed(() => {
       neighbours.get(b.id)!.add(a.id)
     }
   }
-  const ordered: RelationGraphNode[] = []
-  const left = new Set(bidders.map((node) => node.id))
   const degree = (id: string) => neighbours.get(id)?.size ?? 0
-  while (left.size) {
-    const last = ordered[ordered.length - 1]
-    const nextToLast = last ? [...(neighbours.get(last.id) ?? [])].filter((id) => left.has(id)) : []
-    const pick = nextToLast[0] ?? [...left].sort((x, y) => degree(y) - degree(x))[0]!
-    ordered.push(byId.get(pick)!)
-    left.delete(pick)
-  }
+  const ordered: RelationGraphNode[] = [...bidders].sort((x, y) => degree(y.id) - degree(x.id))
 
   const placed: Placed[] = ordered.map((node, index) => {
     const angle = -Math.PI / 2 + (index * Math.PI * 2) / Math.max(ordered.length, 1)
-    return { node, x: cx + ring * Math.cos(angle), y: cy + ring * Math.sin(angle), angle }
+    return { node, x: cx + rx * Math.cos(angle), y: cy + ry * Math.sin(angle), angle }
   })
   const pos = new Map(placed.map((item) => [item.node.id, item]))
 
@@ -178,7 +174,7 @@ const layout = computed(() => {
   }
   const hubLegend = [...hubGroupsByKind.entries()].map(([kind, nodes]) => ({ kind, nodes }))
 
-  return { w, h, cx, cy, ring, nodes: [...pos.values()], names: shortNames(bidders.map((node) => ({ id: node.id, label: node.label }))), hubLegend }
+  return { w, h, cx, cy, nodes: [...pos.values()], names: shortNames(bidders.map((node) => ({ id: node.id, label: node.label }))), hubLegend }
 })
 
 const nodeAt = (id: string) => layout.value.nodes.find((item) => item.node.id === id)

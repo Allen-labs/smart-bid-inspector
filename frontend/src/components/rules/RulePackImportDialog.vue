@@ -70,7 +70,7 @@ const importMutation = useMutation({
       toast.success(`规则包「${data.name}」已导入，共 ${data.rule_count} 条`)
     }
   },
-  onError: (error) => toast.error('没有导入成功', { description: errorText(error) }),
+  onError: (error) => toast.error('导入失败', { description: errorText(error) }),
 })
 
 function pick(event: Event) {

@@ -45,7 +45,7 @@ const backupMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['settings', 'audit'] })
     toast.success('备份完成')
   },
-  onError: () => toast.error('备份没有完成，请重试'),
+  onError: () => toast.error('备份失败，请重试'),
 })
 
 /** 最近一次备份的卡片行 */

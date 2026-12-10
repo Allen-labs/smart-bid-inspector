@@ -22,8 +22,8 @@ import { useAuth } from '@/composables/useAuth'
 import { errorText } from '@/lib/api'
 import { api } from '@/lib/api'
 import { analysisSource, isFixtureProject } from '@/lib/data'
-import { CATEGORY_NAME } from '@/lib/grades'
-import type { RelationGraph } from '@/lib/types/analysis'
+import { CATEGORY_NAME, gradeWeight } from '@/lib/grades'
+import type { CategoryKey, RelationGraph, RiskGrade } from '@/lib/types/analysis'
 
 interface GraphEntity {
   id: string
@@ -106,7 +106,7 @@ const cluesQuery = useQuery({
 const clues = computed<EntityClue[]>(() => cluesQuery.data.value?.items ?? [])
 
 const FIXTURE_KIND: Record<string, string> = {
-  bidder: '投标企业',
+  bidder: '投标人',
   person: '人员',
   price: '报价',
   history: '历史项目',
@@ -188,8 +188,62 @@ const fixtureGraph = computed<GraphData | null>(() => {
 const graph = computed(() => (isFixture ? fixtureGraph.value : graphQuery.data.value))
 const entities = computed(() => graph.value?.entities ?? [])
 const relations = computed(() => graph.value?.relations ?? [])
-/** 内置项目有关系图数据，画出来；真实项目的实体图暂以清单呈现 */
-const relationGraph = computed<RelationGraph | null>(() => (isFixture ? (fixtureQuery.data.value ?? null) : null))
+
+/** 实体类型 → 关系图的节点类型：企业画进外圈，人员、电话、账户等挂在中间 */
+const NODE_KIND: Record<string, RelationGraph['nodes'][number]['kind']> = {
+  company: 'bidder',
+  person: 'person',
+  phone: 'phone',
+  account: 'price',
+  device: 'price',
+  address: 'price',
+  project: 'history',
+}
+const EDGE_GRADE: Record<string, RiskGrade> = {
+  重点核查: '重点核查',
+  疑似异常: '疑似异常',
+  一般关注: '一般关注',
+}
+
+/** 真实项目的实体图：接口给的是实体与关系清单，这里折成画图用的节点与边，页面不再只有文字列表 */
+const liveRelationGraph = computed<RelationGraph | null>(() => {
+  const data = graphQuery.data.value
+  if (!data || !data.found || !data.relations.length) return null
+  const byId = new Map(data.entities.map((entity) => [entity.id, entity]))
+  const nodes = data.entities.map((entity) => ({
+    id: entity.id,
+    kind: NODE_KIND[entity.kind] ?? 'person',
+    label: entity.name,
+    grade: entity.kind === 'company' ? (EDGE_GRADE[relationsOf(entity.id)[0]?.grade ?? ''] ?? null) : null,
+    // 企业节点下面不再重复“投标人”四个字：外圈本来就都是投标人
+    sub: entity.kind === 'company' ? '' : entity.kind_label,
+  }))
+  function relationsOf(id: string) {
+    return data!.relations.filter((relation) => relation.source === id || relation.target === id)
+  }
+  const edges: RelationGraph['edges'] = data.relations.map((relation, index) => {
+    const grade = EDGE_GRADE[relation.grade] ?? '一般关注'
+    return {
+      id: `${relation.source}-${relation.target}-${index}`,
+      source: byId.has(relation.source) ? relation.source : '',
+      target: byId.has(relation.target) ? relation.target : '',
+      clue_ids: [],
+      evidence_ids: [],
+      category: 'B6' as CategoryKey,
+      // 图上不标条数：实体关系的条数在下面的清单里逐条写，标在线上反而压住节点
+      count: 1,
+      weight: gradeWeight(grade),
+      grade,
+    }
+  }).filter((edge) => edge.source && edge.target)
+  if (!edges.length) return null
+  return { nodes, edges }
+})
+
+/** 内置项目用分析结果里的图；真实项目用实体服务折出来的图 */
+const relationGraph = computed<RelationGraph | null>(() =>
+  isFixture ? (fixtureQuery.data.value ?? null) : liveRelationGraph.value,
+)
 
 const rebuildMutation = useMutation({
   mutationFn: () => api<{ entities: number; relations: number; merged: number }>(`/projects/${props.projectId}/entities/rebuild`, { method: 'POST' }),
@@ -199,7 +253,7 @@ const rebuildMutation = useMutation({
       description: result.merged ? `合并了 ${result.merged} 个同名主体` : undefined,
     })
   },
-  onError: (error) => toast.error('没有重建成功', { description: errorText(error) }),
+  onError: (error) => toast.error('重建失败', { description: errorText(error) }),
 })
 
 /** 按类型分组：企业、人员、账户、设备、地址…… */
@@ -284,7 +338,7 @@ const grouped = computed(() => {
       <template v-else>
         <!-- 关系图：一眼看出哪几家被同一主体连起来 -->
         <section v-if="relationGraph && relationGraph.nodes.length" class="panel overflow-hidden">
-          <RelationGraphView :graph="relationGraph" :height="400" />
+          <RelationGraphView :graph="relationGraph" :height="420" />
         </section>
 
         <p v-if="graph.note" class="flex items-start gap-1.5 rounded-md border border-border bg-muted/50 px-3.5 py-2.5 text-xs leading-[1.65] text-muted-foreground">

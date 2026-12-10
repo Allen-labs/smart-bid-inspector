@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 风险分析报告的“纸”：居中一张可以签发的公文预览。
- * 从上到下：标题与项目、记录单、一、检查摘要、二、问题清单、三、关联图谱、四、未分析事项、复核记录、落款。
+ * 从上到下：标题与项目、记录单、一、分析摘要、二、线索清单、三、关联图谱、四、未分析事项、复核记录、落款。
  * 打印时只留这张纸，按 A4 出。
  */
 import { formatTime } from '@/lib/format'
@@ -33,11 +33,11 @@ defineProps<{ report: AnalysisReport }>()
         <div class="space-y-9">
           <ReportRecordSheet :record="report.record" :summary="report.summary" :grade="report.grade" />
 
-          <ReportSection title="一、检查摘要">
+          <ReportSection title="一、分析摘要">
             <ReportSummary :summary="report.summary" :project-id="report.project.id" />
           </ReportSection>
 
-          <ReportSection title="二、问题清单" anchor="report-issues">
+          <ReportSection title="二、线索清单" anchor="report-issues">
             <ReportIssueList :issues="report.issues" :grade="report.grade" />
           </ReportSection>
 

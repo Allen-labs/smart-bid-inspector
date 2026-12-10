@@ -86,7 +86,7 @@ const saveMutation = useMutation({
     expiry.value = ''
     toast.success('凭据已保存；界面上只显示掩码')
   },
-  onError: () => toast.error('凭据没有保存成功，请重试'),
+  onError: () => toast.error('凭据保存失败，请重试'),
 })
 
 const removeMutation = useMutation({

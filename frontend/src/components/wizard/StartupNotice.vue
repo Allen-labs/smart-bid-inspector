@@ -22,7 +22,7 @@ const detail = computed(() => {
     <EmptyState
       :icon="LoaderCircle"
       title="正在启动"
-      description="慧眼识标还没有就绪。刚启动时数据库恢复大约需要一分钟，这段时间里页面会自己重试；也可以现在点一下重试。"
+      description="慧眼识标尚未就绪。首次启动时数据库恢复约需一分钟，页面会自动重试；也可立即手动重试。"
     >
       <p class="max-w-[480px] text-xs leading-[1.6] text-muted-foreground">{{ detail }}</p>
       <Button :disabled="retrying" @click="$emit('retry')">

@@ -83,13 +83,13 @@ const networkMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['web-search', 'status'] })
     if (enabled && fresh.mode === 'offline' && fresh.pending_approval) {
       toast.warning('放宽申请已提交，等第二人确认后联网才会生效', {
-        description: '在确认之前，所有检索源都不会出网，分析只用本地材料。',
+        description: '确认之前所有检索源均不出网，分析仅使用本地材料。',
       })
     } else {
-      toast.success(enabled ? '已打开联网开关，配好凭据的检索源随分析自动取数' : '已关闭联网开关，自动检索暂停')
+      toast.success(enabled ? '联网开关已开启，已配置凭据的检索源将随分析自动取数' : '联网开关已关闭，自动检索暂停')
     }
   },
-  onError: (error) => toast.error('开关没有保存成功，请重试', { description: errorText(error) }),
+  onError: (error) => toast.error('开关保存失败，请重试', { description: errorText(error) }),
 })
 
 /* ---------------------------------- 检索源：状态筛选与搜索 ---------------------------------- */
@@ -196,7 +196,7 @@ const registerMutation = useMutation({
     recordCompany.value = ''
     toast.success(`已登记「${record.company}」的人工查询结果`)
   },
-  onError: (error) => toast.error('没有登记成功，请重试', { description: errorText(error) }),
+  onError: (error) => toast.error('登记失败，请重试', { description: errorText(error) }),
 })
 
 /* ---------------------------------- 编辑检索源 ---------------------------------- */
@@ -217,14 +217,14 @@ const updateMutation = useMutation({
     editOpen.value = false
     toast.success(`已更新检索源「${source.name}」`)
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 </script>
 
 <template>
   <AppShell>
     <div class="space-y-5">
-      <PageHeader title="检索平台" description="能接哪些检索源、接上了没有；人工查询登记留证，供复核引用" />
+      <PageHeader title="检索平台" description="检索源的接入状态与凭据配置；人工查询结果登记留证，供复核引用" />
 
       <!-- 加载骨架 -->
       <template v-if="platformQuery.isPending.value">
@@ -251,7 +251,7 @@ const updateMutation = useMutation({
           <div class="min-w-0">
             <p class="text-[13px] font-medium text-foreground">检索源与联网策略需要配置权限</p>
             <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
-              {{ errorText(platformQuery.error.value) }}。全网检索的状态与检索记录对所有人可见；要改检索源、凭据或联网开关，找系统管理员开「配置检索源」权限。
+              {{ errorText(platformQuery.error.value) }}。全网检索的状态与检索记录对所有账号可见；如需修改检索源、凭据或联网开关，请联系系统管理员开通「配置检索源」权限。
             </p>
           </div>
         </section>

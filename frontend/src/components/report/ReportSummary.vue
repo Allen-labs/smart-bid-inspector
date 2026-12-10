@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
- * 一、检查摘要：几段结论，加一行关键数字。
- * 每个数字都写清是什么，并且能点：材料与投标人去材料页，关联组与线索跳到问题清单，
+ * 一、分析摘要：几段结论，加一行关键数字。
+ * 每个数字都写清是什么，并且能点：材料与投标人去材料页，关联组与线索跳到线索清单，
  * 未分析的特征跳到未分析事项，已排除的相似到分析页看排除的理由。
  */
 import { RouterLink } from 'vue-router'
@@ -45,14 +45,14 @@ const figures = computed<Figure[]>(() => [
     value: props.summary.group_count,
     unit: '个',
     label: '关联组',
-    title: `聚出了 ${props.summary.group_count} 个关联组，明细在下面的问题清单里`,
+    title: `聚出了 ${props.summary.group_count} 个关联组，明细在下面的线索清单里`,
     anchor: 'report-issues',
   },
   {
     value: props.summary.clue_count,
     unit: '条',
     label: '线索',
-    title: `写进报告的线索共 ${props.summary.clue_count} 条，逐条列在问题清单里`,
+    title: `写进报告的线索共 ${props.summary.clue_count} 条，逐条列在线索清单里`,
     anchor: 'report-issues',
   },
   {

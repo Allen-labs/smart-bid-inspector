@@ -23,7 +23,7 @@ const counts = computed(() => ({
       <template v-if="counts.active">正在上传 {{ counts.active }} 份</template>
       <template v-if="counts.active && counts.failed"> · </template>
       <template v-if="counts.failed">
-        <span class="text-grade-high">{{ counts.failed }} 份没有传成功</span>，可以重试
+        <span class="text-grade-high">{{ counts.failed }} 份上传失败</span>，可重试
       </template>
     </p>
     <ul class="space-y-2" aria-live="polite">

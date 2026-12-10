@@ -113,12 +113,12 @@ const confidenceLabel = (item: JudgementRecord): string =>
     <div v-if="filtered.length === 0" class="px-6 py-10 text-center">
       <template v-if="hasActiveFilters">
         <p class="text-sm font-medium text-foreground">没有符合条件{{ filter === 'all' ? '的记录' : FILTER_LABEL[filter] }}</p>
-        <p class="mt-1 text-xs text-muted-foreground">换一个关键词或清除筛选，再看全部记录。</p>
+        <p class="mt-1 text-xs text-muted-foreground">可更换关键词或清除筛选后查看全部记录。</p>
         <Button size="sm" variant="outline" class="mt-3" @click="resetFilters">清除筛选</Button>
       </template>
       <template v-else>
-        <p class="text-sm font-medium text-foreground">还没有送过模型的线索</p>
-        <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">在项目页发起分析后，模型对每条线索的意见会记在这里。</p>
+        <p class="text-sm font-medium text-foreground">暂无送交模型的线索</p>
+        <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">在项目页发起分析后，模型对每条线索的意见将记录在此。</p>
       </template>
     </div>
 

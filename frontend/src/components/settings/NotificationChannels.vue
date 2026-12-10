@@ -46,17 +46,17 @@ const KIND_LABEL: Record<string, string> = {
 }
 
 const KIND_HINT: Record<string, string> = {
-  in_app: '系统内的通知列表，始终开启；外部渠道失败时靠它兜底。',
-  bot: '飞书、企业微信、钉钉的群机器人：填机器人的 Webhook 地址即可。',
-  webhook: '通用 Webhook：我们会 POST 一段 JSON（title / body / link）到你给的地址。',
-  email: 'SMTP 服务器：填服务器、端口、账号与收件人；支持 TLS。',
+  in_app: '系统内的通知列表，始终开启；外部渠道发送失败时作为兜底。',
+  bot: '飞书、企业微信、钉钉的群机器人：填写机器人的 Webhook 地址。',
+  webhook: '通用 Webhook：向所填地址以 POST 发送一段 JSON（含标题、正文、链接）。',
+  email: 'SMTP 服务器：填写服务器、端口、账号与收件人；支持 TLS。',
 }
 
 /** 还没配的渠道给一句“怎么配”，比只显示“已停用”有用 */
 const KIND_EMPTY: Record<string, string> = {
-  bot: '还没填机器人地址。点「配置」粘贴飞书 / 企业微信 / 钉钉群机器人的 Webhook，再打开开关。',
-  webhook: '还没填回调地址。点「配置」填你的接收端，保存后可以发一条测试。',
-  email: '还没填 SMTP。点「配置」填服务器、端口、账号、授权码与收件人。',
+  bot: '尚未填写机器人地址。点击「配置」粘贴飞书 / 企业微信 / 钉钉群机器人的 Webhook，再打开开关。',
+  webhook: '尚未填写回调地址。点击「配置」填写接收端，保存后可发送一条测试。',
+  email: '尚未填写 SMTP。点击「配置」填写服务器、端口、账号、授权码与收件人。',
 }
 
 const BOT_PROVIDERS = [
@@ -98,14 +98,14 @@ const saveMutation = useMutation({
     dialogOpen.value = false
     toast.success('渠道已保存；可以点「发一条测试」验证')
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 const testMutation = useMutation({
   mutationFn: (id: string) => notificationsApi.testChannel(id),
   onSuccess: (result) => {
     if (result.ok) toast.success(result.message)
-    else toast.error('没有发出去', { description: result.message })
+    else toast.error('发送失败', { description: result.message })
   },
   onError: (error) => toast.error('测试发送失败', { description: errorText(error) }),
 })
@@ -113,7 +113,7 @@ const testMutation = useMutation({
 const toggleMutation = useMutation({
   mutationFn: ({ id, value }: { id: string; value: boolean }) => notificationsApi.updateChannel(id, { enabled: value }),
   onSuccess: () => void queryClient.invalidateQueries({ queryKey: ['notifications', 'channels'] }),
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 /** 每种渠道要填哪几个字段 */

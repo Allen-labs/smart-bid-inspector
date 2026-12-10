@@ -21,9 +21,9 @@ const thread = ref<InstanceType<typeof ChatThread> | null>(null)
 const sending = computed(() => thread.value?.sending ?? false)
 
 /** 还没有回答时的快捷提问 */
-const QUICK_PROMPTS = ['围标串标有哪九类特征？', '关联组是怎么定的？', '怎么导出风险分析报告？']
+const QUICK_PROMPTS = ['围标串标有哪九类特征', '关联组是如何认定的', '风险分析报告如何导出']
 
-const INTRO = '你好，我是慧眼识标的智能体。九类特征、关联组、某条线索的依据，都可以问我。'
+const INTRO = '慧眼智能体已就绪。九类特征、关联组、某条线索的依据均可提问；回答只引用已有分析结果。'
 
 /** 证据编号要带路：优先当前所在的项目页，其次这条回答和前一问里提到的项目名 */
 function resolveProjectId(index: number): string {

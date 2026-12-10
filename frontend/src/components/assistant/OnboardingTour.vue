@@ -21,17 +21,17 @@ const STEPS = [
   {
     icon: FileUp,
     title: '新建项目并上传材料',
-    desc: '招标文件、各家投标文件、开标记录，一次传齐。',
+    desc: '招标文件、各家投标文件与开标记录一次上传齐全。',
   },
   {
     icon: Waypoints,
-    title: '看关联组与关系图谱',
-    desc: '哪几家可能是一组、依据是什么、还缺什么材料。',
+    title: '查看关联组与关系图谱',
+    desc: '识别可能属于同一组的投标人，列明依据与缺失材料。',
   },
   {
     icon: FileCheck2,
     title: '复核并导出风险分析报告',
-    desc: '逐条线索回到原文核对，结论连着证据一起成稿。',
+    desc: '逐条线索回到原文核对，结论与证据一并成稿。',
   },
 ]
 
@@ -81,7 +81,7 @@ async function startTour() {
         <AgentMark :size="72" class="mx-auto" />
         <h2 class="font-display mt-4 text-[22px] font-semibold text-foreground">欢迎使用慧眼识标</h2>
         <p class="mx-auto mt-1.5 max-w-[420px] text-sm leading-[1.65] text-muted-foreground">
-          围标串标风险分析，跟着主线走三步：上传材料、看关联组、拿报告。现在就带你走一遍。
+          围标串标风险分析分为三步：上传材料、识别关联组、导出报告。可以跟随引导逐页了解，也可以直接进入系统。
         </p>
 
         <ol class="mx-auto mt-6 grid max-w-[440px] gap-3 text-left">
@@ -99,7 +99,7 @@ async function startTour() {
         <div class="mt-6 flex flex-wrap items-center justify-center gap-2.5">
           <Button size="lg" @click="startTour">开始三步引导</Button>
           <Button size="lg" variant="ghost" class="text-muted-foreground hover:bg-muted hover:text-foreground" @click="goOverview">
-            先自己看看
+            直接进入系统
           </Button>
         </div>
       </div>

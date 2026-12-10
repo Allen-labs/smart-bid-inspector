@@ -45,7 +45,7 @@ const modelMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['project', props.projectId] })
     toast.success('已保存；下一次分析按这个设置执行')
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 /** 联网策略：项目只能更严，不能更宽 */
@@ -55,7 +55,7 @@ const networkMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['project', props.projectId, 'network-policy'] })
     toast.success('已保存；项目的联网策略不能比全局更宽')
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 const isRestricted = computed(() => network.value?.mode !== 'offline')
@@ -64,23 +64,23 @@ const isRestricted = computed(() => network.value?.mode !== 'offline')
 <template>
   <div v-if="detail" class="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
     <!-- 分析开关 -->
-    <Panel title="这次分析怎么跑" description="三项都在这个项目上，保存后下一次分析立即按它执行；已经出过的结论不变">
+    <Panel title="分析设置" description="保存后自下一次分析起生效，已出的结论不变">
       <div class="grid gap-3">
         <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
           <span class="flex min-w-0 gap-3">
             <Cpu :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             <span class="min-w-0">
-              <span class="block text-[13px] font-medium text-foreground">用模型研判线索</span>
+              <span class="block text-[13px] font-medium text-foreground">调用模型复核线索</span>
               <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                打开时，规则比对出的弱信号与需排除公共素材的线索会送模型再判一次，规则等级与模型意见并排留痕。
-                关掉只跑规则比对——更快、更省调用，报告里写明“未送模型”。
+                开启后，规则比对出的弱信号与需排除公共素材的线索将送模型复核一次，规则等级与模型意见并列留痕；
+                关闭则仅执行规则比对，报告中注明“未送模型”。
               </span>
             </span>
           </span>
           <Switch
             :model-value="detail.model_judgement_enabled !== false"
             class="mt-0.5 shrink-0"
-            aria-label="用模型研判线索"
+            aria-label="调用模型复核线索"
             @update:model-value="(value) => modelMutation.mutate(Boolean(value))"
           />
         </label>
@@ -89,11 +89,11 @@ const isRestricted = computed(() => network.value?.mode !== 'offline')
           <span class="flex min-w-0 gap-3">
             <Globe :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
             <span class="min-w-0">
-              <span class="block text-[13px] font-medium text-foreground">允许这个项目联网检索</span>
+              <span class="block text-[13px] font-medium text-foreground">允许本项目联网检索</span>
               <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                关掉后这个项目只用本地材料与快照，缺的数据在结果里标成未分析。
-                <template v-if="network?.inherited">现在跟随全局策略（{{ network?.mode_name }}），改成关闭只影响这个项目。</template>
-                <template v-else>现在是项目单独设置：{{ network?.mode_name }}。项目只能比全局更严。</template>
+                关闭后本项目只使用本地材料与快照，缺失的数据在结果中标为未分析。
+                <template v-if="network?.inherited">当前跟随全局策略（{{ network?.mode_name }}），改为关闭仅影响本项目。</template>
+                <template v-else>当前为本项目单独设置：{{ network?.mode_name }}。项目设置不能宽于全局策略。</template>
               </span>
             </span>
           </span>
@@ -110,10 +110,9 @@ const isRestricted = computed(() => network.value?.mode !== 'offline')
           <span class="flex min-w-0 gap-3">
             <Bot :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
             <span class="min-w-0">
-              <span class="block text-[13px] font-medium text-foreground">智能体带上这个项目的上下文</span>
+              <span class="block text-[13px] font-medium text-foreground">智能体读取本项目上下文</span>
               <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                默认为打开：在项目页问助手，它会读这个项目的线索、材料、知识库再回答。
-                在项目页之外提问时不带项目上下文。
+                默认开启：在项目页面内提问时，智能体会结合本项目的线索、材料与知识库作答；在项目之外提问不附带项目上下文。
               </span>
             </span>
           </span>
@@ -122,14 +121,14 @@ const isRestricted = computed(() => network.value?.mode !== 'offline')
 
         <p class="flex items-start gap-1.5 text-xs leading-[1.6] text-muted-foreground">
           <CircleAlert :size="13" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />
-          这些开关只影响分析怎么跑，不改已经出过的结论；要重新分析请在项目页点「重新分析」。
+          这些开关只影响后续分析，不改变已出的结论；需要重新分析时，请在项目页点击「重新分析」。
         </p>
       </div>
     </Panel>
 
     <!-- 项目信息 -->
     <div class="flex flex-col gap-4">
-      <Panel title="项目信息" description="名称与采购方式在项目里维护；行业与分组由领域包决定">
+      <Panel title="项目信息" description="项目基本信息">
         <dl class="divide-y divide-border text-[13px]">
           <div class="flex items-baseline justify-between gap-3 py-2 first:pt-0">
             <dt class="shrink-0 text-muted-foreground">项目名称</dt>
@@ -161,7 +160,7 @@ const isRestricted = computed(() => network.value?.mode !== 'offline')
         </dl>
       </Panel>
 
-      <Panel title="项目成员" description="成员与数据范围在配置页维护，这里只看这个项目的人">
+      <Panel title="项目成员" description="仅显示本项目相关人员">
         <p class="flex items-start gap-2 rounded-md bg-muted/50 px-3.5 py-3 text-xs leading-[1.6] text-muted-foreground">
           <Users :size="13" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />
           经办人 {{ detail.owner }}；复核人按分组分配，组内任何人可以完成复核，没有逐级审批。

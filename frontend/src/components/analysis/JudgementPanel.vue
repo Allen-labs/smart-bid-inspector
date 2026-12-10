@@ -101,12 +101,12 @@ async function runSearch(index: number, query: string) {
   try {
     const reply = await webSearch.mutateAsync({ query, project_id: props.projectId })
     hits.value = reply.ok ? reply.hits.slice(0, 4) : null
-    if (!reply.ok) searchNote.value = reply.error || '这一次没有检索到网页'
+    if (!reply.ok) searchNote.value = reply.error || '本次未检索到网页'
   } catch (error) {
     hits.value = null
     searchNote.value = isWebSearchUnavailable(error)
-      ? '全网检索现在不可用：还没有接入检索源。到检索平台接入后，可以在这里直接查。'
-      : '没有检索成功，请稍后再试'
+      ? '全网检索当前不可用：尚未接入检索源。请先在检索平台接入，之后可在此直接检索。'
+      : '检索失败，请稍后重试'
   } finally {
     searching.value = null
   }
@@ -218,7 +218,7 @@ function ask(question: string) {
             </p>
             <p v-if="group.next" class="mt-1.5 text-xs leading-5 text-muted-foreground">先核实：{{ group.next }}</p>
           </li>
-          <li v-if="!(synthesis?.groups ?? []).length" class="text-[13px] leading-6 text-muted-foreground">这一次的线索没有落在同一组投标人身上，没有成组的推理链。</li>
+          <li v-if="!(synthesis?.groups ?? []).length" class="text-[13px] leading-6 text-muted-foreground">本次线索未落在同一组投标人身上，没有形成成组的推理链。</li>
         </ul>
       </div>
 
@@ -282,14 +282,14 @@ function ask(question: string) {
           </ul>
         </div>
       </div>
-      <p class="mt-4 text-xs leading-5 text-muted-foreground">已查范围内没有线索，所以这一次没有做项目级智能研判。“没有线索”只说明这些材料里没有命中，不等于项目没有问题。</p>
+      <p class="mt-4 text-xs leading-5 text-muted-foreground">已查范围内没有线索，因此本次未生成项目级智能研判。“没有线索”仅表示现有材料中未命中，不代表项目没有问题。</p>
     </div>
 
     <!-- 模型没接通或没答上来：如实说明 -->
     <div v-else-if="state === 'missing'" class="mx-5 mb-5 mt-5 flex flex-col gap-3 rounded-sm border border-dashed border-line-strong px-4 py-3.5 sm:mx-6 sm:flex-row sm:items-start">
       <CircleAlert :size="18" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       <div class="min-w-0 flex-1">
-        <p class="text-sm font-medium leading-6 text-foreground">这一次没有项目级智能研判</p>
+        <p class="text-sm font-medium leading-6 text-foreground">本次未生成项目级智能研判</p>
         <p class="mt-1 text-[13px] leading-6 text-muted-foreground">{{ synthesis?.reason }}</p>
         <ul v-if="synthesis?.next_steps.length" class="mt-2 flex flex-col gap-1.5">
           <li v-for="(step, index) in synthesis.next_steps" :key="index" class="text-xs leading-5 text-muted-foreground">{{ step }}</li>
@@ -300,11 +300,11 @@ function ask(question: string) {
       </Button>
     </div>
 
-    <!-- 这一次分析早于这个功能 -->
+    <!-- 本次分析早于该功能上线 -->
     <div v-else class="mx-5 mb-5 mt-5 flex flex-col gap-3 rounded-sm border border-dashed border-line-strong px-4 py-3.5 sm:mx-6 sm:flex-row sm:items-center">
       <Sparkles :size="18" :stroke-width="1.75" class="shrink-0 text-gold" aria-hidden="true" />
-      <p class="min-w-0 flex-1 text-[13px] leading-6 text-muted-foreground">这一次分析没有留下项目级智能研判。重新分析一次，智能体会把线索讲成结论，并给每条推理标上依据。</p>
-      <Button variant="outline" size="sm" @click="ask(`帮我重新梳理这个项目：${fallback}`)">问问智能体</Button>
+      <p class="min-w-0 flex-1 text-[13px] leading-6 text-muted-foreground">本次分析未生成项目级智能研判。重新分析后，系统会给出结论，并为每条推理标注依据。</p>
+      <Button variant="outline" size="sm" @click="ask(`请重新梳理这个项目：${fallback}`)">咨询智能体</Button>
     </div>
   </section>
 </template>

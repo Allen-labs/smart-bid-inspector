@@ -77,7 +77,7 @@ function openProject(projectId: string) {
     <div class="space-y-5">
       <PageHeader
         title="智能体"
-        description="它读得懂这个项目：线索从哪来、谁和谁有关、下一步核实什么。只读不写，每一步都留痕。"
+        description="围绕项目的问答与分析：线索从哪里来、涉及哪些投标人、下一步核实什么。只读取分析结果，不改动任何数据，问答与工具调用全程留痕。"
       />
 
       <!-- 分区切换 -->
@@ -105,7 +105,7 @@ function openProject(projectId: string) {
           <!-- 工作记录：数字与列表都来自真实接口 -->
           <Panel
             title="智能体的工作记录"
-            description="送过模型的线索：模型给了什么意见、最终等级怎么定"
+            description="送交模型的线索与等级判定"
             flush
           >
             <template v-if="workbenchQuery.isPending.value">
@@ -127,7 +127,7 @@ function openProject(projectId: string) {
           </Panel>
 
           <!-- 能力三层：离线规则与知识库、模型、全网检索的真实状态 -->
-          <Panel title="分析能力三层" description="各自现在的状态，以及这个状态意味着什么。">
+          <Panel title="分析能力三层" description="规则与知识库、模型、全网检索的当前状态及影响">
             <div v-if="workbenchQuery.isPending.value" class="space-y-3">
               <Skeleton v-for="n in 3" :key="n" class="h-20 w-full" />
             </div>
@@ -136,7 +136,7 @@ function openProject(projectId: string) {
           </Panel>
 
           <!-- 边界：能查什么、不能改什么 -->
-          <Panel v-if="workbench" title="智能体的边界" description="只读不写，结论要回到原件由人复核。">
+          <Panel v-if="workbench" title="智能体的边界" description="只读不写；结论回到原件，由人复核">
             <AgentBoundary :can="workbench.boundary.can" :cannot="workbench.boundary.cannot" />
           </Panel>
         </div>
@@ -146,17 +146,17 @@ function openProject(projectId: string) {
       <ModelSettingsPanel v-else-if="section === 'models'" />
 
       <!-- 技能：可开关、可改提示词 -->
-      <Panel v-else-if="section === 'skills'" title="技能" description="助手怎么答：每条是一段可开关的提示词扩展，改了即时生效">
+      <Panel v-else-if="section === 'skills'" title="技能" description="回答方式：每条是一段可开关的提示词扩展，保存后下一次提问生效">
         <AgentSkills :can-configure="canConfigure" />
       </Panel>
 
       <!-- MCP 服务：真连、真列工具 -->
-      <Panel v-else-if="section === 'mcp'" title="MCP 服务" description="外部工具接入：按 MCP 规范的 HTTP 传输对接，能配地址与鉴权头">
+      <Panel v-else-if="section === 'mcp'" title="MCP 服务" description="外部工具接入：按 MCP 规范的 HTTP 传输对接，可配置地址与鉴权头">
         <AgentMcp :can-configure="canConfigure" />
       </Panel>
 
       <!-- 会话记录 -->
-      <Panel v-else title="会话记录" description="问答落库：换页面、重进系统都还在，工具痕迹一起保留">
+      <Panel v-else title="会话记录" description="问答落库保存：切换页面、重新登录后仍可回看，工具调用记录一并保留">
         <AgentConversations />
       </Panel>
     </div>

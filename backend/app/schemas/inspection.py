@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 
 Stage = Literal["pre", "mid"]
-STAGE_LABEL = {"pre": "招标文件审查", "mid": "投标文件审查"}
+STAGE_LABEL = {"pre": "招标文件分析", "mid": "投标文件分析"}
 # 改判时只能落在该阶段自己的等级体系里：标前看排他性，标中看围标串标
 STAGE_GRADES: dict[str, tuple[str, ...]] = {
     "pre": ("重点关注", "疑似风险"),

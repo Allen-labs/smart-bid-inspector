@@ -996,10 +996,14 @@ export const liveSource: Pick<
     const run = preRuns(runs).find((item) => item.status === 'succeeded')
     if (!run) return { status: 'never', checked_at: null, requirement_count: 0, issues: [] }
     const [requirements, findings] = await Promise.all([requirementCountOf(projectId), finishedFindings(run.id)])
+    // “提取的要求”优先用要求清单的条数；要求清单还没跑过时，用这次体检实际查过的条款数（summary.units），
+    // 不拿 0 冒充“一条要求都没提取到”。
+    const units = Number(run.summary?.units ?? 0)
+    const clauses = Number(run.summary?.candidates ?? 0)
     return {
       status: 'done',
       checked_at: run.finished_at,
-      requirement_count: requirements,
+      requirement_count: requirements || units || clauses,
       issues: findings
         .filter((item) => TENDER_KEYS.has(item.category))
         .map(

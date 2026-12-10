@@ -1,6 +1,6 @@
 /**
  * 把风险分析报告导出成 Word 或 Excel，在浏览器里直接生成文件。
- * 报告的结构固定四段：检查摘要、问题清单、关联图谱、未分析事项，另附记录单与复核记录。
+ * 报告的结构固定四段：分析摘要、线索清单、关联图谱、未分析事项，另附记录单与复核记录。
  * Word 是成稿的风险分析报告；Excel 是线索清单，逐条线索一行，方便筛选与分派核实。
  */
 import { CATEGORY_NAME } from '@/lib/grades'
@@ -80,15 +80,15 @@ async function docx(report: AnalysisReport): Promise<Blob> {
         report.grade,
       ],
     ]),
-    paragraph('一、检查摘要', { heading: true }),
+    paragraph('一、分析摘要', { heading: true }),
     ...report.summary.paragraphs.map((text) => paragraph(text)),
-    paragraph('二、问题清单', { heading: true }),
+    paragraph('二、线索清单', { heading: true }),
   ]
   if (!report.issues.length) {
     body.push(
       paragraph(
         report.grade === '暂无法评级'
-          ? '投标文件不全，没有可以互相比对的对象，这次暂无法评级。补齐材料重新分析之后，再出问题清单。'
+          ? '投标文件不全，没有可以互相比对的对象，这次暂无法评级。补齐材料重新分析之后，再出线索清单。'
           : '九类特征里已分析的都没有命中，没有形成关联组。',
       ),
     )
@@ -175,7 +175,7 @@ async function xlsx(report: AnalysisReport): Promise<void> {
     return ws
   }
 
-  sheet('检查摘要', [
+  sheet('分析摘要', [
     ['项目', report.project.name],
     ['采购方式', report.project.procurement_mode],
     ['分析时间', formatMinutes(report.generated_at)],
@@ -217,7 +217,7 @@ async function xlsx(report: AnalysisReport): Promise<void> {
       ])
     }
   }
-  const issueSheet = sheet('问题清单', issueRows, [8, 34, 12, 10, 36, 14, 12, 12, 12, 50, 50, 46, 18])
+  const issueSheet = sheet('线索清单', issueRows, [8, 34, 12, 10, 36, 14, 12, 12, 12, 50, 50, 46, 18])
   if (issueRows.length > 1) issueSheet['!autofilter'] = { ref: `A1:${colLetter(13)}${issueRows.length}` }
 
   sheet('关联图谱', [

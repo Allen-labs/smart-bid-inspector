@@ -23,7 +23,6 @@ import PageHeader from '@/components/common/PageHeader.vue'
 import KnowledgeImportDialog from '@/components/knowledge/KnowledgeImportDialog.vue'
 import KnowledgeDocuments from '@/components/knowledge/KnowledgeDocuments.vue'
 import DocumentViewerHost from '@/components/project/DocumentViewerHost.vue'
-import { CATEGORY_NAME } from '@/lib/grades'
 
 type TabKind = 'technique' | 'regulation' | 'case' | 'term' | 'documents'
 
@@ -167,11 +166,27 @@ const directoryTitle = computed(() => {
   return '术语表'
 })
 
+/** 这个集合本身没有内容（不是搜索没命中）时的空态：如实说明现状，不写成“没有匹配” */
+const EMPTY: Record<'case' | 'term', { title: string; description: string }> = {
+  case: {
+    title: '案例库还没有收录内容',
+    description: '案例需要逐件整理生效裁判与处理决定，收录后可以从手法详情直接跳到对应案例。',
+  },
+  term: {
+    title: '术语表还没有收录内容',
+    description: '术语按监管口径统一整理，收录后在检索与问答里使用同一套定义。',
+  },
+}
+const emptyTitle = computed(() => (activeTab.value in EMPTY ? EMPTY[activeTab.value as 'case' | 'term'].title : '这一类还没有内容'))
+const emptyDescription = computed(() =>
+  activeTab.value in EMPTY ? EMPTY[activeTab.value as 'case' | 'term'].description : '可以通过右上角「导入知识」补充条目。',
+)
+
 /** 导入知识的对话框：新建条目或从文件导入 */
 const importOpen = ref(false)
 
 const searchPlaceholder = computed(() => {
-  if (activeTab.value === 'technique') return '搜索手法名称、别名或识别信号'
+  if (activeTab.value === 'technique') return '搜索手法名称或识别信号'
   if (activeTab.value === 'regulation') return '搜索法规名称、条款或要点'
   if (activeTab.value === 'case') return '搜索案例标题、行业或经过'
   return '搜索术语名称或释义'
@@ -181,7 +196,7 @@ const searchPlaceholder = computed(() => {
 <template>
   <AppShell>
     <div class="space-y-4">
-      <PageHeader title="知识库" description="每种围标串标手法怎么判断、要什么数据、哪些不算、依据哪条法规；都来自规则库与知识库">
+      <PageHeader title="知识库" description="围标串标各类手法的判断方法、所需数据、排除情形与法规依据；内容取自规则库与法规原文。">
         <template #actions>
           <Button variant="outline" @click="importOpen = true">
             <FileUp :size="15" :stroke-width="1.75" aria-hidden="true" />
@@ -278,8 +293,8 @@ const searchPlaceholder = computed(() => {
             <div v-if="currentListIds.length === 0" class="p-6">
               <EmptyState
                 :icon="BookOpen"
-                title="没有找到匹配的条目"
-                description="可以更换关键词或清空搜索条件后重新浏览。"
+                :title="keyword.trim() ? '没有找到匹配的条目' : emptyTitle"
+                :description="keyword.trim() ? '可以更换关键词或清空搜索条件后重新浏览。' : emptyDescription"
               >
                 <template #action>
                   <Button v-if="keyword.trim()" size="sm" variant="outline" @click="keyword = ''">
@@ -311,12 +326,11 @@ const searchPlaceholder = computed(() => {
                     {{ item.name }}
                   </div>
                   <div class="mt-1.5 flex flex-wrap items-center gap-1.5">
-                    <span
-                      v-for="cat in item.categories"
-                      :key="cat"
-                      class="rounded-sm bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground"
-                    >
-                      {{ CATEGORY_NAME[cat] ?? cat }}
+                    <span class="rounded-sm bg-muted px-1.5 py-0.5 text-[12px] tabular-nums text-muted-foreground">
+                      {{ item.rules.length }} 条比对规则
+                    </span>
+                    <span v-if="item.regulations.length" class="text-[12px] text-muted-foreground/80">
+                      有法规依据
                     </span>
                   </div>
                 </div>

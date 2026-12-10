@@ -146,11 +146,11 @@ async function archiveAndUpload() {
       }
       upload(group.files, 'bid', bidder.id, bidder.name)
     }
-    if (missing.length) failure.value = `这几家没有建档成功：${missing.join('、')}。可以手动新增投标人后再上传。`
+    if (missing.length) failure.value = `以下投标人建档失败：${missing.join('、')}。可手动新增投标人后再上传。`
     void queryClient.invalidateQueries({ queryKey: ['project', props.projectId] })
     void queryClient.invalidateQueries({ queryKey: ['projects'] })
   } catch (error) {
-    failure.value = `投标人没有建档成功：${errorText(error)}`
+    failure.value = `投标人建档失败：${errorText(error)}`
   } finally {
     archiving.value = false
   }

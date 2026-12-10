@@ -34,6 +34,13 @@ const route = useRoute()
 const queryClient = useQueryClient()
 const canMaintain = computed(() => auth.has('rule.maintain'))
 
+/** 规则包的展示名：界面里不出现英文包名 */
+const PACK_LABEL: Record<string, string> = {
+  'lighting-maintenance': '照明设施养护',
+  baseline: '通用',
+}
+const packLabel = (pack: string): string => PACK_LABEL[pack] ?? '领域'
+
 /* ---------------------------------- 取数 ---------------------------------- */
 
 const libraryQuery = useQuery({
@@ -61,7 +68,7 @@ const updateMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['rules', 'library'] })
   },
   onError: (error) => {
-    toast.error('没有保存成功，规则库还是原来的设置', { description: error instanceof Error ? error.message : '请重试' })
+    toast.error('保存失败，规则库保留了原设置', { description: error instanceof Error ? error.message : '请重试' })
   },
 })
 
@@ -192,8 +199,7 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
       >
         <template #actions>
           <span v-if="library" class="mr-1 hidden items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex" title="当前生效的领域规则包与版本">
-            <span class="num rounded-sm border border-border bg-card px-1.5 py-0.5">{{ library.pack }}</span>
-            <span>领域规则包</span>
+            <span class="rounded-sm border border-border bg-card px-1.5 py-0.5">{{ packLabel(library.pack) }}规则包</span>
             <span class="num">版本 {{ library.version }}</span>
           </span>
           <!-- 导入接口要求规则维护权限，没有权限的人不给入口，免得点了才知道不行 -->
@@ -223,20 +229,20 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
             <div class="flex min-w-0 flex-1 items-start gap-2.5">
               <SlidersHorizontal :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
               <div class="min-w-0">
-                <p class="text-[13px] font-semibold text-foreground">规则库：机器怎么判</p>
+                <p class="text-[13px] font-semibold text-foreground">规则库：如何判定</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
-                  一条条可执行的比对规则：编号、所属特征、等级、判定信号与依据。分析时逐条执行，命中就产出一条线索。
-                  这里改的是「判不判、判多重」，停用与强度在下一次分析起生效；已经出的结论与报告不变。
+                  每条规则都是可执行的比对项：编号、所属特征、等级、判定信号与法规依据。分析时逐条执行，命中即产出一条线索。
+                  此处调整的是判定与强度，停用与强度自下一次分析起生效；已出的结论与报告不受影响。
                 </p>
               </div>
             </div>
             <div class="flex min-w-0 flex-1 items-start gap-2.5">
               <BookOpen :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div class="min-w-0">
-                <p class="text-[13px] font-semibold text-foreground">知识库：依据是什么</p>
+                <p class="text-[13px] font-semibold text-foreground">知识库：判断依据</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
-                  法规、案例、手法、术语这类给人读的材料：这条规则为什么这么定、依据哪一条法、别人是怎么发现的。
-                  规则引用它，但规则本身不写在这里。
+                  法规、案例、手法与术语等供人阅读的材料：规则为何如此设定、依据哪一条法规、类似情形通常如何发现。
+                  规则引用这些材料，但规则本身不在知识库中维护。
                 </p>
               </div>
             </div>

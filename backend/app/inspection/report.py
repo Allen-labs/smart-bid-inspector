@@ -1,7 +1,7 @@
-"""审核意见与导出：Word、Excel、JSON。
+"""风险分析报告与导出：Word、Excel、JSON。
 
-导出件带封面（项目名称、阶段、编制人、复核人、日期）、检查摘要、问题清单、
-关联关系（不能绘图时降级为“主体、关系、对象、证据”四列表格）、未核事项、
+导出件带封面（项目名称、阶段、编制人、复核人、日期）、分析摘要、线索清单、
+关联关系（不能绘图时降级为“主体、关系、对象、证据”四列表格）、未分析事项、
 复核记录（每一次复核都留痕）与附录（证据索引、规则版本、法规版本）。
 没有复核的线索如实标注“待复核”。
 """
@@ -24,7 +24,7 @@ from app.schemas.inspection import REVIEW_ACTION_LABEL, STAGE_LABEL
 GRADE_ORDER = {"重点关注": 0, "重点核查": 0, "疑似风险": 1, "疑似异常": 1, "一般关注": 2}
 REVIEW_LABEL = {"pending": "待复核", "accepted": "已采纳", "rejected": "已驳回"}
 
-COVER_HEADERS = ("项目名称", "检查阶段", "编制人", "复核人", "报告日期")
+COVER_HEADERS = ("项目名称", "分析阶段", "编制人", "复核人", "报告日期")
 RELATION_HEADERS = ("主体", "关系", "对象", "证据")
 REVIEW_HEADERS = ("时间", "线索", "动作", "原等级", "新等级", "复核人", "理由")
 EVIDENCE_HEADERS = ("文件", "页码", "摘录")
@@ -35,7 +35,7 @@ NO_REVIEWS = "本次运行尚未复核。"
 NO_EVIDENCE = "没有线索，无证据可索引。"
 
 PRE_RULES_FILE = PACKS_DIR / "lighting-maintenance" / "rules" / "pre_tender.yaml"
-MID_RULES_VERSION = "投标文件审查规则（代码内置，随程序版本发布）"
+MID_RULES_VERSION = "投标文件分析规则（代码内置，随程序版本发布）"
 
 
 def _sorted(findings: list[Finding]) -> list[Finding]:
@@ -63,10 +63,10 @@ def _overview(project: Project, run: Run, findings: list[Finding]) -> list[tuple
     summary = run.summary or {}
     rows = [
         ("项目", project.name),
-        ("检查阶段", STAGE_LABEL.get(run.stage, run.stage)),
+        ("分析阶段", STAGE_LABEL.get(run.stage, run.stage)),
         ("运行编号", run.id),
         ("完成时间", run.finished_at.strftime("%Y-%m-%d %H:%M") if run.finished_at else "—"),
-        ("审查方式", "规则初筛 + 智能研判" if run.mode == "rule+model" else "规则命中（未启用模型研判）"),
+        ("分析方式", "规则初筛 + 智能研判" if run.mode == "rule+model" else "规则命中（未启用模型研判）"),
         ("线索总数", str(len(findings))),
     ]
     if run.stage == "mid":
@@ -89,7 +89,7 @@ def _cover(project: Project, run: Run, findings: list[Finding], reviews: list[Fi
             reviewers.append(finding.reviewer)
     return {
         "项目名称": project.name,
-        "检查阶段": STAGE_LABEL.get(run.stage, run.stage),
+        "分析阶段": STAGE_LABEL.get(run.stage, run.stage),
         "编制人": project.created_by or "系统自动生成",
         "复核人": "、".join(reviewers) or "尚未复核",
         "报告日期": (run.finished_at.astimezone().date() if run.finished_at else datetime.now().date()).strftime("%Y-%m-%d"),
@@ -215,9 +215,9 @@ def build_json(
         "阶段": STAGE_LABEL.get(run.stage, run.stage),
         "运行编号": run.id,
         "生成时间": datetime.now().isoformat(timespec="seconds"),
-        "审查方式": run.mode,
+        "分析方式": run.mode,
         "汇总": run.summary or {},
-        "审查过程": [{"步骤": s.name, "状态": s.status, "明细": s.detail} for s in steps],
+        "分析过程": [{"步骤": s.name, "状态": s.status, "明细": s.detail} for s in steps],
         "线索": [
             {
                 "编号": f.rule_id,
@@ -289,15 +289,15 @@ def build_docx(
     _docx_table(doc, COVER_HEADERS, [_cover(project, run, findings, reviews)])
     doc.add_page_break()
 
-    title = doc.add_heading(f"{project.name} · 审核意见", level=0)
+    title = doc.add_heading(f"{project.name} · 风险分析报告", level=0)
     title.alignment = WD_ALIGN_PARAGRAPH.CENTER
     note = doc.add_paragraph(f"{STAGE_LABEL.get(run.stage, run.stage)}｜生成时间 {datetime.now():%Y-%m-%d %H:%M}")
     note.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-    doc.add_heading("一、检查摘要", level=1)
+    doc.add_heading("一、分析摘要", level=1)
     _docx_pairs(doc, _overview(project, run, findings))
 
-    doc.add_heading("二、问题清单", level=1)
+    doc.add_heading("二、线索清单", level=1)
     if not findings:
         doc.add_paragraph("已查范围内未发现异常。")
     for index, finding in enumerate(_sorted(findings), start=1):
@@ -328,7 +328,7 @@ def build_docx(
     else:
         doc.add_paragraph(NO_RELATIONS)
 
-    doc.add_heading("四、未核事项", level=1)
+    doc.add_heading("四、未分析事项", level=1)
     notes = (run.summary or {}).get("notes") or []
     for item in notes or ["无"]:
         doc.add_paragraph(item, style="List Bullet")
@@ -341,7 +341,7 @@ def build_docx(
     else:
         doc.add_paragraph(NO_REVIEWS)
 
-    doc.add_heading("六、审查过程", level=1)
+    doc.add_heading("六、分析过程", level=1)
     for step in steps:
         doc.add_paragraph(f"{step.seq}. {step.name}（{step.status}）", style="List Number")
 
@@ -379,7 +379,7 @@ def build_xlsx(
     for column, width in zip("ABCDE", (30, 24, 16, 24, 14), strict=True):
         cover.column_dimensions[column].width = width
 
-    sheet = book.create_sheet("问题清单")
+    sheet = book.create_sheet("线索清单")
     headers = [
         "序号",
         "等级",
@@ -418,12 +418,12 @@ def build_xlsx(
         sheet.column_dimensions[column].width = width
     sheet.freeze_panes = "A2"
 
-    meta = book.create_sheet("检查摘要")
+    meta = book.create_sheet("分析摘要")
     meta.append(["项目", project.name])
     for label, value in _overview(project, run, findings):
         meta.append([label, value])
     meta.append([])
-    meta.append(["未核事项"])
+    meta.append(["未分析事项"])
     for item in (run.summary or {}).get("notes") or ["无"]:
         meta.append([item])
     meta.column_dimensions["A"].width = 16
@@ -451,7 +451,7 @@ def build_xlsx(
         review_sheet.column_dimensions[column].width = width
     review_sheet.freeze_panes = "A2"
 
-    steps_sheet = book.create_sheet("审查过程")
+    steps_sheet = book.create_sheet("分析过程")
     steps_sheet.append(["序号", "步骤", "状态", "明细"])
     for step in steps:
         steps_sheet.append([step.seq, step.name, step.status, str(step.detail)])

@@ -153,15 +153,15 @@ const skillsQuery = useQuery({ queryKey: ['assistant', 'skills'], queryFn: () =>
 
 /** 已启用技能对应的快捷提问：四段式作答是默认答法不单列；没见过的技能拿它的说明当问题 */
 const SKILL_PROMPTS: Record<string, string> = {
-  'clue-walkthrough': '挑一条线索，把原文依据、规则判定和下一步核实讲给我听',
-  'gap-advice': '这个项目还缺什么材料、补了能多分析什么',
-  'group-briefing': '按关联组给我一段口头汇报',
+  'clue-walkthrough': '选一条线索，说明原文依据、规则判定与下一步核实事项',
+  'gap-advice': '这个项目还缺哪些材料，补上之后能多分析哪些特征',
+  'group-briefing': '按关联组整理一段可直接汇报的说明',
 }
 
 const prompts = computed<string[]>(() => {
   const base = selectedProject.value
-    ? ['这个项目哪些线索最硬、为什么', '两家投标人之间有什么关联', '下一步该核实什么', '招标文件有没有排他性条款']
-    : ['围标串标有哪九类特征？', '关联组是怎么定的？', '智能体能查什么、不能改什么？', '怎么导出风险分析报告？']
+    ? ['这个项目哪些线索证据最充分', '两家投标人之间存在哪些关联', '下一步应当核实什么', '招标文件是否存在排他性条款']
+    : ['围标串标有哪九类特征', '关联组是如何认定的', '智能体能查什么、不能改动什么', '风险分析报告如何导出']
   const fromSkills = (skillsQuery.data.value ?? [])
     .filter((skill) => skill.enabled && SKILL_PROMPTS[skill.key])
     .map((skill) => SKILL_PROMPTS[skill.key]!)
@@ -249,7 +249,7 @@ function shortTime(iso: string | null): string {
 /* ---------------------------------- ?q= 自动发问 ---------------------------------- */
 
 // ?q= 的处理在上面的 watch 里：预选项目后自动发送一次，发完立刻从地址栏去掉，刷新页面不会重复发。
-const intro = '你好，我是慧眼识标的智能体。选一个项目，我可以讲线索、关联组和下一步核实什么；只读不写，每一步都留痕。'
+const intro = '慧眼智能体已就绪。选择项目后，可围绕线索、关联组与下一步核实事项提问；回答只引用已有分析结果，不改动任何数据。'
 </script>
 
 <template>
@@ -350,7 +350,7 @@ const intro = '你好，我是慧眼识标的智能体。选一个项目，我�
       :project-id="selectedProject || null"
       :prompts="prompts"
       :intro="intro"
-      placeholder="问线索、关联组、下一步核实什么…"
+      placeholder="输入问题：线索、关联组、下一步核实事项…"
       @conversation="(id: string) => { activeConversation = id; refreshConversations() }"
     />
   </section>

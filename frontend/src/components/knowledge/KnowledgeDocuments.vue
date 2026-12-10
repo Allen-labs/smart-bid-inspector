@@ -96,7 +96,7 @@ const removeMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['knowledge', 'documents'] })
     toast.success('已从知识库删除；已出过的结论不受影响')
   },
-  onError: (error) => toast.error('没有删除成功', { description: errorText(error) }),
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
 })
 
 const collectionOptions = [

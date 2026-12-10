@@ -269,8 +269,8 @@ export interface RelationGroup {
 
 /* ---------------------------------- 关系图谱 ---------------------------------- */
 
-/** 节点四类：投标人、人员、报价、历史项目 */
-export type GraphNodeKind = 'bidder' | 'person' | 'price' | 'history'
+/** 节点五类：投标人、人员、电话、报价、历史项目 */
+export type GraphNodeKind = 'bidder' | 'person' | 'phone' | 'price' | 'history'
 
 export interface RelationGraphNode {
   id: string

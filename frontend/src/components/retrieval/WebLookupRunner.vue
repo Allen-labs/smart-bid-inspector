@@ -46,22 +46,22 @@ function run() {
   <div class="space-y-3">
     <!-- 还没检索过 -->
     <p v-if="!reply && !unavailable && !failText && !running" class="text-xs leading-[1.65] text-muted-foreground">
-      点「按投标人检索」：逐家查公开网页里的中标公告与股东、实际控制人信息，命中的网页列在下面。
-      检索到的网页摘要只是线索，不参与关系推理，也不直接进结论；引用时要带原文链接。
+      点击「按投标人检索」后，逐家检索公开网页中的中标公告与股东、实际控制人信息，结果列在下方。
+      检索命中的网页摘要只作线索，不参与关系推理，也不直接进入结论；引用时附原文链接。
     </p>
 
     <!-- 进行中 -->
     <p v-else-if="running" class="flex items-center gap-2 text-[13px] text-muted-foreground">
       <LoaderCircle class="size-4 animate-spin" :stroke-width="1.75" aria-hidden="true" />
-      正在逐家检索投标人，投标人多的项目要等一会儿…
+      正在逐家检索投标人，投标人较多时耗时较长…
     </p>
 
     <!-- 检索能力不可用：说清原因与接入办法，不假装检索成功 -->
     <div v-else-if="unavailable" class="rounded-md border border-border bg-muted/40 px-4 py-3.5">
-      <p class="text-[13px] font-medium text-foreground">现在检索不了公开网页</p>
+      <p class="text-[13px] font-medium text-foreground">当前无法检索公开网页</p>
       <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
-        检索源还没有接入或联网网关没有放开。接入方式：自建检索服务（SearXNG）在部署配置里填服务地址，它是内网服务，不需要凭据；
-        或者启用博查网页检索并在下面的检索源里配置凭据。接入后这里会显示可用，不用改代码。
+        检索源尚未接入，或联网网关未放开。接入方式：自建检索服务（SearXNG）在部署配置中填写服务地址，该服务部署在内网，无需凭据；
+        也可启用博查网页检索并在下方检索源中配置凭据。接入完成后此处会显示为可用，无需改动代码。
       </p>
     </div>
 
@@ -72,7 +72,7 @@ function run() {
     <div v-else-if="reply" class="space-y-3">
       <p class="text-xs text-muted-foreground">
         检索完成 <span class="num">{{ reply.items.length }}</span> 家，结果来自 {{ reply.backend || '检索服务' }}。
-        网页摘要只是线索，不参与关系推理，也不直接进结论；引用时要带原文链接。
+        网页摘要只作线索，不参与关系推理，也不直接进入结论；引用时附原文链接。
       </p>
 
       <div

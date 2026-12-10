@@ -31,7 +31,7 @@ defineEmits<{ edit: [source: RetrievalSource]; credential: [source: RetrievalSou
       <p class="truncate text-xs leading-[1.6] text-muted-foreground" :title="source.coverage">覆盖：{{ source.coverage }}</p>
       <div class="mt-1.5 flex items-center justify-between gap-2">
         <span class="text-xs text-muted-foreground tabular-nums">
-          {{ source.last_run_at ? `上次运行 ${formatTime(source.last_run_at)}` : '还没有运行' }}
+          {{ source.last_run_at ? `上次运行 ${formatTime(source.last_run_at)}` : '尚未运行' }}
         </span>
         <div class="flex items-center gap-1">
           <!-- 需要凭据：直接给配置入口，这是这个状态唯一有意义的下一步 -->

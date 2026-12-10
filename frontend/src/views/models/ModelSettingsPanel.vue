@@ -56,6 +56,33 @@ const settings = useQuery({
 
 const data = computed(() => settings.data.value)
 
+/** 提供方的展示名：配置里的名字是程序标识，界面上一律换成中文 */
+const PROVIDER_LABEL: Record<string, string> = {
+  primary: '主用提供方',
+  backup: '备用提供方',
+  secondary: '备用提供方',
+  default: '默认提供方',
+}
+const providerLabel = (provider: { name: string }): string => PROVIDER_LABEL[provider.name] ?? '模型提供方'
+
+/** 模型在组内的角色：main / backup 是程序标识，界面写中文 */
+const MODEL_LABEL: Record<string, string> = { main: '主模型', backup: '备用模型' }
+const modelLabel = (id: string): string => MODEL_LABEL[id] ?? id
+
+/** 提供方声明支持的能力：键是协议名，界面换成看得懂的说法 */
+const CAPABILITY_LABEL: Record<string, string> = {
+  json_schema: '结构化输出',
+  tools: '工具调用',
+  vision: '图像识别',
+}
+function capabilityText(supports: Record<string, boolean>): string {
+  return Object.entries(supports)
+    .filter(([, on]) => on)
+    .map(([key]) => CAPABILITY_LABEL[key] ?? '')
+    .filter(Boolean)
+    .join(' · ')
+}
+
 function refresh() {
   void queryClient.invalidateQueries({ queryKey: ['models'] })
 }
@@ -108,7 +135,7 @@ const createProfileMutation = useMutation({
     refresh()
     toast.success('配置组已新建，接着在组里加提供方')
   },
-  onError: (error) => toast.error('没有新建成功', { description: errorText(error) }),
+  onError: (error) => toast.error('新建失败', { description: errorText(error) }),
 })
 
 const deleteProfileMutation = useMutation({
@@ -118,7 +145,7 @@ const deleteProfileMutation = useMutation({
     refresh()
     toast.success('已删除配置组')
   },
-  onError: (error) => toast.error('没有删除成功', { description: errorText(error) }),
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
 })
 
 /* ---------------- 提供方 ---------------- */
@@ -134,7 +161,7 @@ const addProviderMutation = useMutation({
     refresh()
     toast.success('提供方已添加；记得点「查一次」验证能不能连通')
   },
-  onError: (error) => toast.error('没有添加成功', { description: errorText(error) }),
+  onError: (error) => toast.error('添加失败', { description: errorText(error) }),
 })
 
 const saveMutation = useMutation({
@@ -153,7 +180,7 @@ const saveMutation = useMutation({
     if (drafts.value[name]) drafts.value[name]!.api_key = ''
     toast.success('已保存；下一次调用立即按新配置执行')
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 const removeProviderMutation = useMutation({
@@ -162,14 +189,14 @@ const removeProviderMutation = useMutation({
     refresh()
     toast.success('已删除提供方')
   },
-  onError: (error) => toast.error('没有删除成功', { description: errorText(error) }),
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
 })
 
 const probeMutation = useMutation({
   mutationFn: (name: string) => modelsApi.probe(data.value?.name, name),
   onSuccess: (result) => {
     if (result.ok) toast.success(result.message, { description: result.model ? `模型 ${result.model}` : undefined })
-    else toast.error('没有连通', { description: result.message })
+    else toast.error('连接失败', { description: result.message })
   },
   onError: (error) => toast.error('探测失败', { description: errorText(error) }),
 })
@@ -257,8 +284,8 @@ const TASK_LABEL: Record<string, string> = {
         <Panel
           v-for="provider in data.providers"
           :key="provider.name"
-          :title="provider.name"
-          :description="`${provider.type === 'openai_compatible' ? 'OpenAI 兼容接口' : provider.type} · 当前模型 ${provider.models[0]?.remote_name || '未配置'}`"
+          :title="providerLabel(provider)"
+          :description="`${provider.type === 'openai_compatible' ? 'OpenAI 兼容接口' : provider.type} · 当前主模型 ${provider.models[0]?.remote_name || '未配置'}`"
         >
           <template #actions>
             <span
@@ -268,7 +295,7 @@ const TASK_LABEL: Record<string, string> = {
                 : 'border-grade-high-border bg-grade-high-bg text-grade-high'"
             >
               <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
-              {{ provider.api_key_configured ? '密钥已配置' : '还没有配密钥' }}
+              {{ provider.api_key_configured ? '密钥已配置' : '密钥未配置' }}
             </span>
           </template>
 
@@ -324,12 +351,12 @@ const TASK_LABEL: Record<string, string> = {
               <ul class="divide-y divide-border">
                 <li v-for="model in provider.models" :key="model.id" class="flex flex-wrap items-baseline justify-between gap-2 px-3.5 py-2">
                   <span class="min-w-0">
-                    <span class="num text-[13px] font-medium text-foreground">{{ model.id }}</span>
+                    <span class="text-[13px] font-medium text-foreground">{{ modelLabel(model.id) }}</span>
                     <span class="num ml-2 text-xs text-muted-foreground">{{ model.remote_name }}</span>
                   </span>
                   <span class="text-xs text-muted-foreground">
                     {{ model.context_tokens ? `上下文 ${Math.round(model.context_tokens / 1000)}k` : '' }}
-                    {{ model.supports ? Object.entries(model.supports).filter(([, on]) => on).map(([key]) => key).join(' · ') : '' }}
+                    {{ model.supports ? capabilityText(model.supports) : '' }}
                   </span>
                 </li>
               </ul>
@@ -342,7 +369,7 @@ const TASK_LABEL: Record<string, string> = {
 
             <div class="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-3.5">
               <p class="text-xs text-muted-foreground">
-                支持能力：{{ provider.models[0]?.supports ? Object.entries(provider.models[0].supports).filter(([, on]) => on).map(([key]) => key).join('、') || '未探测' : '未探测' }}
+                支持能力：{{ provider.models[0]?.supports ? capabilityText(provider.models[0].supports) || '未探测' : '未探测' }}
               </p>
               <div class="flex items-center gap-2">
                 <Button variant="outline" size="sm" :disabled="probeMutation.isPending.value" @click="probeMutation.mutate(provider.name)">
@@ -371,7 +398,7 @@ const TASK_LABEL: Record<string, string> = {
 
         <Panel v-if="!data.providers.length" title="这一组还没有提供方">
           <p class="text-[13px] leading-[1.7] text-muted-foreground">
-            点右上角「添加提供方」，填接口地址与模型名；密钥可以在添加时一起填，也可以之后单独录入。
+            点击右上角「添加提供方」，填写接口地址与模型名；密钥可在添加时一并填写，也可稍后单独录入。
           </p>
         </Panel>
 
@@ -384,7 +411,7 @@ const TASK_LABEL: Record<string, string> = {
                 {{ TASK_LABEL[task] ?? task }}
               </p>
               <p class="mt-1.5 text-xs leading-[1.6] text-muted-foreground">
-                按顺序尝试：{{ (chain as string[]).join(' → ') || '未配置' }}
+                按顺序尝试：{{ (chain as string[]).map(modelLabel).join(' → ') || '未配置' }}
               </p>
             </div>
           </div>
@@ -394,7 +421,7 @@ const TASK_LABEL: Record<string, string> = {
           </p>
         </Panel>
 
-        <p v-if="!canConfigure" class="text-xs text-muted-foreground">只有系统管理员可以修改模型服务；这一页只能看。</p>
+        <p v-if="!canConfigure" class="text-xs text-muted-foreground">仅系统管理员可修改模型服务，当前页面为只读。</p>
       </template>
     </div>
 
@@ -403,7 +430,7 @@ const TASK_LABEL: Record<string, string> = {
       <DialogContent class="sm:max-w-[480px]">
         <DialogHeader>
           <DialogTitle>新建配置组</DialogTitle>
-          <DialogDescription>一组是一套完整接入：自己的提供方、模型与路由。建好后在组里加提供方。</DialogDescription>
+          <DialogDescription>一个配置组即一套完整接入：独立的提供方、模型与路由。创建后在该组内添加提供方。</DialogDescription>
         </DialogHeader>
         <div class="grid gap-3.5">
           <div class="grid gap-1.5">
@@ -439,7 +466,7 @@ const TASK_LABEL: Record<string, string> = {
         <div class="grid gap-3.5">
           <div class="grid gap-1.5">
             <Label for="pv-name" class="text-[13px]">名称（字母、数字、短横线）</Label>
-            <Input id="pv-name" v-model="providerForm.name" class="h-10" placeholder="如 primary、secondary" />
+            <Input id="pv-name" v-model="providerForm.name" class="h-10" placeholder="如 main、backup" />
           </div>
           <div class="grid gap-1.5">
             <Label for="pv-url" class="text-[13px]">接口地址</Label>

@@ -1,22 +1,23 @@
 <script setup lang="ts">
 /**
  * 登录页的主视觉：一块深色示波屏，自上而下四层。
- *   标志与品类 → 核心标题 → 一场正在进行的分析 → 四个库与全链路。
- * 核心标题是全站对“这个产品是什么”的唯一说法：登录页、介绍材料、文档封面都用它。
+ *   标志与品类 → 核心标题 → 一场正在进行的分析 → 六个组成与全链路。
+ * 核心标题是全站对“这个产品解决什么”的唯一说法：登录页、介绍材料、文档封面都用它。
+ * 它说的是结果——线索查得清、结论经得起复核——不是某一个功能点。
  * 慧眼金只点在两处：标题的后半句和“智能体”一项——这个产品的智能就落在这里。
  * 屏上不出现公司名、人名、项目名。
  */
 import BrandMark from '@/components/brand/BrandMark.vue'
 import LoginAnalysis from '@/components/login/LoginAnalysis.vue'
 
-/** 三库一体、智能体牵头：每一项回答用户的一个问题 */
+/** 三库一体、智能体牵头：每一项写清它在分析里承担什么 */
 const CHAIN = [
-  { title: '规则库', desc: '机器怎么判' },
-  { title: '知识库', desc: '依据是什么' },
-  { title: '实体图谱', desc: '谁和谁有关' },
-  { title: '智能体', desc: '把线索讲成结论' },
+  { title: '规则库', desc: '55 条比对规则' },
+  { title: '知识库', desc: '115 条法规原文' },
+  { title: '实体图谱', desc: '股权、人员与地址' },
+  { title: '智能体', desc: '逐条意见与依据' },
   { title: '全网检索', desc: '公开信息补证' },
-  { title: '全链路留痕', desc: '条条回到原文' },
+  { title: '全链路留痕', desc: '每一步可追溯' },
 ]
 </script>
 
@@ -34,11 +35,11 @@ const CHAIN = [
           </span>
         </div>
         <h1 class="mt-9 text-[clamp(40px,3.7vw,60px)] leading-[1.12] font-semibold tracking-[-0.01em] text-ink-text">
-          看得见关联<br />
-          <span class="text-gold-bright">回得去原文</span>
+          查得清线索<br />
+          <span class="text-gold-bright">经得起复核</span>
         </h1>
         <p class="mt-5 max-w-[34em] text-[14.5px] leading-[1.9] text-ink-text-dim">
-          规则库、知识库、实体图谱与智能体协同分析。每一条线索都能定位到原件，每一环推理都留痕可查。
+          规则库、知识库、实体图谱与智能体协同分析：每条线索定位到原件页码，每条推理标注依据，结论交人复核。
         </p>
       </header>
 

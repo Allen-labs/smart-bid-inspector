@@ -41,9 +41,9 @@ const webStatus = computed(() => {
 
 /** 每个检索源怎么接入：按 kind 给一句可执行的指引 */
 function howToEnable(source: WebSourceState): string {
-  if (source.kind === 'searxng') return '接入办法：在部署配置里填自建检索服务（SearXNG）的地址；它是内网服务，不需要凭据。'
-  if (source.kind === 'bocha') return '接入办法：在下方检索源里启用「博查网页检索」，并给它配置接口凭据。'
-  return '接入办法：联系维护人员在配置里启用这个检索源。'
+  if (source.kind === 'searxng') return '接入方式：在部署配置中填写自建检索服务（SearXNG）的地址。该服务部署在内网，无需凭据。'
+  if (source.kind === 'bocha') return '接入方式：在下方检索源中启用「博查网页检索」，并为其配置接口凭据。'
+  return '接入方式：由维护人员在配置中启用该检索源。'
 }
 
 /* ---------------------------------- 按投标人检索 ---------------------------------- */
@@ -100,13 +100,13 @@ function startLookup() {
 
       <!-- 不可用：原因 + 怎么接入 -->
       <div v-if="!webStatus.available" class="mt-3 rounded-md border border-border bg-muted/40 px-4 py-3">
-        <p class="text-[13px] font-medium text-foreground">现在检索不了公开网页</p>
+        <p class="text-[13px] font-medium text-foreground">当前无法检索公开网页</p>
         <ul class="mt-1.5 space-y-1">
           <li v-for="source in webStatus.sources" :key="source.kind" class="text-xs leading-[1.7] text-muted-foreground">
             {{ source.name }}：{{ source.reason || '未启用' }}。{{ howToEnable(source) }}
           </li>
           <li v-if="webStatus.gateway && !webStatus.gateway.allowed" class="text-xs leading-[1.7] text-muted-foreground">
-            联网网关是「{{ webStatus.gateway.label }}」：任何检索都不出网。要放开联网，找能配置检索源的人操作联网开关；本机没有配置检索源时，接入方式见上面各检索源的办法。
+            联网网关当前为「{{ webStatus.gateway.label }}」：所有检索均不出网。如需放开，由具备检索源配置权限的人员操作联网开关；本机尚未配置检索源时，接入方式见上方各检索源说明。
           </li>
         </ul>
       </div>

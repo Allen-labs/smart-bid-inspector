@@ -44,7 +44,7 @@ const { mutate: submit, isPending: saving } = useMutation({
   },
   onSuccess: () => {
     void queryClient.invalidateQueries({ queryKey: ['project', props.projectId] })
-    toast.success(props.bidder ? '投标人档案已保存' : `已新增投标人「${form.value.name.trim()}」，可以上传它的投标文件了`)
+    toast.success(props.bidder ? '投标人档案已保存' : `已新增投标人「${form.value.name.trim()}」，可继续上传其投标文件`)
     open.value = false
   },
   onError: (error) => {
@@ -58,7 +58,7 @@ const { mutate: submit, isPending: saving } = useMutation({
     <DialogContent class="sm:max-w-[480px]">
       <DialogHeader>
         <DialogTitle>{{ bidder ? '编辑投标人' : '新增投标人' }}</DialogTitle>
-        <DialogDescription>投标文件必须挂在某一家投标人名下。先把投标人建好，再上传它的文件。</DialogDescription>
+        <DialogDescription>投标文件须归属于具体投标人：先建立投标人档案，再上传其投标文件。</DialogDescription>
       </DialogHeader>
 
       <form class="space-y-4" novalidate @submit.prevent="submit()">

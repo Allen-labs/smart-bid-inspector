@@ -71,7 +71,7 @@ const issueBadge = (issue: TenderIssue) => gradeTone[issue.grade] ?? gradeTone[(
   <Drawer
     v-model:open="open"
     title="招标文件体检"
-    description="找出把本可以参与的投标人挡在门外的条款"
+    description="识别限制公平竞争的条款，按七类情形给出改法与法规依据"
     class="max-w-[720px]"
   >
     <!-- 加载骨架 -->
@@ -111,7 +111,7 @@ const issueBadge = (issue: TenderIssue) => gradeTone[issue.grade] ?? gradeTone[(
         </span>
         <p class="mt-3.5 text-[15px] font-medium text-foreground">正在体检</p>
         <p class="mt-1.5 max-w-[420px] text-sm leading-[1.65] text-muted-foreground">
-          先提取招标文件的要求，再逐条比对七类情形。内置项目约两三秒；真实招标文件常有两三百页，要等几分钟。这里开着就行，好了会自动显示。
+          先提取招标文件的要求，再逐条比对七类情形。内置项目约需两三秒；真实招标文件常有两三百页，需等待数分钟。抽屉可保持打开，完成后自动显示结果。
         </p>
       </div>
     </div>
@@ -122,7 +122,7 @@ const issueBadge = (issue: TenderIssue) => gradeTone[issue.grade] ?? gradeTone[(
         <div class="rounded-panel border border-border px-4 py-3">
           <p class="flex items-center gap-1.5 text-xs text-muted-foreground">
             <FileText :size="14" :stroke-width="1.75" aria-hidden="true" />
-            提取的要求
+            已查条款
           </p>
           <p class="mt-1.5 text-kpi text-foreground tabular-nums">{{ check.data.value.requirement_count }}</p>
           <p class="mt-1 text-xs text-muted-foreground">条，来自招标文件的资格、业绩、评分等条款</p>

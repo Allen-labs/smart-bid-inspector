@@ -68,7 +68,7 @@ const saveMutation = useMutation({
     dialogOpen.value = false
     toast.success('MCP 服务已保存；点「探测」看能不能连上、有哪些工具')
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 const probeMutation = useMutation({
@@ -87,7 +87,7 @@ const removeMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['assistant', 'mcp'] })
     toast.success('已删除这个 MCP 服务')
   },
-  onError: (error) => toast.error('没有删除成功', { description: errorText(error) }),
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
 })
 </script>
 
@@ -95,8 +95,8 @@ const removeMutation = useMutation({
   <div class="grid gap-4">
     <div class="flex flex-wrap items-start justify-between gap-3">
       <p class="max-w-[640px] text-[13px] leading-[1.7] text-muted-foreground">
-        MCP 是“模型上下文协议”：把外部工具服务接进来，助手就能在回答时调用它们。
-        填地址与鉴权头后点「探测」，会真的连一次并列工具——列出来的工具才算接上了。
+        MCP（模型上下文协议）用于接入外部工具服务，接入后助手可在回答时调用。
+        填写地址与鉴权头后点击「探测」，系统会实际连接一次并列出可用工具；列出的工具才算接入成功。
       </p>
       <Button v-if="canConfigure" size="sm" variant="outline" @click="openNew">
         <Plus :size="14" :stroke-width="1.75" aria-hidden="true" />
@@ -122,7 +122,7 @@ const removeMutation = useMutation({
                   ? 'border-grade-high-border bg-grade-high-bg text-grade-high'
                   : 'border-border bg-muted text-muted-foreground'"
             >
-              {{ server.status === 'ok' ? '连通' : server.status === 'failed' ? '连不上' : '未探测' }}
+              {{ server.status === 'ok' ? '已连通' : server.status === 'failed' ? '连接失败' : '未探测' }}
             </span>
             <span v-if="server.has_auth" class="rounded-full bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground">已配鉴权</span>
           </div>
@@ -165,9 +165,9 @@ const removeMutation = useMutation({
 
     <div v-if="!servers.length && !serversQuery.isPending.value" class="rounded-md border border-dashed border-border px-6 py-8 text-center">
       <Plug :size="20" :stroke-width="1.6" class="mx-auto text-muted-foreground" aria-hidden="true" />
-      <p class="mt-2.5 text-[13px] font-medium text-foreground">还没有接 MCP 服务</p>
+      <p class="mt-2.5 text-[13px] font-medium text-foreground">尚未接入 MCP 服务</p>
       <p class="mt-1 max-w-[420px] mx-auto text-xs leading-[1.6] text-muted-foreground">
-        接上一个之后，助手就能调用它提供的工具；工具清单由服务端自己声明，这里只负责连与列。
+        接入后助手可调用该服务提供的工具；工具清单由服务端声明，本页只负责连接与展示。
       </p>
     </div>
 

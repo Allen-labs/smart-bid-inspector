@@ -52,9 +52,9 @@ const HERO_DOT: Record<string, string> = {
 
 <template>
   <section class="grid gap-3 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,2fr)]" aria-label="关键指标">
-    <!-- 主指标：需要优先处理的项目 -->
+    <!-- 主指标：需要优先处理的项目。点进去是项目列表：列表按风险等级排序，最重的排在最前 -->
     <RouterLink
-      to="/projects?status=reviewing"
+      to="/projects"
       class="panel group relative flex flex-col justify-between gap-4 overflow-hidden px-6 py-5 transition-colors duration-150 hover:bg-muted/40"
     >
       <span class="absolute inset-y-0 left-0 w-[3px]" :class="HERO_DOT[heroTone]" aria-hidden="true" />
@@ -75,7 +75,7 @@ const HERO_DOT: Record<string, string> = {
             其中重点核查 <span class="num">{{ severe }}</span> 个
           </span>
           <span v-else class="text-foreground-3">没有重点核查的项目</span>
-          <span class="text-foreground-3">点开看这些项目</span>
+          <span class="text-foreground-3">查看这些项目</span>
         </span>
       </div>
     </RouterLink>

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from sqlalchemy import select
+
 from app.core import db
 from app.inspection import rule_state
 from app.inspection.common import Draft
@@ -57,11 +59,34 @@ def test_rule_code_comes_from_content_or_pack_name():
 
 
 async def _seed_rule_item(title: str, content: str, **attributes) -> KnowledgeItem:
+    """种一条规则条目。题目已有的（前面的接口用例可能已触发规则包补建）就改那一条，
+    不另建同码条目——两条同码条目会让 rule_states 取到哪一条变得不确定。"""
     async with db.session_factory()() as session:
-        item = KnowledgeItem(collection="rule", layer="domain", domain="lighting-maintenance", title=title, **attributes)
-        session.add(item)
-        await session.flush()
-        version = KnowledgeVersion(item_id=item.id, content=content, state="published")
+        item = (
+            await session.execute(
+                select(KnowledgeItem).where(
+                    KnowledgeItem.collection == "rule",
+                    KnowledgeItem.domain == "lighting-maintenance",
+                    KnowledgeItem.title == title,
+                )
+            )
+        ).scalars().first()
+        if item is None:
+            item = KnowledgeItem(collection="rule", layer="domain", domain="lighting-maintenance", title=title)
+            session.add(item)
+            await session.flush()
+        for key, value in attributes.items():
+            setattr(item, key, value)
+        # 条目可能已有版本（前一用例种过）：版本号接着往下排，不能撞同一个 (item_id, version_no)
+        last = (
+            await session.execute(
+                select(KnowledgeVersion.version_no)
+                .where(KnowledgeVersion.item_id == item.id)
+                .order_by(KnowledgeVersion.version_no.desc())
+                .limit(1)
+            )
+        ).scalar_one_or_none()
+        version = KnowledgeVersion(item_id=item.id, version_no=(last or 0) + 1, content=content, state="published")
         session.add(version)
         await session.flush()
         item.published_version_id = version.id
@@ -70,7 +95,7 @@ async def _seed_rule_item(title: str, content: str, **attributes) -> KnowledgeIt
 
 
 async def test_rule_states_read_the_published_library(client):
-    plain = await _seed_rule_item("成立年限门槛", "纯文字正文", enabled=False)
+    plain = await _seed_rule_item("成立年限门槛", "纯文字正文")
     structured = await _seed_rule_item(
         "投标文件由同一账户制作",
         dump_rule({"id": "B1-09", "name": "投标文件由同一账户制作", "grade": "重点核查", "category": "B1"}),
@@ -78,6 +103,9 @@ async def test_rule_states_read_the_published_library(client):
         strength="strong",
     )
     async with db.session_factory()() as session:
+        # 前面的接口用例可能调过 A3-03 的启停与强度：先把这一条摆回要验证的状态，
+        # 断言的是“库里的状态被读出来”，不是“上一个用例留下了什么”。
+        await rule_service.update_by_code(session, "A3-03", enabled=False, strength="weak", user=None)
         states = await rule_service.rule_states(session, "lighting-maintenance")
         # 停用的、调过强度的才需要引擎照做
         assert states["A3-03"] == {"enabled": False, "strength": "weak"}

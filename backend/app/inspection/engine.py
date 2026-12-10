@@ -200,17 +200,17 @@ async def execute_run(run_id: str) -> None:
             parsed_ids = {doc.document_id: doc.parsed is not None for doc in loaded}
             loaded_by_id = {doc.document_id: doc for doc in loaded}
             # 只回写本次分析真正解析过的材料：招标文件分析只解析招标资料，投标文件分析会同时解析
-            # 招标资料（用于排除照录的模板段落）与投标、评标材料。否则招标分析会把上一次投标分析
+            # 招标资料（用于排除照录的模板段落）与投标、评标、平台材料。否则招标分析会把上一次投标分析
             # 解析好的材料一律标成“解析失败”，追踪里出现“5 份投标文件解析失败、却有 13 条文本线索”。
-            touched = {"tender"} if stage == "pre" else {"tender", "bid", "evaluation"}
+            touched = {"tender"} if stage == "pre" else {"tender", "bid", "evaluation", "platform"}
             for document in documents:
                 row = await session.get(Document, document.id)
-                if row is None or document.role == "platform" or document.role not in touched:
+                if row is None or document.role not in touched:
                     continue
-                if document.role == "evaluation":
-                    # 评标打分表不走统一解析器，由打分分析模块单独读取（读取失败记在 Loaded.error，
+                if document.role in {"evaluation", "platform"}:
+                    # 评标打分表与平台导出表不走统一解析器，由各自的模块单独读取（读取失败记在 Loaded.error，
                     # 见 mid.inspect_mid）；document 是数据库行，没有 error 属性，也不能用 doc.parsed
-                    # 判断——评标资料不进统一解析，parsed 一律是 None，会把已分析的表标成“解析失败”。
+                    # 判断——这两类不进统一解析，parsed 一律是 None，会把已分析的表标成“待解析”。
                     source = loaded_by_id.get(document.id)
                     row.parse_status = "failed" if (source is not None and source.error) else "parsed"
                     continue

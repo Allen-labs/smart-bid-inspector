@@ -276,6 +276,9 @@ async def test_assistance_request_provide_and_resolve(client):
 
 async def test_notifications_list_and_mark_read(client):
     marker = uuid.uuid4().hex
+    # 先把此前用例留下的未读全部标记已读：全量跑时未读可能积累到数百条，
+    # 新发的这一条会被挤出分页。这个用例验证的是“列表与标记已读”，从干净的未读状态开始。
+    assert (await client.post("/api/notifications/read", json={"all": True})).status_code == 200
     factory = db.session_factory()
     async with factory() as session:
         await notification_service.notify(
@@ -284,7 +287,7 @@ async def test_notifications_list_and_mark_read(client):
         )
         await session.commit()
 
-    # 全量跑时前面用例留下的未读通知可能把这条挤出首页：按标题翻页找，找不到时给出可读的断言
+    # 按标题翻页找，找不到时给出可读的断言
     target = None
     for page in range(1, 6):
         listed = await client.get("/api/notifications", params={"unread_only": 1, "page": page, "page_size": 50})

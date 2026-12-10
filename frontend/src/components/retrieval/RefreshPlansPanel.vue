@@ -54,7 +54,7 @@ const toggleMutation = useMutation({
     invalidate()
     toast.success(plan.enabled ? `已启用「${sourceName(plan.verifier_id)}」的刷新计划` : `已停用「${sourceName(plan.verifier_id)}」的刷新计划`)
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 const runMutation = useMutation({
@@ -64,7 +64,7 @@ const runMutation = useMutation({
     if (run.status === 'failed') toast.error(`「${sourceNameOfPlan(run.plan_id)}」执行失败`, { description: run.error || undefined })
     else toast.success(`「${sourceNameOfPlan(run.plan_id)}」执行完成，记录已更新`)
   },
-  onError: (error) => toast.error('没有执行成功', { description: errorText(error) }),
+  onError: (error) => toast.error('执行失败', { description: errorText(error) }),
 })
 
 const planName = computed(() => new Map(plans.value.map((plan) => [plan.id, plan.verifier_id])))
@@ -92,7 +92,7 @@ const createMutation = useMutation({
     newInterval.value = 30
     toast.success(`已为「${sourceName(plan.verifier_id)}」建立刷新计划，每 ${plan.interval_days} 天自动取一次数`)
   },
-  onError: (error) => toast.error('没有建成刷新计划', { description: errorText(error) }),
+  onError: (error) => toast.error('创建失败刷新计划', { description: errorText(error) }),
 })
 </script>
 
@@ -140,7 +140,7 @@ const createMutation = useMutation({
             </TableCell>
             <TableCell class="num text-[13px] text-foreground">{{ plan.interval_days }}</TableCell>
             <TableCell class="text-[13px] text-muted-foreground tabular-nums">
-              {{ plan.last_run_at ? formatTime(plan.last_run_at) : '还没有运行' }}
+              {{ plan.last_run_at ? formatTime(plan.last_run_at) : '尚未运行' }}
             </TableCell>
             <TableCell class="text-[13px] text-muted-foreground tabular-nums">
               {{ plan.next_run_at ? formatTime(plan.next_run_at) : '—' }}

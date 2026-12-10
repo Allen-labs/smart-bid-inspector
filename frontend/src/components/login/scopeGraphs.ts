@@ -45,11 +45,11 @@ export interface ScopeScenario {
 }
 
 const GROUPED_NODES: ScopeNode[] = [
-  { id: 'a', label: '投标企业 A', x: 108, y: 96, tone: 'high', meta: '11 条线索', index: 'A' },
-  { id: 'b', label: '投标企业 B', x: 432, y: 96, tone: 'high', meta: '同一组', index: 'B' },
-  { id: 'c', label: '投标企业 C', x: 148, y: 262, tone: 'suspect', meta: '3 条线索', index: 'C' },
-  { id: 'd', label: '投标企业 D', x: 472, y: 262, tone: 'suspect', meta: '同一组', index: 'D' },
-  { id: 'e', label: '投标企业 E', x: 580, y: 180, tone: 'ok', meta: '无关联', index: 'E' },
+  { id: 'a', label: '投标人 A', x: 108, y: 96, tone: 'high', meta: '11 条线索', index: 'A' },
+  { id: 'b', label: '投标人 B', x: 432, y: 96, tone: 'high', meta: '同一组', index: 'B' },
+  { id: 'c', label: '投标人 C', x: 148, y: 262, tone: 'suspect', meta: '3 条线索', index: 'C' },
+  { id: 'd', label: '投标人 D', x: 472, y: 262, tone: 'suspect', meta: '同一组', index: 'D' },
+  { id: 'e', label: '投标人 E', x: 580, y: 180, tone: 'ok', meta: '无关联', index: 'E' },
 ]
 
 const CLEAN_NODES: ScopeNode[] = GROUPED_NODES.map((node) => ({ ...node, tone: 'ok', meta: '九类已查' }))

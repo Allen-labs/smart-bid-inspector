@@ -48,7 +48,7 @@ type ErrorBody = { code?: string; message?: string; detail?: unknown; retryable?
 
 export function apiErrorFrom(status: number, body: ErrorBody | null): ApiError {
   const fallback =
-    status >= 500 ? '服务内部错误，请稍后重试；如果反复出现，请查看启动窗口的日志' : '请求没有成功，请稍后重试'
+    status >= 500 ? '服务内部错误，请稍后重试；如反复出现，请联系系统管理员查看服务日志' : '请求失败，请稍后重试'
   return new ApiError(
     body?.code ?? `HTTP_${status}`,
     body?.message ?? fallback,

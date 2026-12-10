@@ -55,7 +55,7 @@ async function startAnalysis() {
     toast.success('分析已开始', { description: '在“分析”页签可以看到进行到哪一步' })
     void router.push(`/projects/${projectId.value}/analysis`)
   } catch (error) {
-    toast.error('分析没有开始', { description: error instanceof Error ? error.message : '请稍后重试' })
+    toast.error('分析启动失败', { description: error instanceof Error ? error.message : '请稍后重试' })
   } finally {
     starting.value = false
   }
@@ -78,7 +78,7 @@ watch(
       v-if="project.isError.value && isNotFound(project.error.value)"
       :icon="FolderX"
       title="没有这个项目"
-      description="项目可能已经删除，或者编号不对。回到项目列表看看有哪些项目。"
+      description="项目可能已被删除，或编号有误。请返回项目列表查看现有项目。"
     >
       <Button @click="router.push('/projects')">回项目列表</Button>
     </EmptyState>
@@ -172,10 +172,10 @@ watch(
 
     <!-- 项目设置：抽屉里改，改完即生效，不占页签 -->
     <Dialog v-model:open="settingsOpen">
-      <DialogContent class="max-h-[86vh] overflow-y-auto sm:max-w-[760px]">
+      <DialogContent class="max-h-[86vh] overflow-y-auto sm:max-w-[940px]">
         <DialogHeader>
           <DialogTitle>项目设置</DialogTitle>
-          <DialogDescription>本次分析的开关、项目信息与成员。改动保存后对该项目生效。</DialogDescription>
+          <DialogDescription>分析开关、项目信息与成员；改动自下一次分析起生效。</DialogDescription>
         </DialogHeader>
         <SettingsTab :project-id="projectId" />
       </DialogContent>

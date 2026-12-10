@@ -50,7 +50,7 @@ const searchLabel = computed(() => (props.agent.web_search_available ? '可用' 
           <p class="mt-1 text-xs leading-[1.6] text-muted-foreground">
             每条结论都能回到线索与原文。
             <RouterLink to="/agent" class="ml-1 inline-flex items-center gap-0.5 font-medium text-gold-strong transition-colors duration-150 hover:text-gold">
-              看看智能体
+              查看智能体
               <ArrowRight :size="12" :stroke-width="1.75" aria-hidden="true" />
             </RouterLink>
           </p>

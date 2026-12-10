@@ -182,7 +182,7 @@ async def _create_run(session: AsyncSession, background: BackgroundTasks, projec
         ).all()
     )
     if stage == "pre" and not roles.get("tender"):
-        raise invalid("招标文件审查需要先上传招标资料", detail="在“招标资料”区上传招标文件后再开始")
+        raise invalid("招标文件分析需要先上传招标资料", detail="在“招标资料”区上传招标文件后再开始")
     if stage == "mid" and not roles.get("bid"):
         # 只有一家投标文件也允许发起：mid 会给“暂无法评级”，只做信息提取，不做跨主体判断
         raise invalid(
@@ -443,7 +443,7 @@ async def export_report(
     )
     findings = list((await session.execute(select(Finding).where(Finding.run_id == run_id))).scalars())
     reviews = await _history_rows(session, [finding.id for finding in findings])
-    stem = f"{project.name if project else '项目'}-{'招标文件审查' if run.stage == 'pre' else '投标文件审查'}审查意见书"
+    stem = f"{project.name if project else '项目'}-{'招标文件' if run.stage == 'pre' else '投标文件'}风险分析报告"
     encoded = quote(stem)
 
     if format == "json":

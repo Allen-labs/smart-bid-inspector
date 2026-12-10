@@ -45,7 +45,7 @@ const saveMutation = useMutation({
     editing.value = null
     toast.success('技能已保存；下一次提问就按新要求作答')
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 function toggle(skill: AssistantSkill, enabled: boolean) {

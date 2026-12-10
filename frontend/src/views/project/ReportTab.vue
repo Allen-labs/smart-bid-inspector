@@ -100,7 +100,7 @@ function printReport() {
       <p class="mt-3.5 text-[15px] font-medium">分析进行中，完成后出报告</p>
       <p class="mt-1.5 text-sm leading-[1.65] text-muted-foreground">七步分析跑完，这里会自动成稿；过程与结论可以先在分析页看。</p>
       <Button variant="outline" size="sm" as-child class="mt-5">
-        <RouterLink :to="`/projects/${props.projectId}/analysis`">去分析页看看</RouterLink>
+        <RouterLink :to="`/projects/${props.projectId}/analysis`">前往分析页</RouterLink>
       </Button>
     </div>
 

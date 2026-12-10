@@ -178,9 +178,9 @@ def cover(deck):
     box(slide, Inches(0.85), Inches(2.35), Inches(9.6), Inches(1.1), "慧眼识标", size=62, bold=True, color=WHITE)
     box(slide, Inches(0.87), Inches(3.5), Inches(9.6), Inches(0.5), "招投标围标串标智能风险分析系统", size=21, color=RGBColor(0xDD, 0xE5, 0xF2))
     line(slide, Inches(0.87), Inches(4.18), Inches(4.6), GOLD_BRIGHT, 1.75)
-    box(slide, Inches(0.87), Inches(4.36), Inches(9.6), Inches(0.5), "看得见关联，回得去原文", size=26, bold=True, color=GOLD_BRIGHT)
+    box(slide, Inches(0.87), Inches(4.36), Inches(9.6), Inches(0.5), "查得清线索，经得起复核", size=26, bold=True, color=GOLD_BRIGHT)
     box(slide, Inches(0.88), Inches(5.35), Inches(9.8), Inches(0.9),
-        "从招标文件与投标文件里找出围标串标线索；每条线索回到原件的页码与版面坐标，\n交给人工复核。", size=12.5, color=RGBColor(0xC9, 0xD4, 0xE8), line_spacing=1.5)
+        "从招标文件与投标文件里找出围标串标线索；每条线索回到原件页码与版面坐标，\n每条推理标注依据，结论交人复核。", size=12.5, color=RGBColor(0xC9, 0xD4, 0xE8), line_spacing=1.5)
     box(slide, Inches(0.88), Inches(6.55), Inches(5), Inches(0.3), "v1.0 · 2026-12", size=10, color=RGBColor(0x9F, 0xB0, 0xCC))
     box(slide, Inches(9.2), Inches(6.55), Inches(3.5), Inches(0.3), "规则库 · 知识库 · 实体图谱 · 智能体", size=9, color=RGBColor(0x9F, 0xB0, 0xCC), align=PP_ALIGN.RIGHT)
     return slide
@@ -235,7 +235,7 @@ def hero(deck, page, total):
     # 四条差异：左侧序号与主张，右侧一句机制
     box(slide, Inches(0.62), Inches(3.62), Inches(4), Inches(0.3), "四条别人不容易做到的事", size=12, bold=True, color=INK)
     items = [
-        ("证据回到原文", "每条线索带文件、页码、版面坐标与逐字摘录；点开就在阅读器定位到那一页那一块。"),
+        ("证据回到原文", "每条线索带文件、页码、版面坐标与逐字摘录；点击即在阅读器定位到该页该处。"),
         ("引文逐字校验", "模型说的每一句都要在原文里逐字找到，找不到就不采用；不是“看起来像”就算。"),
         ("推理必须引用线索", "项目级研判逐条标出依据的线索编号；引用不到线索的推理由程序丢弃并计数。"),
         ("规则改动可追溯", "规则库的启停与强度真实参与分析，每次分析在追踪里写明改了哪条、调了哪条。"),
@@ -308,7 +308,7 @@ def evidence(deck, page, total):
     header(slide, "每条线索都能回到那一页、那一块", "03  看什么 · 证据", subtitle="不是“模型说有风险”，而是“这份文件第 3 页这一段，请你自己看”")
 
     parts = [
-        ("原文在哪里", "文件、页码、版面坐标、逐字摘录；点开阅读器定位并高亮。"),
+        ("原文在哪里", "文件、页码、版面坐标与逐字摘录；点击即在阅读器中定位并高亮。"),
         ("为什么值得关注", "事实与推断分开写：哪些是查到的，哪些是我们的判断。"),
         ("下一步核实什么", "调什么材料、问清什么事实；复核时照着做即可。"),
     ]
@@ -354,7 +354,7 @@ def why(deck, page, total):
     line(slide, Inches(6.95), Inches(4.12), Inches(5.4), LINE, 1)
     box(slide, Inches(6.95), Inches(4.26), Inches(5.4), Inches(0.32), "系统因此定下三条硬规矩", size=12, bold=True, color=NAVY)
     for index, text in enumerate([
-        "证据逐字回原文：页码、坐标、摘录，点开就能看到",
+        "证据逐字回原文：页码、坐标与摘录，点击即定位",
         "模型意见与系统评级分开：等级由判定表算，不由模型随口给",
         "全程留痕：规则改动、模型调用、人工复核都记进全链路",
     ]):
@@ -425,7 +425,7 @@ def what(deck, page, total):
 def overview(deck, page, total):
     """总览：领导打开系统第一眼看的页。讲清这一屏怎么读，以及数字从哪来。"""
     slide = blank(deck)
-    header(slide, "总览：打开就先看最要紧的几件事", "03  看什么 · 总览", subtitle="需要优先处理几个、风险怎么分布、哪几类线索最多、还有什么待办")
+    header(slide, "总览：最先要看的几件事", "03  看什么 · 总览", subtitle="需要优先处理几个、风险怎么分布、哪几类线索最多、还有什么待办")
 
     screenshot(slide, SHOTS / "overview-1920x1080.png", Inches(0.62), Inches(1.86), Inches(8.55), Inches(4.28))
     caption(slide, Inches(0.62), Inches(6.28), Inches(8.55),
@@ -435,7 +435,7 @@ def overview(deck, page, total):
     box(slide, x, Inches(1.9), Inches(3.3), Inches(0.3), "这一屏怎么读", size=12, bold=True, color=INK)
     for index, (title, detail) in enumerate([
         ("先看左上角", "需要优先处理的项目数；有重点核查时用红色，并标出其中几个。"),
-        ("再看环图", "风险是否集中在最高档，一眼看出；点一档可筛选下面的项目。"),
+        ("再看环图", "风险是否集中在最高档一目了然；点选一档可筛选下方项目。"),
         ("最后看九类命中", "哪几类问题出得最多；条形上方有一句现成的结论。"),
     ]):
         top = Inches(2.32) + Inches(1.0) * index
@@ -594,7 +594,7 @@ def knowledge(deck, page, total):
 
 def agent(deck, page, total):
     slide = blank(deck)
-    header(slide, "智能体：看得见它在查什么", "03  看什么 · 智能体", subtitle="流式回答 + 工具轨迹：查了项目线索、规则、法规还是实体关系，逐条显示")
+    header(slide, "智能体：每一步在查什么", "03  看什么 · 智能体", subtitle="流式回答 + 工具轨迹：查了项目线索、规则、法规还是实体关系，逐条显示")
     image = SHOTS / "agent-1920x1080.png"
     # 完整界面按比例放进框内；右侧再配一块放大后的回答，讲清它回答了什么
     screenshot(slide, image, Inches(0.62), Inches(1.86), Inches(8.55), Inches(4.28))
@@ -774,8 +774,8 @@ def boundary(deck, page, total):
     slide.shapes.add_connector(1, Inches(6.78), Inches(1.95), Inches(6.78), Inches(6.4)).line.color.rgb = LINE
     box(slide, Inches(7.05), Inches(1.95), Inches(5.7), Inches(0.32), "下一步补什么", size=14, bold=True, color=INK)
     for index, (headline, detail) in enumerate([
+        ("分项单价一致性", "核对各投标人的分项单价与工程量，识别总价不同、分项雷同的情形"),
         ("平台级交易数据对接", "把开标记录按投标人归集到跨项目视图，做中标率与陪标画像"),
-        ("平台级行为画像", "对接交易平台导出数据，按投标人聚合跨项目行为"),
         ("企业信息数据源", "接入企业股权与人员数据，检索结果分级标注可信度"),
         ("行业与地方规则", "按行业扩充规则包；按客户所在地补充地方规定"),
     ]):
@@ -799,7 +799,7 @@ def closing(deck):
     wedge.line.fill.background()
     wedge.shadow.inherit = False
     box(slide, Inches(0.85), Inches(2.35), Inches(10), Inches(0.5), "慧眼识标", size=20, bold=True, color=RGBColor(0xC9, 0xD4, 0xE8))
-    box(slide, Inches(0.85), Inches(2.95), Inches(11.6), Inches(0.85), "看得见关联，回得去原文", size=42, bold=True, color=WHITE)
+    box(slide, Inches(0.85), Inches(2.95), Inches(11.6), Inches(0.85), "查得清线索，经得起复核", size=42, bold=True, color=WHITE)
     line(slide, Inches(0.87), Inches(4.05), Inches(4.2), GOLD_BRIGHT, 1.75)
     box(slide, Inches(0.87), Inches(4.28), Inches(10.8), Inches(0.9),
         "慧眼识标 · 招投标围标串标智能风险分析系统\n规则库 · 知识库 · 实体图谱 · 智能体", size=13, color=RGBColor(0xC9, 0xD4, 0xE8), line_spacing=1.5)

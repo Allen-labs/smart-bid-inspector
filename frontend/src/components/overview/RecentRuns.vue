@@ -67,6 +67,6 @@ const rows = computed(() => {
     v-else
     :icon="History"
     title="还没有完成的分析"
-    description="开始分析后，最近完成的会按时间列在这里，点开就能回到线索与原文。"
+    description="开始分析后，最近完成的分析按时间列在这里；打开即回到对应线索与原文。"
   />
 </template>

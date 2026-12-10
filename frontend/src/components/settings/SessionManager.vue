@@ -46,7 +46,7 @@ const removeMutation = useMutation({
     void queryClient.invalidateQueries({ queryKey: ['auth', 'sessions'] })
     toast.success('已结束这个会话')
   },
-  onError: (error) => toast.error('没有结束成功', { description: errorText(error) }),
+  onError: (error) => toast.error('结束失败', { description: errorText(error) }),
 })
 
 /** 设备：从 UA 里取浏览器与系统，取不到就写“未知设备” */

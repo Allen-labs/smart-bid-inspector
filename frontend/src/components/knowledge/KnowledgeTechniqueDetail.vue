@@ -18,7 +18,6 @@ import { useRouter } from 'vue-router'
 
 import EmptyState from '@/components/common/EmptyState.vue'
 import Panel from '@/components/common/Panel.vue'
-import { CATEGORY_NAME } from '@/lib/grades'
 import type { CaseEntry, Regulation, Technique } from '@/lib/types/knowledge-base'
 
 const props = defineProps<{
@@ -89,10 +88,9 @@ function goRulesByCategory(cat: string) {
             class="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
             @click="goRulesByCategory(cat)"
           >
-            <span>{{ CATEGORY_NAME[cat] ?? cat }}</span>
+            <span>在规则库查看这一类 {{ technique.rules.length }} 条比对规则</span>
             <ArrowUpRight class="size-3" :stroke-width="1.75" />
           </button>
-          <span class="text-xs text-muted-foreground">点特征名到规则库看这一类的比对规则</span>
         </div>
       </header>
 
@@ -154,7 +152,7 @@ function goRulesByCategory(cat: string) {
         </section>
       </div>
 
-      <!-- 4. 法规依据 & 5. 典型情形 -->
+      <!-- 4. 法规依据 & 5. 发现后先核实什么 -->
       <div class="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <section class="rounded-sm border border-border bg-card p-4">
           <h3 class="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
@@ -162,7 +160,7 @@ function goRulesByCategory(cat: string) {
             法规依据
           </h3>
           <div v-if="linkedRegulations.length === 0" class="mt-2.5 text-xs text-muted-foreground">
-            暂无关联法规条目。
+            这一类规则包没有登记法规依据。
           </div>
           <ul v-else class="mt-2.5 space-y-2">
             <li v-for="item in linkedRegulations" :key="item.id">
@@ -187,54 +185,54 @@ function goRulesByCategory(cat: string) {
 
         <section class="rounded-sm border border-border bg-card p-4">
           <h3 class="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
-            <FileSearch class="size-4 text-primary" :stroke-width="1.75" />
-            典型情形
+            <CheckCircle2 class="size-4 text-primary" :stroke-width="1.75" />
+            发现后先核实什么
           </h3>
-          <div v-if="linkedCases.length === 0" class="mt-2.5 text-xs text-muted-foreground">
-            暂无关联案例条目。
-          </div>
-          <ul v-else class="mt-2.5 space-y-2">
-            <li v-for="entry in linkedCases" :key="entry.id">
-              <button
-                type="button"
-                class="group w-full rounded-sm border border-border bg-muted/20 p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary-soft/30"
-                @click="emit('openCase', entry.id)"
-              >
-                <div class="flex items-center justify-between gap-2">
-                  <span class="text-xs font-semibold text-foreground group-hover:text-primary">
-                    {{ entry.title }}
-                  </span>
-                  <ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" :stroke-width="1.75" />
-                </div>
-                <div class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
-                  <span class="num">{{ entry.year }} 年</span>
-                  <span>·</span>
-                  <span>{{ entry.industry }}</span>
-                </div>
-              </button>
+          <ol v-if="technique.next_steps.length" class="mt-2.5 space-y-2.5">
+            <li
+              v-for="(step, idx) in technique.next_steps"
+              :key="idx"
+              class="flex items-start gap-2.5 text-sm leading-relaxed text-foreground"
+            >
+              <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
+                {{ idx + 1 }}
+              </span>
+              <span>{{ step }}</span>
             </li>
-          </ul>
+          </ol>
+          <p v-else class="mt-2.5 text-xs leading-relaxed text-muted-foreground">
+            这一类还没有登记核实步骤，按现行法规与项目实际材料确定。
+          </p>
         </section>
       </div>
 
-      <!-- 6. 发现后先核实什么 -->
-      <section class="rounded-sm border border-border bg-card p-4">
+      <!-- 6. 典型情形：有案例才出示，没有就不摆空卡片 -->
+      <section v-if="linkedCases.length" class="rounded-sm border border-border bg-card p-4">
         <h3 class="flex items-center gap-1.5 text-[15px] font-semibold text-foreground">
-          <CheckCircle2 class="size-4 text-primary" :stroke-width="1.75" />
-          发现后先核实什么
+          <FileSearch class="size-4 text-primary" :stroke-width="1.75" />
+          典型情形
         </h3>
-        <ol class="mt-2.5 space-y-2">
-          <li
-            v-for="(step, idx) in technique.next_steps"
-            :key="idx"
-            class="flex items-start gap-2.5 text-sm leading-relaxed text-foreground"
-          >
-            <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-foreground">
-              {{ idx + 1 }}
-            </span>
-            <span>{{ step }}</span>
+        <ul class="mt-2.5 space-y-2">
+          <li v-for="entry in linkedCases" :key="entry.id">
+            <button
+              type="button"
+              class="group w-full rounded-sm border border-border bg-muted/20 p-3 text-left transition-colors hover:border-primary/40 hover:bg-primary-soft/30"
+              @click="emit('openCase', entry.id)"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-semibold text-foreground group-hover:text-primary">
+                  {{ entry.title }}
+                </span>
+                <ArrowUpRight class="size-3.5 shrink-0 text-muted-foreground group-hover:text-primary" :stroke-width="1.75" />
+              </div>
+              <div class="mt-1 flex items-center gap-2 text-xs text-muted-foreground">
+                <span v-if="entry.year" class="num">{{ entry.year }} 年</span>
+                <span v-if="entry.year && entry.industry">·</span>
+                <span>{{ entry.industry }}</span>
+              </div>
+            </button>
           </li>
-        </ol>
+        </ul>
       </section>
     </article>
   </Panel>

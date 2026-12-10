@@ -123,7 +123,7 @@ const updateMutation = useMutation({
     stopTarget.value = null
     if (input.done) toast.success(input.done)
   },
-  onError: () => toast.error('没有保存成功，请重试'),
+  onError: () => toast.error('保存失败，请重试'),
 })
 
 function changeRole(account: Account, value: unknown) {
@@ -190,7 +190,7 @@ const passwordMutation = useMutation({
     passwordTarget.value = null
     toast.success(`已重置「${input.account.display_name}」的密码`)
   },
-  onError: () => toast.error('没有重置成功，请重试'),
+  onError: () => toast.error('重置失败，请重试'),
 })
 
 function submitPassword() {
@@ -222,7 +222,7 @@ const createMutation = useMutation({
     createOpen.value = false
     toast.success(`已新建账号「${account.display_name}」`)
   },
-  onError: (error: unknown) => toast.error(error instanceof Error ? error.message : '没有新建成功，请重试'),
+  onError: (error: unknown) => toast.error(error instanceof Error ? error.message : '新建失败，请重试'),
 })
 
 const createError = computed(() => {

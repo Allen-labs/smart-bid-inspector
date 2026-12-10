@@ -72,7 +72,7 @@ const saveItem = useMutation({
     toast.success('已保存为草稿', { description: '草稿要提交复核、通过之后才会进入检索；在「待审」里能接着处理。' })
     form.value = { kind: form.value.kind, name: '', summary: '', body: '', source: '' }
   },
-  onError: (error) => toast.error('没有保存成功', { description: errorText(error) }),
+  onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })
 
 /* ---------------- 从文件导入 ---------------- */
@@ -236,7 +236,7 @@ watch(
         <p class="flex items-start gap-1.5 rounded-md border border-border bg-muted/50 px-3.5 py-2.5 text-[12px] leading-[1.65] text-muted-foreground">
           <CircleAlert :size="14" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />
           导入时后端会解析正文、按段落切块：PDF、Word、Excel 按版面与表格解析，纯文本、网页、JSON 按段落解析，
-          切出的每一段都能被检索命中；原件保存下来，检索命中后可以点开核对。
+          切出的每一段都可被检索命中；原件一并保存，检索命中后可直接打开核对。
         </p>
       </div>
 
