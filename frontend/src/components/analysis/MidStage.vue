@@ -242,6 +242,7 @@ function onTraitFix() {
         :basis="result.rating_reason ?? ''"
         :stats="stats"
         :synthesis="result.synthesis"
+        :scope="result.scope"
         :report-to="`/projects/${projectId}/report`"
         @ask="emit('ask')"
         @trace="emit('trace')"

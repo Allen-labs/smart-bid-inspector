@@ -21,6 +21,7 @@ import { errorText } from '@/lib/api'
 import { runsApi } from '@/lib/api/inspection'
 import { biddersApi, documentsApi, isBackendStarting, projectsApi } from '@/lib/api/project'
 import { JURISDICTIONS, PARSE_LABEL, PROCUREMENT_MODES, formatBytes } from '@/lib/format'
+import { INDUSTRIES } from '@/lib/grades'
 import type { Document, DocumentRole, Jurisdiction, Project } from '@/lib/types'
 
 /** 第一步右侧的准备清单：每类材料用来分析什么 */
@@ -45,6 +46,8 @@ const form = ref({
   name: '',
   procurement_mode: '',
   jurisdiction: 'gov' as Jurisdiction,
+  /** 所属行业：决定知识库按哪个领域检索依据；可以不选，不选时按通用处理 */
+  industry: '',
 })
 const project = ref<Project | null>(null)
 const createError = ref<unknown>(null)
@@ -60,6 +63,7 @@ const { mutate: createProject, isPending: creating } = useMutation({
       name: form.value.name.trim(),
       procurement_mode: form.value.procurement_mode || null,
       jurisdiction: form.value.jurisdiction,
+      industry: form.value.industry || null,
     })
     return { created, target }
   },
@@ -231,7 +235,7 @@ function goNext() {
             />
           </div>
 
-          <div class="grid gap-4 sm:grid-cols-2">
+          <div class="grid gap-4 sm:grid-cols-3">
             <div class="space-y-2">
               <Label for="project-mode">采购方式</Label>
               <Select v-model="form.procurement_mode">
@@ -258,6 +262,21 @@ function goNext() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+            </div>
+
+            <div class="space-y-2">
+              <Label for="project-industry">所属行业</Label>
+              <Select v-model="form.industry">
+                <SelectTrigger id="project-industry" class="w-full">
+                  <SelectValue placeholder="选填，按通用处理" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem v-for="item in INDUSTRIES" :key="item.key" :value="item.key">
+                    {{ item.name }}
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p class="text-xs leading-5 text-muted-foreground">决定知识库按哪个领域检索依据。</p>
             </div>
           </div>
 

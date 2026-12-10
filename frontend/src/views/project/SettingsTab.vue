@@ -34,7 +34,7 @@ import { errorText } from '@/lib/api'
 import { networkApi } from '@/lib/api/external'
 import { projectsApi } from '@/lib/api/project'
 import { formatTime, PROCUREMENT_MODES } from '@/lib/format'
-import { industryName, PROJECT_STATUS } from '@/lib/grades'
+import { INDUSTRIES, PROJECT_STATUS } from '@/lib/grades'
 import type { Jurisdiction } from '@/lib/types/project'
 
 const props = defineProps<{ projectId: string }>()
@@ -64,7 +64,13 @@ function refresh() {
 
 /* ---------------------------------- 项目信息 ---------------------------------- */
 
-const form = ref({ name: '', procurement_mode: '', jurisdiction: 'gov' as Jurisdiction, reviewer_id: '' })
+const form = ref({
+  name: '',
+  procurement_mode: '',
+  jurisdiction: 'gov' as Jurisdiction,
+  industry: '',
+  group_name: '',
+})
 
 watch(
   detail,
@@ -74,7 +80,8 @@ watch(
       name: value.name,
       procurement_mode: value.procurement_mode || '',
       jurisdiction: (value.jurisdiction as Jurisdiction) ?? 'gov',
-      reviewer_id: '',
+      industry: (value as unknown as { industry?: string | null }).industry ?? '',
+      group_name: (value as unknown as { group?: string | null }).group === '未分组' ? '' : ((value as unknown as { group?: string }).group ?? ''),
     }
   },
   { immediate: true },
@@ -92,6 +99,8 @@ const saveInfo = useMutation({
       name: form.value.name.trim(),
       procurement_mode: form.value.procurement_mode.trim() || null,
       jurisdiction: form.value.jurisdiction,
+      industry: form.value.industry || null,
+      group_name: form.value.group_name.trim() || null,
     }),
   onSuccess: () => {
     refresh()
@@ -207,9 +216,26 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
                 </Select>
               </div>
             </div>
+            <div class="grid gap-3 sm:grid-cols-2">
+              <div class="grid gap-1.5">
+                <Label class="text-[13px]">所属行业</Label>
+                <Select v-model="form.industry" :disabled="!canConfigure || archived">
+                  <SelectTrigger class="h-10 w-full"><SelectValue placeholder="按通用处理" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem v-for="item in INDUSTRIES" :key="item.key" :value="item.key">{{ item.name }}</SelectItem>
+                  </SelectContent>
+                </Select>
+                <p class="text-xs leading-5 text-muted-foreground">决定知识库按哪个领域检索依据。</p>
+              </div>
+              <div class="grid gap-1.5">
+                <Label for="project-group" class="text-[13px]">归口分组</Label>
+                <Input id="project-group" v-model="form.group_name" class="h-10" :disabled="!canConfigure || archived" placeholder="如：集团采购评审" />
+                <p class="text-xs leading-5 text-muted-foreground">列表与页头显示用，可留空。</p>
+              </div>
+            </div>
             <div class="flex flex-wrap items-center justify-between gap-3">
               <p class="text-xs text-muted-foreground">
-                行业：{{ industryName(detail.industry, detail.industry_name) }} · 经办人：{{ detail.owner }} · 创建于
+                经办人：{{ detail.owner }} · 创建于
                 <span class="num">{{ formatTime(detail.created_at, false) }}</span>
               </p>
               <Button size="sm" :disabled="!canConfigure || archived || !form.name.trim() || saveInfo.isPending.value" @click="saveInfo.mutate()">

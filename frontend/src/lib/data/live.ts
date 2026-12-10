@@ -14,6 +14,7 @@ import type {
   AnalysisReport,
   AnalysisResult,
   AnalysisRun,
+  AnalysisScope,
   AnalysisStep,
   CategoryCoverage,
   CategoryKey,
@@ -611,6 +612,20 @@ const documentsOf = async (projectId: string): Promise<Document[]> =>
 
 /* ---------------------------------- 分析结果 ---------------------------------- */
 
+/** 运行摘要里的分析范围；字段不全时当作没有，不在界面上编一个 */
+function scopeOf(raw: unknown): AnalysisScope | null {
+  if (!raw || typeof raw !== 'object') return null
+  const row = raw as Record<string, unknown>
+  if (row.level !== 'preliminary' && row.level !== 'complete') return null
+  return {
+    level: row.level,
+    analysed: Number(row.analysed ?? 0),
+    total: Number(row.total ?? 0),
+    analysed_names: Array.isArray(row.analysed_names) ? (row.analysed_names as string[]) : [],
+    missing_names: Array.isArray(row.missing_names) ? (row.missing_names as string[]) : [],
+  }
+}
+
 function judgementOf(clues: Clue[]): JudgementCount | null {
   const judged = clues.filter((clue) => clue.model_opinion)
   if (!judged.length) return null
@@ -735,6 +750,7 @@ async function analysisOf(projectId: string, run: Run, bidders: Bidder[]): Promi
     grade,
     conclusion: synthesis?.headline || fallback,
     rating_reason: reason,
+    scope: scopeOf(run.summary?.scope),
     groups,
     categories: coverageOf(clues, coverageRows, missing),
     missing,

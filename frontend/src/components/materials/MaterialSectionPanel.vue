@@ -39,7 +39,7 @@ const emit = defineEmits<{ open: [item: MaterialItem]; tenderCheck: [] }>()
           v-else-if="section.items.some((item) => item.parse_status === 'pending')"
           class="inline-flex items-center gap-1 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs text-muted-foreground"
         >
-          {{ section.items.filter((item) => item.parse_status === 'pending').length }} 份待解析
+          {{ section.items.filter((item) => item.parse_status === 'pending').length }} 份未读取
         </span>
         <button
           v-if="section.role === 'tender'"

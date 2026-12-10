@@ -94,7 +94,7 @@ const save = useMutation({
   onSuccess: () => {
     editOpen.value = false
     refresh()
-    toast.success('已保存', { description: '解析状态已回落为待解析，下一次分析会重新读这份材料。' })
+    toast.success('已保存', { description: '读取状态已回落为未读取，下一次分析会重新读这份材料。' })
   },
   onError: (error) => toast.error('保存失败', { description: errorText(error) }),
 })

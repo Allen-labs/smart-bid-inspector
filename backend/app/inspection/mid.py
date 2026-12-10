@@ -907,6 +907,44 @@ def _clusters(drafts: list[Draft]) -> list[dict]:
     return list(groups.values())
 
 
+# 有这么多项没核就不算完整分析。八项里只差一两项（例如只缺企业信息）仍算覆盖充分：
+# 上传 IP、机器码、保证金账户、评标打分、历史记录这些“另配资料”本来就常有缺项。
+INCOMPLETE_FROM = 3
+
+
+def _scope_of(coverage: list[dict]) -> dict:
+    """这一次分析覆盖了多大范围：几项已核、哪几项没核、算不算初步分析。"""
+    analysed = [str(row.get("name") or row.get("category")) for row in coverage if row.get("status") == "已核"]
+    missing = [str(row.get("name") or row.get("category")) for row in coverage if row.get("status") != "已核"]
+    return {
+        "level": "preliminary" if len(missing) >= INCOMPLETE_FROM else "complete",
+        "analysed": len(analysed),
+        "total": len(coverage),
+        "analysed_names": analysed,
+        "missing_names": missing,
+    }
+
+
+def _with_scope(rating: str, reason: str, scope: dict) -> str:
+    """把覆盖范围写进评级理由。
+
+    只说“已查范围内未发现线索”是不够的：读者会把“没查”当成“没问题”。
+    没有线索时明确写出只覆盖了哪几项、哪几项没核，并说明这不等于项目没有问题；
+    已经有线索的项目只补一句没核项，不冲淡结论。
+    """
+    analysed, missing = scope["analysed"], scope["missing_names"]
+    if not missing:
+        return reason
+    if rating == "未发现异常":
+        covered = "、".join(scope["analysed_names"]) or "投标文件可比对的部分"
+        return (
+            f"仅依据已上传的材料，{covered}这几项没有发现线索"
+            f"（{analysed}/{scope['total']} 项已核）；"
+            f"{'、'.join(missing)}因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。"
+        )
+    return f"{reason}另有{'、'.join(missing)}因缺资料未核。"
+
+
 def _rate(drafts: list[Draft], bidders: int, has_platform: bool = True) -> tuple[str, str]:
     """项目评级：按判定表，以关联组为单位数“独立事实”。
 
@@ -1309,6 +1347,10 @@ async def inspect_mid(
     # 九类特征的覆盖状态：已核 / 未核（含缺什么资料）。这条数据是标中分析的“家底”，
     # 界面据此显示“本项未核”，不用一句“已检查完毕”掩盖缺失。
     coverage = _coverage(drafts, bool(rows), bool(evaluation), tender, external or {})
+    # 这一次查了多大范围：几项已核、哪几项没核。结论要说清覆盖范围——
+    # 只传投标文件也能出初步结论，但必须让人知道上传 IP、机器码、保证金账户这些没看到。
+    scope = _scope_of(coverage)
+    rating_reason = _with_scope(rating, rating_reason, scope)
     notes = [row["missing"] for row in coverage if row["status"] == "未核"]
     if not tender:
         notes.insert(0, "缺招标资料：无法排除强制照录的模板内容，文本相似度可能偏高。")
@@ -1333,6 +1375,9 @@ async def inspect_mid(
         "grades": grades,
         "rating": rating,
         "rating_reason": rating_reason,
+        # 分析范围：level=complete 表示八项都核过（或只差不影响结论的项），
+        # preliminary 表示有特征因缺资料没核，界面上标“初步分析”并列出未核项
+        "scope": scope,
         "notes": notes,
         # 外部事实来的线索数，以及它们的证据来源（输出前自查要认得这些来源）
         "external": {"findings": external_count, "enterprise": bool((external or {}).get("enterprise")),

@@ -43,6 +43,10 @@ export interface ProjectUpdate {
   stage?: string
   procurement_mode?: string | null
   jurisdiction?: Jurisdiction
+  /** 所属行业：决定知识库按哪个领域检索依据 */
+  industry?: string | null
+  /** 归口分组：列表与页头显示用 */
+  group_name?: string | null
   /** 模型研判开关：关掉只跑规则比对 */
   model_judgement_enabled?: boolean
   archived?: boolean

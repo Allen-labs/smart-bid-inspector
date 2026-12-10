@@ -131,3 +131,47 @@ def test_synthesis_without_clues_states_the_checked_scope():
     assert result["headline"] == "已查范围内未发现围标串标线索。"
     assert "已核：同人编制" in result["points"][0]["text"]
     assert "未核：股东关联（缺企业登记信息）" in result["points"][1]["text"]
+
+
+def _coverage(analysed: int) -> list[dict]:
+    names = ["同人编制", "联系人一致", "文件异常一致", "文件相互混装", "保证金同源", "股东关联", "评标打分异常", "约定特定中标", "陪标"]
+    return [
+        {"category": f"B{index + 1}", "name": name, "status": "已核" if index < analysed else "未核"}
+        for index, name in enumerate(names)
+    ]
+
+
+def test_scope_marks_preliminary_when_several_traits_are_unchecked():
+    """只传投标文件：八项里只核得到三项，标为初步分析，并列出没核的那几项。"""
+    scope = mid._scope_of(_coverage(3))
+    assert scope["level"] == "preliminary"
+    assert scope["analysed"] == 3
+    assert scope["total"] == 9
+    assert "保证金同源" in scope["missing_names"]
+
+
+def test_scope_is_complete_when_most_traits_are_checked():
+    """材料基本齐全（只差一两项）算完整分析，不能把正常项目标成初步分析。"""
+    scope = mid._scope_of(_coverage(7))
+    assert scope["level"] == "complete"
+    assert len(scope["missing_names"]) == 2
+
+
+def test_clean_verdict_states_the_scope_and_does_not_claim_no_problem():
+    """没发现线索时，理由要写清只覆盖哪几项，并说明不代表项目没有问题。
+
+    只传投标文件也能出初步结论（用户要的是这个），但不能让人把“没查”读成“没问题”。
+    """
+    scope = mid._scope_of(_coverage(3))
+    reason = mid._with_scope("未发现异常", "已查范围内未发现围标串标线索。", scope)
+    assert "3/9 项已核" in reason
+    assert "不代表项目没有问题" in reason
+    assert "保证金同源" in reason  # 没核的项要点名
+
+
+def test_rated_findings_keep_their_conclusion_with_a_short_gap_note():
+    """已经有线索、定了级的项目：只在理由后补一句没核项，不冲淡结论。"""
+    scope = mid._scope_of(_coverage(4))
+    reason = mid._with_scope("疑似异常", "多项线索并存。", scope)
+    assert reason.startswith("多项线索并存。")
+    assert "因缺资料未核" in reason

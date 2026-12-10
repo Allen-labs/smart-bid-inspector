@@ -363,6 +363,15 @@ export interface ProjectJudgement {
   dropped: number
 }
 
+/** 分析范围：几项已核、哪几项没核 */
+export interface AnalysisScope {
+  level: 'preliminary' | 'complete'
+  analysed: number
+  total: number
+  analysed_names: string[]
+  missing_names: string[]
+}
+
 export interface AnalysisResult {
   project_id: string
   run_id: string
@@ -374,6 +383,11 @@ export interface AnalysisResult {
   conclusion: string
   /** 引擎给出的评级理由：主体关联几项、行为线索几项、有没有法定情形的强证据 */
   rating_reason?: string
+  /**
+   * 这一次分析覆盖了多大范围。preliminary 表示有特征因缺资料没核：
+   * 只传投标文件也能出初步结论，但界面上要标出来，不能让人把“没查”读成“没问题”。
+   */
+  scope?: AnalysisScope | null
   groups: RelationGroup[]
   categories: CategoryCoverage[]
   /** 待补数据 */

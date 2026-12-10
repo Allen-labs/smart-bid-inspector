@@ -46,7 +46,7 @@ function asDocument(item: MaterialItem): Document {
   }
 }
 
-/** 状态的呈现：已解析 / 解析中 / 解析失败 / 待解析 */
+/** 状态的呈现：已读取 / 读取中 / 读取失败 / 未读取 */
 const statusTone: Record<MaterialItem['parse_status'], string> = {
   parsed: 'text-grade-ok',
   pending: 'text-muted-foreground',
@@ -104,7 +104,7 @@ const hasFailed = computed(() => props.items.some((item) => item.parse_status ==
             <p class="mt-0.5 truncate text-xs text-foreground-3" :title="metaOf(item)">{{ metaOf(item) }}</p>
             <p v-if="item.parse_status === 'failed'" class="mt-1 flex items-start gap-1.5 text-xs leading-[1.6] text-grade-high">
               <FileWarning :size="14" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />
-              <span>解析失败：多半是没有文字层的扫描件，需要文字识别后重新上传带文字层的版本。</span>
+              <span>读取失败：多半是没有文字层的扫描件，需要文字识别后重新上传带文字层的版本。</span>
             </p>
           </td>
           <td class="px-2 py-2.5 text-right align-top whitespace-nowrap tabular-nums text-muted-foreground">{{ item.page_count || '—' }}</td>
@@ -129,7 +129,7 @@ const hasFailed = computed(() => props.items.some((item) => item.parse_status ==
       </tbody>
     </table>
     <p v-if="hasFailed" class="border-t border-border px-5 py-2 text-xs text-muted-foreground">
-      红色行是没解析成功的文件；不重新上传也能继续分析，只是这几份不参与比对。
+      红色行是没读出来的文件；不重新上传也能继续分析，只是这几份不参与比对。
     </p>
   </div>
   <p v-else class="px-5 py-6 text-sm text-muted-foreground">

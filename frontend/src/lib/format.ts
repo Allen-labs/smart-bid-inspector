@@ -32,7 +32,14 @@ export const STAGE_LABEL = { pre: '招标文件审查', mid: '投标文件审查
 export const STAGE_SHORT = STAGE_LABEL
 
 /** 材料解析状态 */
-export const PARSE_LABEL: Record<string, string> = { pending: '待解析', parsing: '解析中', parsed: '已解析', failed: '解析失败' }
+export const PARSE_LABEL: Record<string, string> = {
+  // “待解析”改说“未读取”：材料上传后不一定马上被某一阶段的分析读到，
+  // 写成“待解析”会让人以为系统出了问题；它只是还没被某一次分析用过
+  pending: '未读取',
+  parsing: '读取中',
+  parsed: '已读取',
+  failed: '读取失败',
+}
 
 /** 上传入口允许的扩展名，与后端白名单一致。 */
 export const ACCEPTED_EXTENSIONS = ['.pdf', '.docx', '.xlsx', '.csv', '.txt', '.md', '.html', '.htm', '.json']

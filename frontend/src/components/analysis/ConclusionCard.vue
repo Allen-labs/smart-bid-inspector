@@ -4,13 +4,14 @@
  * 左边是结论等级，中间是一句话结论与定级依据，右边是几个关键数字。
  * 特征命中、线索清单与智能研判的细节在下面的区块里，不挤在第一屏。
  */
+import { CircleAlert } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 
 import BrandMark from '@/components/brand/BrandMark.vue'
 import GradeRing from '@/components/viz/GradeRing.vue'
 import { Button } from '@/components/ui/button'
-import type { ProjectJudgement, RiskGrade, TenderGrade } from '@/lib/types/analysis'
+import type { AnalysisScope, ProjectJudgement, RiskGrade, TenderGrade } from '@/lib/types/analysis'
 
 const props = defineProps<{
   grade: RiskGrade | TenderGrade | null
@@ -21,6 +22,8 @@ const props = defineProps<{
   basis: string
   stats: Array<{ label: string; value: number | string }>
   synthesis?: ProjectJudgement | null
+  /** 这一次分析覆盖了多大范围；preliminary 表示有特征因缺资料没核 */
+  scope?: AnalysisScope | null
   /** 导出报告的站内地址；给了就用链接 */
   reportTo?: string
   /** 直接下载报告：给了按钮文字就显示按钮，点击交给上一级处理 */
@@ -55,6 +58,19 @@ const seconds = computed(() => {
         <h2 class="text-pretty text-[20px] leading-[1.5] font-semibold tracking-[-0.005em] text-foreground">{{ headline }}</h2>
         <p v-if="basis" class="mt-2 text-[13px] leading-6 text-muted-foreground" :title="basis">
           <span class="font-medium text-foreground">定级依据：</span>{{ briefBasis }}
+        </p>
+
+        <!-- 分析范围：只传了投标文件也能出初步结论，但要标出来，别让人把“没查”读成“没问题” -->
+        <p
+          v-if="scope && scope.level === 'preliminary'"
+          class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-sm border border-grade-watch-border bg-grade-watch-bg px-2.5 py-1.5 text-xs leading-5 text-grade-watch"
+        >
+          <CircleAlert :size="13" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
+          <span class="font-medium">初步分析</span>
+          <span class="text-foreground">
+            已核 <span class="num">{{ scope.analysed }}</span>/<span class="num">{{ scope.total }}</span> 项
+            <template v-if="scope.missing_names.length">，{{ scope.missing_names.join('、') }}因缺资料未分析</template>
+          </span>
         </p>
 
         <!-- 智能体参与了哪一步：有项目级结论就写明几条推理、耗时；没有就如实说明 -->
