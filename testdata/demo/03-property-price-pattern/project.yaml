@@ -1,9 +1,10 @@
 slug: 03-property-price-pattern
 name: 2026 年产业园区物业管理服务项目
-industry: property_service
+industry: property
 procurement_mode: 公开招标
 jurisdiction: common
-summary: 四家报价严格等差、上传地址完全相同，但作者、制作设备、保证金账户各不相同。属于报价规律性差异叠加单一环境信号，够不上法定情形。
+summary: 四家报价严格等差、上传地址完全相同，但作者、制作设备、保证金账户各不相同，正文各自编写；企业信息显示安泰与嘉禾在历史上共同参投过三个项目。报价规律、上传
+  IP 与反复共同参投叠加，属于多项弱信号并存，够不上法定情形，应评为疑似异常。
 bidders:
 - 上海安泰物业管理有限公司
 - 上海嘉禾物业服务有限公司
@@ -18,7 +19,12 @@ files:
     上海瑞和设施管理有限公司: 投标文件-上海瑞和设施管理有限公司.docx
   platform: 开标一览表.xlsx
   evaluation: 评标打分表.xlsx
+  snapshot: 企业信息快照.csv
 expect:
   mid_grade: 疑似异常
-  must_hit: 报价呈等差规律与上传 IP 相同，但不得升到重点核查
-  point: 考的是分级尺度：单一信号只能到疑似异常
+  must_hit_rules:
+  - B3-06
+  - B1-07
+  - B8-01
+  ceiling: 不得升到重点核查：没有主体关联，也没有法定“视为串通”的强证据
+  point: 考的是分级尺度：陪标组合要靠报价规律加历史共同参投互证，但缺主体关联只能停在疑似异常

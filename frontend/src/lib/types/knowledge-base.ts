@@ -46,6 +46,10 @@ export interface Regulation {
   applies_to: 'mid' | 'pre' | 'both'
   /** 一句话说明这一条和围标串标的关系 */
   summary: string
+  /** 官方来源链接；种子法规都有 */
+  source_url?: string | null
+  /** 生效时间 */
+  effective_from?: string | null
 }
 
 /** 一个典型情形 */

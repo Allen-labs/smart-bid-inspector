@@ -14,6 +14,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api import (
     admin,
@@ -33,12 +34,17 @@ from app.api import (
     requirements,
     samples,
     system,
+    websearch,
+    workbench,
 )
 from app.api import (
     entities as entities_api,
 )
 from app.api import (
     models as models_api,
+)
+from app.api import (
+    rules as rules_api,
 )
 from app.api import runs as recent_runs
 from app.auth.middleware import install_auth
@@ -47,6 +53,8 @@ from app.core.config import FRONTEND_DIST, VERSION, get_settings
 from app.core.errors import error_body, install_handlers
 from app.inspection.engine import mark_interrupted
 from app.kb import service as kb_service
+from app.knowledge import rules as rule_service
+from app.knowledge import seeds as knowledge_seeds
 from app.models import Base
 from app.ops.migrations import run_migrations
 from app.providers import registry
@@ -76,17 +84,58 @@ async def prepare_database() -> None:
     result = await run_migrations(engine, baseline_ready=True)
     if result["applied"]:
         log.info("本次执行了迁移：%s", "、".join(result["applied"]))
+    # 规则库的强度与规则包对齐（只做一次）：规则库的启停与强度现在真正参与分析
+    try:
+        async with AsyncSession(engine) as rule_session:
+            aligned = await rule_service.align_strengths_once(rule_session)
+        if aligned:
+            log.info("规则库里 %d 条规则的强度已对齐到规则包", aligned)
+    except Exception as exc:  # noqa: BLE001 - 对齐失败不拦启动，规则按库里现有的设置执行
+        log.warning("规则库强度对齐失败：%s: %s", type(exc).__name__, str(exc)[:160])
+    # 内置知识（法规、规则）装进知识库：新装的系统开箱就有可检索的法规条文与完整的规则条目
+    try:
+        async with AsyncSession(engine) as seed_session:
+            seeded = await knowledge_seeds.apply(seed_session)
+        if any(seeded.values()):
+            log.info(
+                "知识库种子：新增法规 %d 部、更新 %d 部、补建规则条目 %d 条、按规则包刷新 %d 条",
+                seeded["created"],
+                seeded["updated"],
+                seeded["rules_created"],
+                seeded["rules_refreshed"],
+            )
+    except Exception as exc:  # noqa: BLE001 - 种子失败不拦启动，知识库里已有的内容照常可用
+        log.warning("知识库种子装载失败：%s: %s", type(exc).__name__, str(exc)[:160])
     # 上次进程被强杀或退出时没跑完的运行：如实标成失败，不留“运行中”
     interrupted = await mark_interrupted()
     if interrupted:
         log.warning("有 %d 次运行在上次退出时被中断，已标记为失败", interrupted)
 
 
+async def backfill_knowledge_vectors() -> None:
+    """启动后给知识库里还没算向量的分段补向量（语义检索的加分项）。不拖慢启动；模型不可用时如实跳过。"""
+    try:
+        async with db.session_factory()() as session:
+            count = await knowledge_seeds.backfill_embeddings(session)
+        if count:
+            log.info("知识库补算向量 %d 段", count)
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 向量只是加分项，补不上不影响关键词检索
+        log.warning("知识库向量补算失败：%s: %s", type(exc).__name__, str(exc)[:160])
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     await prepare_database()
-    yield
-    await db.shutdown()
+    # 向量在启动之后补算：服务先能访问，语义检索稍后就位
+    backfill = asyncio.create_task(backfill_knowledge_vectors())
+    try:
+        yield
+    finally:
+        backfill.cancel()
+        await asyncio.gather(backfill, return_exceptions=True)
+        await db.shutdown()
 
 
 def _trusted_peer(peer: str, trusted: str) -> bool:
@@ -160,6 +209,9 @@ def create_app() -> FastAPI:
         samples.router,
         system.router,
         external.router,
+        websearch.router,
+        workbench.router,
+        rules_api.router,
     ):
         app.include_router(router, prefix="/api")
 

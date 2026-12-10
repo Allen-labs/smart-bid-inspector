@@ -22,6 +22,7 @@ except Exception:  # noqa: BLE001 - 对方未交付或依赖缺失
 
 MAX_CONTEXT_CLAUSES = 6
 MAX_CONTEXT_CHARS = 300
+REGULATION_CHARS = 600  # 法规条文整条给模型，不截后半句
 REGULATION_TOP_K = 5
 _SQUEEZE = re.compile(r"\s+")
 
@@ -137,7 +138,7 @@ class ToolRunner:
             return {"insufficient": True, "items": [], "note": f"法规检索不可用：{type(exc).__name__}"}
         items = [
             {
-                "text": str(row.get("text", ""))[:MAX_CONTEXT_CHARS],
+                "text": str(row.get("text", ""))[:REGULATION_CHARS],
                 "title": row.get("title"),
                 "clause_no": row.get("clause_no"),
                 "item_id": row.get("item_id"),

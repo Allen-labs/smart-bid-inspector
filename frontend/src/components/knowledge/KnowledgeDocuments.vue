@@ -48,6 +48,16 @@ const filtered = computed(() => {
 })
 
 /**
+ * 出处要不要给人看：规则种子这类条目的出处是领域包里的文件路径，
+ * 摆在正文里就是一串技术路径；路径形状的不显示，人工写的人类出处照常显示。
+ */
+function humanSource(source: string | null): string {
+  if (!source) return ''
+  if (/[\\/]/.test(source) || /^https?:/i.test(source)) return ''
+  return source
+}
+
+/**
  * 打开原文：
  * - 有原件的（导入的文件）→ 阅读器按 url 打开，按扩展名渲染 PDF / Word / Excel；
  * - 没有原件的（规则种子这类只有分段）→ 打开一个只读弹窗，把分段正文拼起来显示。
@@ -134,7 +144,7 @@ const collectionOptions = [
           <p class="truncate text-[13px] font-medium text-foreground" :title="doc.title">{{ doc.title }}</p>
           <p class="mt-0.5 truncate text-xs text-muted-foreground">
             {{ COLLECTION_LABEL[doc.collection] ?? doc.collection }}
-            <template v-if="doc.source"> · 出处 {{ doc.source }}</template>
+            <template v-if="humanSource(doc.source)"> · 出处 {{ humanSource(doc.source) }}</template>
             · 切出 {{ doc.chunk_count }} 段
           </p>
         </div>

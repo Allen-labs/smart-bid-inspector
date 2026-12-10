@@ -9,20 +9,38 @@ export type { CategoryKey, RiskGrade }
 
 /* ---------------------------------- 智能体 ---------------------------------- */
 
+/**
+ * 一条送过模型的线索：模型给了什么意见、最终等级怎么定。
+ * 来自 GET /api/assistant/judgements，全部由库里的真实线索算出。
+ */
 export interface JudgementRecord {
   id: string
   at: string
   project_id: string
   project_name: string
-  clue_title: string
-  category: CategoryKey
-  rule_grade: RiskGrade
+  run_id: string
+  stage: string
+  /** 阶段的中文名：招标文件体检 / 投标文件分析 */
+  stage_name: string
+  rule_id: string
+  /** 线索标题：一句话说清这条线索查到了什么 */
+  title: string
+  category: string
+  /** 特征名：文件异常一致这类九类特征的叫法 */
+  category_name: string
+  /** 规则强度：strong 强规则 / weak 弱信号 */
+  rule_strength: string
   model_opinion: ModelOpinion | null
+  /** 模型给出的把握（0 到 1）；没有就为 null */
+  model_confidence: number | null
   final_grade: RiskGrade
   /** 模型给的理由 */
   reason: string
-  /** 模型的结论与理由是否一致；不一致时不采用标签，记为待人工确认 */
+  /** 融合决定：模型意见与规则等级是怎么合成最终等级的 */
+  decision: string
+  /** 模型的结论与理由是否一致；不一致时不采用标签，转人工确认 */
   consistent: boolean
+  review_status: string
 }
 
 export interface JudgementStats {
@@ -34,9 +52,9 @@ export interface JudgementStats {
   manual: number
 }
 
-export type CapabilityStatus = 'available' | 'partial' | 'unavailable'
+export type CapabilityStatus = 'available' | 'unavailable'
 
-/** 分析能力三层：离线规则加知识库、模型、检索平台 */
+/** 分析能力三层：规则库与知识库、模型、全网检索 */
 export interface CapabilityLayer {
   key: 'offline' | 'model' | 'retrieval'
   name: string
@@ -46,44 +64,18 @@ export interface CapabilityLayer {
   detail: string
 }
 
-/** 按分析任务配置的模型。界面上只出现这里给出的名称。 */
-export interface ModelProfile {
-  id: string
-  task: string
-  model_name: string
-  enabled: boolean
-  status: 'connected' | 'unverified' | 'failed'
-  latency_ms: number | null
-  checked_at: string | null
-}
-
-export interface ExternalAgent {
-  id: string
-  name: string
-  description: string
-  connected: boolean
-}
-
+/** 智能体的工作记录：右栏的数字、记录、能力与边界都来自一次真实接口调用 */
 export interface AgentWorkbench {
   stats: JudgementStats
   records: JudgementRecord[]
   layers: CapabilityLayer[]
-  models: ModelProfile[]
   /** 智能体能查什么、不能改什么 */
   boundary: { can: string[]; cannot: string[] }
-  external_agents: ExternalAgent[]
 }
 
-export interface ModelInput {
-  model_name: string
-  enabled: boolean
-}
-
+/** 智能体的数据源。只有真实存在的读取：模型配置在「模型服务」分区由 ModelSettingsPanel 直连接口 */
 export interface AgentSource {
   getWorkbench(): Promise<AgentWorkbench>
-  updateModel(id: string, input: ModelInput): Promise<ModelProfile>
-  checkModel(id: string): Promise<ModelProfile>
-  toggleExternalAgent(id: string, connected: boolean): Promise<void>
 }
 
 /* ---------------------------------- 检索平台 ---------------------------------- */

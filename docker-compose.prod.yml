@@ -35,11 +35,37 @@ services:
         max-size: "10m"
         max-file: "3"
 
+  # 自建检索服务（SearXNG）：全网检索的检索源之一，免密钥。
+  # 只挂 compose 内网（无 ports 映射），应用通过 http://searxng:8080 调它。
+  searxng:
+    image: searxng/searxng:latest
+    environment:
+      SEARXNG_SECRET: ${SEARXNG_SECRET:?SEARXNG_SECRET 必须在 .env 里设置}
+      SEARXNG_BASE_URL: http://searxng:8080/
+    volumes:
+      - ./deploy/searxng/settings.yml:/etc/searxng/settings.yml:ro
+      - ./deploy/searxng/limiter.toml:/etc/searxng/limiter.toml:ro
+      - searxng-cache:/etc/searxng/cache
+    restart: unless-stopped
+    # 不做 read_only：镜像启动时要写 uwsgi 运行状态并回写 settings 模板，
+    # 强行只读会让服务起不来。它无端口映射、仅内网可达，暴露面已经很小。
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    pids_limit: 256
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   app:
     build: .
     depends_on:
       db:
         condition: service_healthy
+      searxng:
+        condition: service_started
     environment:
       INSPECTOR_DATABASE_URL: postgresql://inspector:${POSTGRES_PASSWORD}@db:5432/inspector
       INSPECTOR_SECRET_KEY: ${INSPECTOR_SECRET_KEY:?INSPECTOR_SECRET_KEY 必须在 .env 里设置}
@@ -50,6 +76,8 @@ services:
       INSPECTOR_EXPOSE_DOCS: "false"
       # 生产不显示内置项目：库里有什么就显示什么，不拿夹具数据充数
       INSPECTOR_FIXTURES_ENABLED: "false"
+      # 自建检索服务：compose 内网地址，配置后全网检索优先走它（免密钥）
+      INSPECTOR_SEARX_BASE_URL: http://searxng:8080
       # 模型服务：只放变量名，值来自 .env
       LLM_BASE_URL: ${LLM_BASE_URL:-}
       LLM_API_KEY: ${LLM_API_KEY:-}
@@ -82,3 +110,4 @@ services:
 volumes:
   inspector-db:
   inspector-data:
+  searxng-cache:

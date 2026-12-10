@@ -13,6 +13,8 @@ export interface Project {
   jurisdiction: Jurisdiction
   /** 行业与归口分组：列表按它们展示；未填写时为 null */
   industry?: string | null
+  /** 接口给出的行业展示名；没有时按键取 */
+  industry_name?: string | null
   group_name?: string | null
   stage: string
   created_at: string

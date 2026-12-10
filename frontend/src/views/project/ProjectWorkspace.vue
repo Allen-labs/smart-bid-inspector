@@ -3,7 +3,7 @@
  * 项目工作台外壳。页签三个，与主线三步一一对应：材料 → 分析 → 报告。
  * 外壳只管项目信息条、页签与页签内容的装载；材料页是本组的，分析与报告由各自的页签组件实现。
  */
-import { FolderX, LoaderCircle, Play, RefreshCw } from '@lucide/vue'
+import { FolderX, LoaderCircle, Play, RefreshCw, Settings2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -13,6 +13,7 @@ import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import GradeBadge from '@/components/common/GradeBadge.vue'
 import DocumentViewerHost from '@/components/project/DocumentViewerHost.vue'
 import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Skeleton } from '@/components/ui/skeleton'
 import AppShell from '@/layouts/AppShell.vue'
 import { isNotFound } from '@/lib/api'
@@ -23,7 +24,6 @@ import { useProgress, useProject, useStartAnalysis } from '@/composables/useData
 import AnalysisTab from './AnalysisTab.vue'
 import MaterialsTab from './MaterialsTab.vue'
 import ReportTab from './ReportTab.vue'
-import EntitiesTab from './EntitiesTab.vue'
 import SettingsTab from './SettingsTab.vue'
 
 const route = useRoute()
@@ -45,6 +45,8 @@ const running = computed(() => Boolean(progress.data.value))
 
 const start = useStartAnalysis(projectId)
 const starting = ref(false)
+/** 项目设置的抽屉：从页头右上角打开；旧地址 ?settings=1 也直接打开 */
+const settingsOpen = ref(route.query.settings === '1')
 async function startAnalysis() {
   if (running.value || starting.value) return
   starting.value = true
@@ -105,7 +107,7 @@ watch(
         <div class="min-w-0">
           <h1 class="text-[24px] leading-[1.25] font-semibold tracking-tight text-foreground">{{ project.data.value.name }}</h1>
           <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
-            <span>{{ industryName(project.data.value.industry) }}</span>
+            <span>{{ industryName(project.data.value.industry, project.data.value.industry_name) }}</span>
             <span aria-hidden="true" class="text-border">·</span>
             <span>{{ project.data.value.procurement_mode }}</span>
             <span aria-hidden="true" class="text-border">·</span>
@@ -135,6 +137,10 @@ watch(
           <p class="text-xs text-muted-foreground tabular-nums">
             {{ everAnalyzed ? '已完成过分析，可重新分析' : '还没有分析过' }}
           </p>
+          <Button variant="ghost" size="sm" @click="settingsOpen = true">
+            <Settings2 :size="14" :stroke-width="1.75" aria-hidden="true" />
+            项目设置
+          </Button>
         </div>
       </header>
 
@@ -160,11 +166,20 @@ watch(
       <div class="mt-5">
         <MaterialsTab v-if="tab === 'materials'" :project-id="projectId" />
         <AnalysisTab v-else-if="tab === 'analysis'" :project-id="projectId" />
-        <ReportTab v-else-if="tab === 'report'" :project-id="projectId" />
-        <EntitiesTab v-else-if="tab === 'entities'" :project-id="projectId" />
-        <SettingsTab v-else :project-id="projectId" />
+        <ReportTab v-else :project-id="projectId" />
       </div>
     </template>
+
+    <!-- 项目设置：抽屉里改，改完即生效，不占页签 -->
+    <Dialog v-model:open="settingsOpen">
+      <DialogContent class="max-h-[86vh] overflow-y-auto sm:max-w-[760px]">
+        <DialogHeader>
+          <DialogTitle>项目设置</DialogTitle>
+          <DialogDescription>本次分析的开关、项目信息与成员。改动保存后对该项目生效。</DialogDescription>
+        </DialogHeader>
+        <SettingsTab :project-id="projectId" />
+      </DialogContent>
+    </Dialog>
 
     <DocumentViewerHost />
   </AppShell>

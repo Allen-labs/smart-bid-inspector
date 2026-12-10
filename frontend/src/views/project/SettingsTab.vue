@@ -137,7 +137,7 @@ const isRestricted = computed(() => network.value?.mode !== 'offline')
           </div>
           <div class="flex items-baseline justify-between gap-3 py-2">
             <dt class="shrink-0 text-muted-foreground">行业</dt>
-            <dd class="text-foreground">{{ industryName(detail.industry) }}</dd>
+            <dd class="text-foreground">{{ industryName(detail.industry, detail.industry_name) }}</dd>
           </div>
           <div class="flex items-baseline justify-between gap-3 py-2">
             <dt class="shrink-0 text-muted-foreground">采购方式</dt>

@@ -91,8 +91,12 @@ export const INDUSTRIES: ReadonlyArray<{ key: IndustryKey; name: string; short: 
   { key: 'repair_works', name: '工程修缮', short: '工程修缮' },
 ]
 
-export const industryName = (key: IndustryKey | null | undefined): string =>
-  INDUSTRIES.find((item) => item.key === key)?.name ?? '通用'
+/** 早期数据里的行业键与现在的写法不一致，按键取名称时一并认 */
+const INDUSTRY_ALIAS: Record<string, IndustryKey> = { it: 'it_equipment', property: 'property_service', construction: 'repair_works' }
+
+/** 行业的展示名：优先用接口给出的名称，没有时按键取；都不是就按“通用” */
+export const industryName = (key: IndustryKey | string | null | undefined, name?: string | null): string =>
+  name || INDUSTRIES.find((item) => item.key === key || item.key === INDUSTRY_ALIAS[key ?? ''])?.name || '通用'
 
 export const PROJECT_STATUS: Record<ProjectStatus, string> = {
   preparing: '准备材料',

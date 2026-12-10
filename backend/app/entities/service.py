@@ -33,6 +33,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
+from app.external import relations as fact_relations
 from app.external.models import LEVEL_UNVERIFIED, ExternalFact
 from app.models import Bidder, Document, Finding
 
@@ -267,31 +268,19 @@ def _norm(value: str) -> str:
 
 
 def _values(facts: dict, key: str) -> list[str]:
-    """从事实里取一个字段：直接键、中文别名、record 里都认。"""
-    aliases = {
-        "shareholders": ("shareholders", "股东", "股东名称", "投资人"),
-        "controller": ("controller", "实际控制人", "最终受益人"),
-        "legal_person": ("legal_person", "法定代表人", "单位负责人", "负责人"),
-        "phone": ("phone", "联系电话", "电话", "手机"),
-        "address": ("address", "注册地址", "地址", "住所"),
-        "account": ("account", "账户", "银行账户", "保证金账户"),
-        "co_bids": ("co_bids", "历史共同投标", "共同投标", "中标记录"),
-        "device": ("device", "制作机器码", "机器码", "加密锁号"),
-    }.get(key, (key,))
-    for source in (facts, facts.get("record") if isinstance(facts.get("record"), dict) else {}):
-        if not isinstance(source, dict):
-            continue
+    """从事实里取一个字段。与外部关系用同一套表头别名：图谱里连起来的，线索里也要认得。"""
+    if key in ("account", "device"):
+        aliases = {"account": ("account", "银行账户", "保证金账户"), "device": ("device", "制作机器码", "加密锁号")}[key]
+        source = facts.get("record") if isinstance(facts.get("record"), dict) else facts
         for alias in aliases:
-            if alias not in source:
-                continue
-            value = source[alias]
+            value = source.get(alias) if isinstance(source, dict) else None
             if isinstance(value, list):
                 return [str(item).strip() for item in value if str(item).strip()]
-            if isinstance(value, dict):
-                return [str(item).strip() for item in value.values() if str(item).strip()]
-            text = str(value).strip()
-            return [text] if text else []
-    return []
+            text = str(value or "").strip()
+            if text:
+                return [text]
+        return []
+    return fact_relations._values(facts, key)
 
 
 def _company_key(name: str) -> str:
@@ -322,7 +311,9 @@ def extract_from_facts(bidder_names: dict[str, str], facts: list[ExternalFact]) 
 
     for (bidder_id, key), values in latest.items():
         company_name = bidder_names.get(bidder_id, bidder_id)
-        for value in values:
+        # 历史共同投标在快照里是一格文字：拆成一个个项目，每个项目各成一个节点，两家共有的项目把两家连起来
+        items = fact_relations.split_projects(values) if key == "co_bids" else values
+        for value in items:
             norm = _norm(value)
             if not norm:
                 continue

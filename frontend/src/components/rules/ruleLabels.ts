@@ -1,35 +1,18 @@
 /**
- * 规则库展示标签与用语规范化。
+ * 规则库展示标签与用语规范化。规则内容（类别名、等级名）来自领域包，这里只负责配色与旧词替换。
  */
-import { CATEGORIES, TENDER_CATEGORIES, TENDER_GRADE_TONE, gradeTone } from '@/lib/grades'
-import type { MaterialNeed, RuleChangeAction } from '@/lib/types/library'
+import { TENDER_GRADE_TONE, gradeTone } from '@/lib/grades'
+import type { RuleStage, RuleStrength } from '@/lib/types/library'
 
-export const MATERIAL_NEED_LABEL: Record<MaterialNeed, string> = {
-  tender: '招标文件',
-  bid: '投标文件',
-  platform: '平台导出表',
-  evaluation: '评标资料',
-  registry: '工商与信用',
-  history: '历史项目',
-}
-
-export const STRENGTH_LABEL: Record<'strong' | 'weak', string> = {
+/** 强度的两个档位：强证据参与风险等级与模型意见，弱信号只提示 */
+export const STRENGTH_LABEL: Record<RuleStrength, string> = {
   strong: '强证据',
   weak: '弱信号',
 }
 
-export const CHANGE_ACTION_LABEL: Record<RuleChangeAction, string> = {
-  enable: '启停变更',
-  disable: '停用规则',
-  threshold: '调整阈值',
-}
-
-export function categoryNameOf(key: string): string {
-  const mid = CATEGORIES.find((item) => item.key === key)
-  if (mid) return mid.name
-  const pre = TENDER_CATEGORIES.find((item) => item.key === key)
-  if (pre) return pre.name
-  return key
+export const STAGE_LABEL: Record<RuleStage, string> = {
+  pre: '招标文件规则',
+  mid: '投标文件规则',
 }
 
 const GRADE_TONE_CLASSES: Record<string, string> = {
@@ -40,6 +23,7 @@ const GRADE_TONE_CLASSES: Record<string, string> = {
   pending: 'border-grade-pending-border bg-grade-pending-bg text-grade-pending',
 }
 
+/** 等级名配色：招标侧与投标侧的等级名都走同一套语义色 */
 export function ruleGradeClasses(grade: string): string {
   if (grade in TENDER_GRADE_TONE) {
     const tone = TENDER_GRADE_TONE[grade as keyof typeof TENDER_GRADE_TONE]
@@ -51,15 +35,4 @@ export function ruleGradeClasses(grade: string): string {
 /** 展示规则名称或说明时，将旧词统一替换为规范用语（不改法规正式名称）。 */
 export function sanitizeRuleText(text: string): string {
   return text.replace(/供应商/g, '投标人') // copy-ok：这一行就是在替换旧词本身
-}
-
-export function formatRuleTime(iso: string): string {
-  if (!iso) return '—'
-  const date = new Date(iso)
-  if (Number.isNaN(date.getTime())) return iso
-  const month = String(date.getMonth() + 1).padStart(2, '0')
-  const day = String(date.getDate()).padStart(2, '0')
-  const hours = String(date.getHours()).padStart(2, '0')
-  const minutes = String(date.getMinutes()).padStart(2, '0')
-  return `${month}-${day} ${hours}:${minutes}`
 }

@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import type { MaybeRefOrGetter } from 'vue'
 import { computed, toValue } from 'vue'
 
+import { useOverviewData } from '@/composables/useOverviewData'
 import { analysisSource } from '@/lib/data'
 import type { ReviewInput } from '@/lib/types/analysis'
 
@@ -15,11 +16,8 @@ const idOf = (id: MaybeRefOrGetter<string>) => computed(() => toValue(id))
 const PROGRESS_INTERVAL = 2000
 
 export function useOverview() {
-  return useQuery({
-    queryKey: ['overview'],
-    queryFn: () => analysisSource.overview(),
-    refetchInterval: (query) => ((query.state.data?.running.length ?? 0) > 0 ? PROGRESS_INTERVAL : false),
-  })
+  // 总览已换成 /api/overview 的真实接口：有在跑的分析每两秒刷新，空闲三十秒
+  return useOverviewData()
 }
 
 export function useProjects() {

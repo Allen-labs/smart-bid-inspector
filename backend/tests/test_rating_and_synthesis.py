@@ -1,0 +1,133 @@
+"""项目级研判与关联组评级：把线索连起来看，并且每条推理都要有出处。
+
+对应巡检 SOP 的三条要求：线索要连成关联图谱再评级；同一事实的多处副本只算一条依据；
+未经核实的话不能写成结论。
+"""
+
+from __future__ import annotations
+
+from app.external import relations
+from app.inspection import external_clues, mid, synthesis
+from app.inspection.common import Draft
+from app.inspection.mid import Evidence
+
+
+def _clue(rule_id: str, names: list[str], grade: str = "重点核查", *, key: str = "", origin: str = "document") -> Draft:
+    category = rule_id.split("-")[0]
+    rule = mid.MID.rules.get(rule_id)
+    return Draft(
+        rule_id=rule_id,
+        category=category,
+        category_name=category,
+        title=f"{rule_id} 线索",
+        grade=grade,
+        basis="",
+        reason="",
+        # 引擎出线索时带着规则包里的强度；评级按这个强度认法定强证据
+        rule_strength=rule.strength if rule else "weak",
+        evidence=[Evidence(f"d{i}", "x.docx", bidder_id=f"b{i}", bidder_name=name, page_no=0, bbox=None, quote="")
+                  for i, name in enumerate(names)],
+        fact_key=key,
+        origin=origin,
+    )
+
+
+def test_clues_are_rated_as_one_group_not_pair_by_pair():
+    """甲乙、乙丙、甲丙各有线索：三家是一组。拆成两两一对，每一对都够不上最高档。"""
+    drafts = [
+        _clue("B1-01", ["甲公司", "乙公司"]),  # 法定强证据
+        _clue("B2-03", ["乙公司", "丙公司"]),  # 主体关联
+        _clue("B3-06", ["甲公司", "丙公司"], "疑似异常"),
+    ]
+    rating, reason = mid._rate(drafts, 3, True)
+    assert rating == "重点核查"
+    assert "甲公司、乙公司、丙公司" in reason
+
+
+def test_entity_relations_alone_reach_suspected_not_top_grade():
+    """文档干净、只有企业关联：多项主体关联并存是疑似异常，没有行为证据就不该到重点核查。"""
+    edge = {"kind": "controller", "label": "同一实际控制人", "shared": [{"left": "周某", "right": "周某"}],
+            "sources": ["qcc-open", "qcc-open"], "as_of": ["2026-12-01", "2026-12-01"]}
+    control, _ = external_clues._control([edge], ("b1", "坤元公司"), ("b2", "鼎立公司"))
+    address_edge = {**edge, "kind": "address", "label": "同一注册地址", "shared": [{"left": "宜山路 700 号", "right": "宜山路 700 号"}]}
+    address, _ = external_clues._single(address_edge, "address", ("b2", "鼎立公司"), ("b3", "衡通公司"))
+    assert control.rule_id == "B6-01" and control.grade == "重点核查"
+    assert "周某" in control.evidence[0].quote and control.evidence[1].bidder_name == "鼎立公司"
+    assert control.origin == "external" and mid._needs_model(control) is False  # 不逐条送模型
+
+    rating, reason = mid._rate([control, address], 3, True)
+    assert rating == "疑似异常"
+    assert "法定" not in reason
+    assert "坤元公司、鼎立公司、衡通公司" in reason  # 三家连成一组
+
+
+def test_one_relation_is_only_a_watch_item():
+    edge = {"kind": "address", "label": "同一注册地址", "shared": [{"left": "宜山路 700 号", "right": "宜山路 700 号"}],
+            "sources": ["qcc-open", "qcc-open"], "as_of": ["2026-12-01", "2026-12-01"]}
+    draft, _ = external_clues._single(edge, "address", ("b1", "鼎立公司"), ("b2", "衡通公司"))
+    assert mid._rate([draft], 2, True)[0] == "一般关注"
+
+
+def test_missing_platform_table_no_longer_blocks_rating():
+    """缺平台导出表不再拒绝评级：已查范围内没有线索就是未发现异常，并把没核的部分写出来。"""
+    rating, reason = mid._rate([], 3, False)
+    assert rating == "未发现异常"
+    assert "缺平台导出表" in reason
+    assert mid._rate([], 1, True)[0] == "暂无法评级"  # 只有一家仍然不做跨主体判断
+
+
+def test_repeated_co_bidding_needs_a_price_pattern_for_top_grade():
+    edge = {"kind": "co_bid", "label": "历史共同投标", "sources": ["qcc-open", "qcc-open"], "as_of": ["2026-12-01", "2026-12-01"],
+            "shared": [{"left": "2025年A项目", "right": "2025年A项目"}, {"left": "2025年B项目", "right": "2025年B项目"}]}
+    left, right = ("b1", "嘉禾物业"), ("b2", "安泰物业")
+    assert external_clues._history({**edge, "shared": edge["shared"][:1]}, left, right, []) is None  # 只共同参投过一次不报
+    plain = external_clues._history(edge, left, right, [])
+    priced = external_clues._history(edge, left, right, [_clue("B3-06", ["嘉禾物业", "安泰物业"], "疑似异常")])
+    assert plain is not None and plain[0].rule_id == "B8-01" and plain[0].grade == "疑似异常"
+    assert priced is not None and priced[0].grade == "重点核查" and "报价呈规律性差异" in priced[0].reason
+
+
+def test_history_projects_are_split_and_blanks_ignored():
+    assert relations.split_projects(["2025年A项目；2025年B项目", "无", "—", ""]) == ["2025年A项目", "2025年B项目"]
+
+
+def test_synthesis_drops_reasoning_without_evidence():
+    """模型给的推理：引用对得上的留下，引用越界的剔掉，完全没有依据的不进结论。"""
+    drafts = [_clue("B1-01", ["甲公司", "乙公司"]), _clue("B3-06", ["甲公司", "丙公司"], "疑似异常")]
+    data = {
+        "headline": "甲公司与乙公司疑似协同。",
+        "points": [
+            {"text": "两家文档作者相同 [1]", "clues": [1]},
+            {"text": "报价有规律", "clues": [2, 9]},  # 9 号线索不存在
+            {"text": "听起来像是早就商量好的", "clues": []},  # 没有依据
+        ],
+        "groups": [
+            {"parties": ["甲公司", "乙公司"], "chain": "作者相同", "assessment": "", "next": ""},
+            {"parties": ["甲公司"], "chain": "只有一方", "assessment": "", "next": ""},  # 不足两方
+            {"parties": ["甲公司", "不存在公司"], "chain": "有编造的公司", "assessment": "", "next": ""},
+        ],
+        "search_suggestions": [
+            {"target": "甲公司", "query": "甲公司 中标", "why": "查历史"},
+            {"target": "不存在公司", "query": "x", "why": "编造的对象"},
+        ],
+    }
+    cleaned, dropped = synthesis._clean(data, drafts, "mid")
+    assert [point["clues"] for point in cleaned["points"]] == [[1], [2]]
+    assert dropped == 1
+    assert [group["parties"] for group in cleaned["groups"]] == [["甲公司", "乙公司"]]
+    assert [item["target"] for item in cleaned["search_suggestions"]] == ["甲公司"]
+
+
+def test_synthesis_without_clues_states_the_checked_scope():
+    summary = {
+        "coverage": [
+            {"category": "B1", "name": "同人编制", "status": "已核", "missing": "", "findings": 0},
+            {"category": "B6", "name": "股东关联", "status": "未核", "missing": "缺企业登记信息", "findings": 0},
+        ],
+        "notes": ["缺企业登记信息"],
+    }
+    result = synthesis._scope_only(summary, {"stage": "mid", "clues": [], "model": None, "latency_ms": 0, "dropped": 0})
+    assert result["available"] is False
+    assert result["headline"] == "已查范围内未发现围标串标线索。"
+    assert "已核：同人编制" in result["points"][0]["text"]
+    assert "未核：股东关联（缺企业登记信息）" in result["points"][1]["text"]

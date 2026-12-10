@@ -1,5 +1,7 @@
 <script setup lang="ts">
-/** 人工查询登记：项目（可不选）、企业名称、检索源、数据截至日期、查到了什么、存证文件名（可留空）。 */
+/** 人工查询登记：项目、企业名称、检索源、查到了什么、存证文件名（可留空）。
+ * 后端的人工查询任务挂在项目上（POST /projects/{id}/verifications），所以项目必选；
+ * 任务本身不存「数据截至日期」，表单里就不放这个字段，免得填了没存。 */
 import { computed, ref, watch } from 'vue'
 
 import { Button } from '@/components/ui/button'
@@ -29,32 +31,22 @@ const emit = defineEmits<{ submit: [input: ManualQueryInput] }>()
 
 const open = defineModel<boolean>('open', { default: false })
 
-
-const NO_PROJECT = '__none__'
-
 const form = ref({
-  projectId: NO_PROJECT,
+  projectId: '',
   company: '',
   sourceId: '',
-  dataAsOf: '',
   summary: '',
   attachment: '',
 })
 
-function today(): string {
-  const now = new Date()
-  const pad = (value: number) => String(value).padStart(2, '0')
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
-}
-
 watch(open, (value) => {
   if (!value) return
   form.value = {
-    projectId: NO_PROJECT,
+    // 项目必选：默认带第一个项目，减少一次点击
+    projectId: props.projects[0]?.id ?? '',
     company: '',
     // 从某个检索源的“登记结果”进来时预选它，否则用第一个
     sourceId: props.preselect || props.sources[0]?.id || '',
-    dataAsOf: today(),
     summary: '',
     attachment: '',
   }
@@ -63,19 +55,20 @@ watch(open, (value) => {
 const summaryLength = computed(() => form.value.summary.trim().length)
 const canSubmit = computed(
   () =>
+    form.value.projectId.length > 0 &&
     form.value.company.trim().length > 0 &&
     form.value.sourceId.length > 0 &&
-    form.value.dataAsOf.length > 0 &&
     summaryLength.value > 0,
 )
 
 function submit() {
   if (!canSubmit.value || props.saving) return
   emit('submit', {
-    project_id: form.value.projectId === NO_PROJECT ? null : form.value.projectId,
+    project_id: form.value.projectId,
     company: form.value.company.trim(),
     source_id: form.value.sourceId,
-    data_as_of: form.value.dataAsOf,
+    // 后端的人工查询任务没有「数据截至」字段，这里只能占位；登记时间即查询时间
+    data_as_of: '',
     summary: form.value.summary.trim(),
     attachment_name: form.value.attachment.trim() || null,
   })
@@ -92,18 +85,20 @@ function submit() {
 
       <div class="grid gap-4 sm:grid-cols-2">
         <div class="space-y-1.5 sm:col-span-2">
-          <Label for="mq-project">项目（可以不选）</Label>
+          <Label for="mq-project">项目</Label>
           <Select v-model="form.projectId">
             <SelectTrigger id="mq-project" class="w-full" aria-label="选择项目">
-              <SelectValue placeholder="不关联项目" />
+              <SelectValue placeholder="选择项目" />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem :value="NO_PROJECT">不关联项目</SelectItem>
               <SelectItem v-for="project in props.projects" :key="project.id" :value="project.id">
                 {{ project.name }}
               </SelectItem>
             </SelectContent>
           </Select>
+          <p class="text-xs leading-[1.6] text-muted-foreground">
+            人工查询登记在项目名下，复核与分析时按项目引用；还没有项目时先去「项目」里新建一个。
+          </p>
         </div>
 
         <div class="space-y-1.5">
@@ -123,12 +118,6 @@ function submit() {
               </SelectItem>
             </SelectContent>
           </Select>
-        </div>
-
-        <div class="space-y-1.5 sm:col-span-2">
-          <Label for="mq-asof">数据截至日期</Label>
-          <Input id="mq-asof" v-model="form.dataAsOf" type="date" class="tabular-nums" />
-          <p class="text-xs leading-[1.6] text-muted-foreground">查询结果对应哪一天的数据。超过三个月的要重查。</p>
         </div>
 
         <div class="space-y-1.5 sm:col-span-2">

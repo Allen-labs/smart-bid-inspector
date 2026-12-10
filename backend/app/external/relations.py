@@ -40,33 +40,40 @@ FIELD_ALIASES: dict[str, tuple[str, ...]] = {
     "legal_person": ("legal_person", "法定代表人", "单位负责人", "负责人"),
     "address": ("address", "注册地址", "地址", "住所"),
     "phone": ("phone", "联系电话", "电话", "手机"),
-    "co_bids": ("co_bids", "历史共同投标", "共同投标", "中标记录"),
+    "co_bids": ("co_bids", "历史共同投标", "共同投标项目", "共同投标记录", "中标记录"),
     "credit_code": ("credit_code", "统一社会信用代码", "信用代码"),
 }
 _PHONE_CLEAN = re.compile(r"[^\d]")
 
 
 def _values(facts: dict, key: str) -> list[str]:
-    """从事实里取一个字段的取值，统一成字符串列表。"""
-    for alias in FIELD_ALIASES.get(key, (key,)):
-        if alias in facts:
-            value = facts[alias]
+    """从事实里取一个字段的取值，统一成字符串列表。
+
+    快照是人工导入的表，同一个字段的表头写法不一：「历史共同投标」「历史共同投标项目」是同一个字段。
+    所以四个字以上的中文表头按“包含”认；两三个字的（股东、电话、地址）只认完全一样，免得把
+    「项目负责人」当成登记里的单位负责人。
+    """
+    for source in (facts, facts.get("record") if isinstance(facts.get("record"), dict) else {}):
+        if not isinstance(source, dict):
+            continue
+        for name, value in source.items():
+            if not _is_field(name, key):
+                continue
             if isinstance(value, list):
                 return [str(item).strip() for item in value if str(item).strip()]
             if isinstance(value, dict):
                 return [str(item).strip() for item in value.values() if str(item).strip()]
-            text = str(value).strip()
+            text = str(value or "").strip()
             return [text] if text else []
-    record = facts.get("record")
-    if isinstance(record, dict):
-        for alias in FIELD_ALIASES.get(key, (key,)):
-            if alias in record:
-                value = record[alias]
-                if isinstance(value, list):
-                    return [str(item).strip() for item in value if str(item).strip()]
-                text = str(value).strip()
-                return [text] if text else []
     return []
+
+
+def _is_field(name: object, key: str) -> bool:
+    text = str(name or "").strip()
+    for alias in FIELD_ALIASES.get(key, (key,)):
+        if text == alias or (len(alias) >= 4 and not alias.isascii() and alias in text):
+            return True
+    return False
 
 
 def _normalize(kind: str, value: str) -> str:
@@ -74,6 +81,24 @@ def _normalize(kind: str, value: str) -> str:
     if kind == "phone":
         return _PHONE_CLEAN.sub("", text)
     return re.sub(r"\s+", "", text)
+
+
+_BLANK = {"无", "-", "—", "/", "暂无", "没有"}
+
+
+def split_projects(values: list[str]) -> list[str]:
+    """历史共同投标在快照里是一段文字时，拆成一个个项目：「A 项目；B 项目」。
+
+    只有项目名参与“两家是否共同参投过”的比对，所以同一项目在两家的格子里的写法要一致；
+    「无」这类没填项目的值不算数。
+    """
+    items: list[str] = []
+    for value in values:
+        for part in re.split(r"[；;，,\n、|]", value):
+            part = part.strip()
+            if part and part not in _BLANK:
+                items.append(part)
+    return items
 
 
 async def project_relations(session: AsyncSession, project_id: str) -> list[dict]:
@@ -101,10 +126,13 @@ async def project_relations(session: AsyncSession, project_id: str) -> list[dict
         facts = row.facts or {}
         for kind, _label, _grade, key in RELATION_KINDS:
             values = _values(facts, key)
+            if kind == "co_bid":
+                values = split_projects(values)
             if values:
                 latest[(row.bidder_id, kind)] = {
-                    "values": {_normalize(kind, value) for value in values},
-                    "raw": values,
+                    "shown": {_normalize(kind, value): value for value in values},
+                    "source": row.source or row.verifier_id,
+                    "as_of": row.data_as_of or "",
                 }
     edges: list[dict] = []
     for kind, label, grade, _key in RELATION_KINDS:
@@ -113,18 +141,25 @@ async def project_relations(session: AsyncSession, project_id: str) -> list[dict
             b = latest.get((right, kind))
             if not a or not b:
                 continue
-            shared = a["values"] & b["values"]
+            shared = a["shown"].keys() & b["shown"].keys()
             if not shared:
                 continue
             edges.append(
                 {
                     "id": f"{kind}:{left}:{right}",
+                    "kind": kind,
                     "source": left,
                     "target": right,
                     "label": label,
                     "category": CATEGORY,
                     "grade": grade,
                     "count": len(shared),
+                    # 相同项在两份事实里各自的写法，以及出处与数据截至时间：线索要能回到来源
+                    "shared": [
+                        {"left": a["shown"][value], "right": b["shown"][value]} for value in sorted(shared)
+                    ],
+                    "sources": [a["source"], b["source"]],
+                    "as_of": [a["as_of"], b["as_of"]],
                 }
             )
     return edges

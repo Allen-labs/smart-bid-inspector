@@ -24,7 +24,6 @@ import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
-import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,7 +39,6 @@ import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/composables/useAuth'
-import AppShell from '@/layouts/AppShell.vue'
 import { errorText } from '@/lib/api'
 import { modelsApi } from '@/lib/api/models'
 
@@ -189,16 +187,7 @@ const TASK_LABEL: Record<string, string> = {
 </script>
 
 <template>
-  <AppShell>
-    <div class="space-y-4">
-      <PageHeader title="模型服务" description="按配置组管理：一组里可以有多家提供方、多个模型，各有自己的路由与限流">
-        <template #actions>
-          <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2.5 py-1 text-xs text-muted-foreground">
-            <ShieldCheck :size="13" :stroke-width="1.75" aria-hidden="true" />
-            密钥只存本机
-          </span>
-        </template>
-      </PageHeader>
+      <div class="space-y-4">
 
       <!-- 配置组切换 -->
       <section class="panel px-4 py-3">
@@ -477,5 +466,4 @@ const TASK_LABEL: Record<string, string> = {
         </DialogFooter>
       </DialogContent>
     </Dialog>
-  </AppShell>
 </template>

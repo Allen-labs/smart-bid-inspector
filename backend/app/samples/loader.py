@@ -31,11 +31,12 @@ ANSWERS_FILE = REPO_DIR / "testdata" / "answers.yaml"
 DEMO_PASSWORD = "Sbi@Show2026"
 
 # 四个演示账号：角色代码取自 app/auth/permissions.py
+# 显示名不带“演示”两个字：它们会出现在项目的经办人、报告的编制人这些位置，界面上不出现这类字样
 DEMO_ACCOUNTS: tuple[tuple[str, str, str], ...] = (
-    ("demo-admin", "演示管理员", ROLE_ADMIN),
-    ("demo-operator", "演示经办人", ROLE_OPERATOR),
-    ("demo-reviewer", "演示复核人", ROLE_REVIEWER),
-    ("demo-leader", "演示领导", ROLE_LEADER),
+    ("demo-admin", "系统管理员", ROLE_ADMIN),
+    ("demo-operator", "经办人员", ROLE_OPERATOR),
+    ("demo-reviewer", "复核人员", ROLE_REVIEWER),
+    ("demo-leader", "查看账号", ROLE_LEADER),
 )
 
 # 投标人代号顺序；answers.yaml 只有 A–C，D/E 取自 testdata/build_testdata.py 的同一组虚构名称

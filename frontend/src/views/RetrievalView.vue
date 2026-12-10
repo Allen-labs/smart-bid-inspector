@@ -1,22 +1,27 @@
 <script setup lang="ts">
 /**
  * 检索平台：能接哪些数据，接上了没有，查到了什么。
- * 顶部联网开关加三个状态数；检索源按分组排列，支持按状态筛选与按名称搜索；
- * 检索结果一张表，可按项目、按企业筛选；右上角登记人工查询。
- * 项目分析页的“待补数据”会链到这里。
+ * 数据全部来自后端（/api/verifiers、/api/network/policy、/api/credentials、/api/projects/{id}/verifications、
+ * /api/refresh-plans），没有夹具回退：后端不可达时显示出错与重试，不展示任何假数据。
+ * 结构：页头 → 全网检索 → 联网开关与状态数 → 检索源 → 刷新计划（有配置权限才显示）→ 检索结果。
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { Database, FileText, Lock, Plus, Search, X } from '@lucide/vue'
+import { Database, FileText, Lock, Plus, Search, TriangleAlert, X } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
+import { ApiError } from '@/lib/api'
+
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
+import CredentialDialog from '@/components/retrieval/CredentialDialog.vue'
 import ManualQueryDialog from '@/components/retrieval/ManualQueryDialog.vue'
+import RefreshPlansPanel from '@/components/retrieval/RefreshPlansPanel.vue'
 import SourceCard from '@/components/retrieval/SourceCard.vue'
 import SourceEditDialog from '@/components/retrieval/SourceEditDialog.vue'
-import CredentialDialog from '@/components/retrieval/CredentialDialog.vue'
+import WebSearchPanel from '@/components/retrieval/WebSearchPanel.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Segmented, type SegmentOption } from '@/components/ui/segmented'
@@ -27,9 +32,9 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuth } from '@/composables/useAuth'
 import { useProjects } from '@/composables/useData'
 import AppShell from '@/layouts/AppShell.vue'
-import PageHeader from '@/components/common/PageHeader.vue'
 import { retrievalSourceApi } from '@/lib/data'
 import { errorText } from '@/lib/api'
+import { networkApi } from '@/lib/api/external'
 import { formatTime } from '@/lib/format'
 import type { ManualQueryInput, RetrievalSourceInput, SourceStatus } from '@/lib/types/agent'
 import CountUp from '@/components/viz/CountUp.vue'
@@ -48,22 +53,43 @@ const platform = computed(() => platformQuery.data.value ?? null)
 const sources = computed(() => platform.value?.sources ?? [])
 const records = computed(() => platform.value?.records ?? [])
 
+/** 403 是「这个角色看不到检索源的配置」，不是故障：单独给说明，不给永远失败的重试按钮 */
+const platformForbidden = computed(() => platformQuery.error.value instanceof ApiError && platformQuery.error.value.status === 403)
+
 const projectsQuery = useProjects()
 const projects = computed(() => (projectsQuery.data.value ?? []).map((item) => ({ id: item.id, name: item.name })))
 
 function invalidate() {
-  void queryClient.invalidateQueries({ queryKey: ['retrieval', 'platform'] })
+  void queryClient.invalidateQueries({ queryKey: ['retrieval'] })
 }
 
-/* ---------------------------------- 联网开关 ---------------------------------- */
+/* ---------------------------------- 联网开关与联网策略 ---------------------------------- */
+
+/** 联网策略单独拉一次：开关要显示当前模式与「放宽待确认」的申请状态 */
+const policyQuery = useQuery({
+  queryKey: ['retrieval', 'policy'],
+  queryFn: () => networkApi.get(),
+})
+const policy = computed(() => policyQuery.data.value ?? null)
 
 const networkMutation = useMutation({
-  mutationFn: (enabled: boolean) => retrievalSourceApi.setNetworkEnabled(enabled),
-  onSuccess: (_result, enabled) => {
-    invalidate()
-    toast.success(enabled ? '已打开联网开关，自动检索随分析运行' : '已关闭联网开关，自动检索暂停')
+  mutationFn: async (enabled: boolean) => {
+    await retrievalSourceApi.setNetworkEnabled(enabled)
+    // 放宽要第二人确认：后端可能记了申请但模式没变，拉一次最新策略如实反馈
+    return networkApi.get()
   },
-  onError: () => toast.error('开关没有保存成功，请重试'),
+  onSuccess: (fresh, enabled) => {
+    invalidate()
+    void queryClient.invalidateQueries({ queryKey: ['web-search', 'status'] })
+    if (enabled && fresh.mode === 'offline' && fresh.pending_approval) {
+      toast.warning('放宽申请已提交，等第二人确认后联网才会生效', {
+        description: '在确认之前，所有检索源都不会出网，分析只用本地材料。',
+      })
+    } else {
+      toast.success(enabled ? '已打开联网开关，配好凭据的检索源随分析自动取数' : '已关闭联网开关，自动检索暂停')
+    }
+  },
+  onError: (error) => toast.error('开关没有保存成功，请重试', { description: errorText(error) }),
 })
 
 /* ---------------------------------- 检索源：状态筛选与搜索 ---------------------------------- */
@@ -158,7 +184,7 @@ const credentialSource = computed(() => sources.value.find((item) => item.id ===
 /* ---------------------------------- 人工查询登记 ---------------------------------- */
 
 const registerOpen = ref(false)
-/** 从某个检索源的“登记结果”进来时，表单预选这个源 */
+/** 从某个检索源的「登记结果」进来时，表单预选这个源 */
 const registerSourceId = ref<string | null>(null)
 
 const registerMutation = useMutation({
@@ -168,9 +194,9 @@ const registerMutation = useMutation({
     registerOpen.value = false
     recordProject.value = 'all'
     recordCompany.value = ''
-    toast.success(`已登记「${record.company}」的人工查询`)
+    toast.success(`已登记「${record.company}」的人工查询结果`)
   },
-  onError: () => toast.error('没有登记成功，请重试'),
+  onError: (error) => toast.error('没有登记成功，请重试', { description: errorText(error) }),
 })
 
 /* ---------------------------------- 编辑检索源 ---------------------------------- */
@@ -199,6 +225,7 @@ const updateMutation = useMutation({
   <AppShell>
     <div class="space-y-5">
       <PageHeader title="检索平台" description="能接哪些检索源、接上了没有；人工查询登记留证，供复核引用" />
+
       <!-- 加载骨架 -->
       <template v-if="platformQuery.isPending.value">
         <div class="panel px-5 py-4">
@@ -216,11 +243,28 @@ const updateMutation = useMutation({
         </div>
       </template>
 
-      <!-- 出错重试 -->
+      <!-- 没有配置权限：检索源与联网策略整块不显示，全网检索的状态仍然公开 -->
+      <template v-else-if="platformForbidden">
+        <WebSearchPanel />
+        <section class="panel flex items-start gap-3 px-5 py-4">
+          <Lock class="mt-0.5 size-4 shrink-0 text-muted-foreground" :stroke-width="1.75" aria-hidden="true" />
+          <div class="min-w-0">
+            <p class="text-[13px] font-medium text-foreground">检索源与联网策略需要配置权限</p>
+            <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
+              {{ errorText(platformQuery.error.value) }}。全网检索的状态与检索记录对所有人可见；要改检索源、凭据或联网开关，找系统管理员开「配置检索源」权限。
+            </p>
+          </div>
+        </section>
+      </template>
+
+      <!-- 出错重试：没有夹具替身，后端不可达就直说 -->
       <ErrorNotice v-else-if="platformQuery.error.value" :error="platformQuery.error.value" @retry="platformQuery.refetch()" />
 
       <template v-else-if="platform">
-        <!-- 顶部：联网开关 + 一句说明 + 三个状态数 -->
+        <!-- 全网检索：检索能力状态 + 按投标人检索 -->
+        <WebSearchPanel />
+
+        <!-- 联网开关 + 当前模式 + 三个状态数 -->
         <section class="panel flex flex-col gap-5 px-5 py-4 xl:flex-row xl:items-center xl:justify-between" aria-label="联网开关与检索源状态">
           <div class="flex items-start gap-3">
             <Switch
@@ -231,9 +275,22 @@ const updateMutation = useMutation({
               @update:model-value="(value: boolean) => networkMutation.mutate(value)"
             />
             <div class="min-w-0">
-              <p class="text-sm leading-[1.4] font-medium text-foreground">联网开关</p>
+              <p class="text-sm leading-[1.4] font-medium text-foreground">
+                联网开关
+                <span v-if="policy" class="ml-2 text-xs font-normal text-muted-foreground">
+                  当前{{ policy.mode_name || '策略' }}<template v-if="policy.updated_by"> · 由 {{ policy.updated_by }} 设置</template>
+                </span>
+              </p>
               <p class="mt-0.5 max-w-[34rem] text-[12.5px] leading-[1.65] text-muted-foreground">
-                关掉后，所有自动检索停止，分析只用本地材料，缺的数据在结果里标成未分析；打开后，配好凭据的检索源随分析自动取数；只能人工查询的检索源始终靠人工登记。
+                关掉后，所有自动检索停止，分析只用本地材料，缺的数据在结果里标成未分析；打开后，配好凭据的检索源随分析自动取数；只能人工查询的检索源始终靠人工登记。放宽联网要第二人确认。
+              </p>
+              <!-- 放宽待确认：如实显示，不把「申请了」说成「已生效」 -->
+              <p
+                v-if="policy?.pending_approval"
+                class="mt-1.5 flex items-center gap-1.5 rounded-sm border border-grade-suspect-border bg-grade-suspect-bg px-2 py-1 text-xs text-grade-suspect"
+              >
+                <TriangleAlert class="size-3.5 shrink-0" :stroke-width="1.75" aria-hidden="true" />
+                有一笔放宽申请待确认：调成「{{ policy.pending_approval.mode === 'online' ? '在线' : '受限（白名单）' }}」{{ policy.pending_approval.requested_at ? `（${formatTime(policy.pending_approval.requested_at)} 提交）` : '' }}，确认前联网策略不变。
               </p>
               <p v-if="!canConfigure" class="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
                 <Lock :size="12" :stroke-width="1.75" aria-hidden="true" />
@@ -329,12 +386,15 @@ const updateMutation = useMutation({
           </div>
         </Panel>
 
+        <!-- 刷新计划：接口要求配置权限，没有权限的人整块不显示 -->
+        <RefreshPlansPanel v-if="canConfigure" :sources="sources" />
+
         <!-- 检索结果 -->
-        <Panel title="检索结果" :description="`共 ${filteredRecords.length} 条，自动检索与人工登记都在这里`" flush>
+        <Panel title="检索记录" :description="`共 ${filteredRecords.length} 条，人工查询登记的结果都在这里`" flush>
           <template #actions>
             <div class="flex flex-wrap items-center gap-2">
               <Select v-model="recordProject">
-                <SelectTrigger class="h-8 w-56 max-w-full text-[13px]" aria-label="按项目筛选检索结果">
+                <SelectTrigger class="h-8 w-56 max-w-full text-[13px]" aria-label="按项目筛选检索记录">
                   <SelectValue placeholder="全部项目" />
                 </SelectTrigger>
                 <SelectContent>
@@ -348,7 +408,7 @@ const updateMutation = useMutation({
                 v-model="recordCompany"
                 placeholder="按企业名搜索"
                 class="h-8 w-56 max-w-full text-[13px]"
-                aria-label="按企业名搜索检索结果"
+                aria-label="按企业名搜索检索记录"
               />
               <Button size="sm" @click="registerOpen = true">
                 <Plus :size="15" :stroke-width="1.75" aria-hidden="true" />
@@ -361,11 +421,11 @@ const updateMutation = useMutation({
             v-if="!filteredRecords.length"
             class="m-5 border-none"
             :icon="Database"
-            :title="recordFiltersActive ? '当前筛选下没有检索结果' : '还没有检索结果'"
+            :title="recordFiltersActive ? '当前筛选下没有检索记录' : '还没有人工查询登记'"
             :description="
               recordFiltersActive
                 ? '换一个项目，或清空企业名搜索。'
-                : '自动检索随分析运行；人工查到的结果用「人工查询登记」补进来。'
+                : '人工查到的结果用「人工查询登记」补进来，附上存证文件名，复核与分析时引用。'
             "
           >
             <Button v-if="recordFiltersActive" variant="outline" @click="resetRecordFilters">清除筛选</Button>
@@ -375,12 +435,10 @@ const updateMutation = useMutation({
           <Table v-else class="table-fixed">
             <TableHeader>
               <TableRow class="bg-muted/50 hover:bg-muted/50">
-                <TableHead scope="col" class="w-[128px] pl-5">查询时间</TableHead>
+                <TableHead scope="col" class="w-[128px] pl-5">登记时间</TableHead>
                 <TableHead scope="col" class="w-[19%]">项目</TableHead>
                 <TableHead scope="col" class="w-[16%]">企业</TableHead>
-                <TableHead scope="col" class="w-[16%]">检索源</TableHead>
-                <TableHead scope="col" class="w-[84px]">方式</TableHead>
-                <TableHead scope="col" class="w-[92px]">数据截至</TableHead>
+                <TableHead scope="col" class="w-[15%]">检索源</TableHead>
                 <TableHead scope="col" class="pr-5">查到了什么</TableHead>
               </TableRow>
             </TableHeader>
@@ -405,18 +463,6 @@ const updateMutation = useMutation({
                 </TableCell>
                 <TableCell class="text-[13px] text-muted-foreground">
                   <span class="block truncate" :title="record.source_name">{{ record.source_name }}</span>
-                </TableCell>
-                <TableCell>
-                  <span
-                    class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap"
-                    :class="record.kind === 'auto' ? 'border-border bg-secondary text-foreground' : 'border-primary/30 bg-primary-soft text-primary'"
-                  >
-                    <span class="size-1.5 rounded-full" :class="record.kind === 'auto' ? 'bg-muted-foreground' : 'bg-primary'" aria-hidden="true" />
-                    {{ record.kind === 'auto' ? '自动' : '人工登记' }}
-                  </span>
-                </TableCell>
-                <TableCell class="text-[13px] text-muted-foreground tabular-nums">
-                  {{ record.data_as_of ?? '—' }}
                 </TableCell>
                 <TableCell class="pr-5">
                   <p class="line-clamp-2 text-[13px] leading-[1.6] text-foreground" :title="record.summary">{{ record.summary }}</p>

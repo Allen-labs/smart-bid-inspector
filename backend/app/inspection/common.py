@@ -91,3 +91,9 @@ class Draft:
     citation_passed: bool | None = None
     citation_note: str | None = None
     fusion_decision: str | None = None
+    # 事实细类：同一条规则下不同的关联事实（如同一股东、同一电话、同一地址）各算一项，
+    # 留空时按规则编号算。评级用它区分“同一事实的多处副本”和“多项独立事实”。
+    fact_key: str = ""
+    # 线索从哪来：document（投标文件比对）、external（企业登记与历史投标等外部事实）。
+    # 外部事实的“合理解释”是固定的，不送模型逐条研判，只参与项目级研判。
+    origin: str = "document"

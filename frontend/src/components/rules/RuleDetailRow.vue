@@ -1,186 +1,121 @@
 <script setup lang="ts">
 /**
- * 规则行内展开明细：判断逻辑、依据法规、模型排除公共素材、阈值调节（滑块 + 数字输入 + 说明）。
- * 展开处即编辑处，不另开对话框。
+ * 规则行内展开明细：依据全文、判定信号、使用边界、依赖的数据、生效期限与模型复核。
+ * 招标文件规则的判定信号是正则：白话说明放在正文，正则原文收进「技术细节」折叠区。
  */
-import { Lock, RotateCcw, Save, Scale, SlidersHorizontal, Sparkles } from '@lucide/vue'
-import { computed, reactive, watch } from 'vue'
+import { ChevronDown, Scale, Sparkles } from '@lucide/vue'
+import { computed, ref } from 'vue'
 
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import type { Rule } from '@/lib/types/library'
 
-import { sanitizeRuleText } from './ruleLabels'
+import { sanitizeRuleText, STRENGTH_LABEL } from './ruleLabels'
 
-const props = defineProps<{
-  rule: Rule
-  canMaintain: boolean
-  saving: boolean
-}>()
+const props = defineProps<{ rule: Rule }>()
 
-const emit = defineEmits<{
-  saveThresholds: [ruleId: string, thresholds: Record<string, number>]
-}>()
+/** 技术细节折叠区：默认收起，看得懂白话的人不需要打开 */
+const techOpen = ref(false)
 
-const draft = reactive<Record<string, number>>({})
+const basisText = computed(() => props.rule.basis) // 依据里是法规的正式名称，不替换用词
 
-function syncDraft() {
-  for (const key of Object.keys(draft)) delete draft[key]
-  for (const t of props.rule.thresholds) {
-    draft[t.key] = t.value
-  }
-}
-
-watch(() => props.rule.thresholds, syncDraft, { immediate: true, deep: true })
-
-const isDirty = computed(() =>
-  props.rule.thresholds.some((t) => draft[t.key] !== undefined && Number(draft[t.key]) !== t.value),
+const signalIntro = computed(() =>
+  props.rule.patterns.length
+    ? '分析招标文件时，在正文里逐句匹配一组文字特征（原文见下方「技术细节」），命中任意一条就记一条线索。'
+    : '分析投标文件时由引擎按文档属性、联系方式、报价等结构化字段逐项比对，命中就记一条线索；比对式由引擎内置，不在这里展示。',
 )
 
-function onNumberInput(key: string, min: number, max: number, raw: string | number) {
-  const num = Number(raw)
-  if (!Number.isFinite(num)) return
-  draft[key] = Math.min(max, Math.max(min, num))
-}
-
-function submit() {
-  if (!props.canMaintain || !isDirty.value) return
-  const payload: Record<string, number> = {}
-  for (const t of props.rule.thresholds) {
-    const val = draft[t.key]
-    if (val !== undefined && Number(val) !== t.value) {
-      payload[t.key] = Number(val)
-    }
-  }
-  if (Object.keys(payload).length > 0) {
-    emit('saveThresholds', props.rule.id, payload)
-  }
-}
+const effectText = computed(() => {
+  const parts: string[] = []
+  if (props.rule.effective_from) parts.push(`自 ${props.rule.effective_from.slice(0, 10)} 起生效`)
+  if (props.rule.effective_to) parts.push(`至 ${props.rule.effective_to.slice(0, 10)} 失效`)
+  if (!parts.length) return '长期有效'
+  return parts.join('，')
+})
 </script>
 
 <template>
   <tr class="bg-muted/30">
-    <td colspan="10" class="border-b border-border px-5 py-4">
-      <div class="grid grid-cols-1 gap-5 lg:grid-cols-12">
-        <!-- 左栏：判断逻辑、法规依据、模型复核 -->
-        <div class="space-y-4 lg:col-span-6">
+    <td colspan="8" class="border-b border-border px-5 py-4">
+      <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+        <!-- 左栏：依据与判定信号 -->
+        <div class="space-y-4">
           <div>
-            <h4 class="text-xs font-semibold text-muted-foreground">判断逻辑</h4>
-            <p class="mt-1.5 text-sm leading-relaxed text-foreground">
-              {{ sanitizeRuleText(rule.logic) }}
+            <h4 class="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
+              <Scale class="size-3.5" :stroke-width="1.75" />
+              依据
+            </h4>
+            <p class="mt-1.5 text-[13px] leading-[1.7] text-foreground">{{ basisText || '领域包没有标注法规依据' }}</p>
+            <!-- 依据里点名了已失效或待核对的文件：明说，别让复核人员以为它是现行依据 -->
+            <p
+              v-if="/有效期|届满|已废止|待核对/.test(basisText)"
+              class="mt-1.5 rounded-sm border border-grade-suspect-border bg-grade-suspect-bg px-2 py-1.5 text-xs leading-[1.6] text-grade-suspect"
+            >
+              依据里有已失效或待核对的文件：引用它只为说明问题类型，判断时以现行法规为准。
             </p>
           </div>
 
-          <div v-if="rule.basis.length > 0">
-            <h4 class="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <Scale class="size-3.5" :stroke-width="1.75" />
-              依据法规
-            </h4>
-            <ul class="mt-1.5 space-y-1">
-              <li
-                v-for="(item, index) in rule.basis"
-                :key="index"
-                class="text-xs leading-relaxed text-foreground"
-              >
-                {{ item }}
-              </li>
-            </ul>
-          </div>
+          <div>
+            <h4 class="text-xs font-semibold text-muted-foreground">判定信号</h4>
+            <p class="mt-1.5 text-[13px] leading-[1.7] text-foreground">{{ signalIntro }}</p>
 
-          <div class="flex flex-wrap items-center gap-4 border-t border-border pt-3 text-xs">
-            <span class="inline-flex items-center gap-1.5 text-muted-foreground">
-              <Sparkles class="size-3.5 text-primary" :stroke-width="1.75" />
-              命中后送模型排除公共素材：
-              <strong class="font-medium text-foreground">{{ rule.model_review ? '是' : '否' }}</strong>
-            </span>
+            <!-- 技术细节：正则原文收进折叠区，配一句白话说明 -->
+            <div v-if="rule.patterns.length" class="mt-2.5">
+              <button
+                type="button"
+                class="inline-flex items-center gap-1 text-xs text-muted-foreground transition-colors hover:text-foreground"
+                :aria-expanded="techOpen"
+                @click="techOpen = !techOpen"
+              >
+                <ChevronDown class="size-3.5 transition-transform" :class="techOpen ? 'rotate-180' : ''" :stroke-width="1.75" />
+                技术细节（{{ rule.patterns.length }} 组匹配式原文）
+              </button>
+              <div v-if="techOpen" class="mt-2 space-y-1.5">
+                <p class="text-xs leading-[1.6] text-muted-foreground">
+                  下面的匹配式按正则表达式语法写在领域包里，供技术人员排查误匹配时对照。
+                </p>
+                <p
+                  v-for="(pattern, index) in rule.patterns"
+                  :key="index"
+                  class="num rounded-sm border border-border bg-card px-2.5 py-1.5 text-xs leading-[1.6] break-all text-muted-foreground"
+                >
+                  {{ pattern }}
+                </p>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 右栏：阈值调节 -->
-        <div class="lg:col-span-6">
-          <div class="flex items-center justify-between gap-2">
-            <h4 class="flex items-center gap-1.5 text-xs font-semibold text-muted-foreground">
-              <SlidersHorizontal class="size-3.5" :stroke-width="1.75" />
-              阈值设置
-            </h4>
-            <span v-if="!canMaintain" class="inline-flex items-center gap-1 text-xs text-muted-foreground">
-              <Lock class="size-3" :stroke-width="1.75" />
-              只有规则维护人员可以修改
+        <!-- 右栏：状态标签、使用边界、依赖的数据、期限 -->
+        <div class="space-y-4">
+          <div class="flex flex-wrap gap-2">
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground">
+              强度：
+              <strong class="font-medium text-foreground">{{ STRENGTH_LABEL[rule.strength] }}</strong>
+            </span>
+            <span
+              v-if="rule.statutory"
+              class="inline-flex items-center gap-1 rounded-full border border-grade-high-border bg-grade-high-bg px-2.5 py-1 text-xs font-medium text-grade-high"
+            >
+              法定「视为串通」情形
+            </span>
+            <span class="inline-flex items-center gap-1.5 rounded-full border border-border bg-card px-2.5 py-1 text-xs text-muted-foreground">
+              <Sparkles class="size-3.5 text-primary" :stroke-width="1.75" />
+              命中后{{ rule.model_review ? '送模型排除公共素材' : '不送模型，直接计线索' }}
             </span>
           </div>
 
-          <div v-if="rule.thresholds.length === 0" class="mt-2 rounded-sm border border-border bg-card px-3.5 py-3 text-xs text-muted-foreground">
-            该规则采用固定条件触发，无可调数值阈值。
+          <div>
+            <h4 class="text-xs font-semibold text-muted-foreground">使用边界</h4>
+            <p class="mt-1.5 text-[13px] leading-[1.7] text-foreground">{{ sanitizeRuleText(rule.note) || '领域包没有写这条规则的使用边界。' }}</p>
           </div>
 
-          <div v-else class="mt-2 space-y-3">
-            <div
-              v-for="t in rule.thresholds"
-              :key="t.key"
-              class="rounded-sm border border-border bg-card p-3"
-            >
-              <div class="flex flex-wrap items-center justify-between gap-2">
-                <label :for="`thr-${rule.id}-${t.key}`" class="text-xs font-medium text-foreground">
-                  {{ t.label }}
-                </label>
-                <div class="flex items-center gap-1.5">
-                  <Input
-                    :id="`thr-${rule.id}-${t.key}`"
-                    type="number"
-                    class="num h-7 w-24 text-right text-xs"
-                    :min="t.min"
-                    :max="t.max"
-                    :step="t.step"
-                    :model-value="draft[t.key]"
-                    :disabled="!canMaintain || saving"
-                    @update:model-value="(val) => onNumberInput(t.key, t.min, t.max, val)"
-                  />
-                  <span class="text-xs text-muted-foreground">{{ t.unit }}</span>
-                </div>
-              </div>
+          <div>
+            <h4 class="text-xs font-semibold text-muted-foreground">依赖的数据</h4>
+            <p class="mt-1.5 text-[13px] leading-[1.7] text-foreground">{{ sanitizeRuleText(rule.needs) || '本系统手里的材料即可判定，不额外依赖资料。' }}</p>
+          </div>
 
-              <div class="mt-2.5 flex items-center gap-3">
-                <span class="num text-[12px] text-muted-foreground">{{ t.min }}</span>
-                <input
-                  type="range"
-                  class="h-1.5 flex-1 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-50"
-                  :min="t.min"
-                  :max="t.max"
-                  :step="t.step"
-                  :value="draft[t.key]"
-                  :disabled="!canMaintain || saving"
-                  :aria-label="t.label"
-                  @input="onNumberInput(t.key, t.min, t.max, ($event.target as HTMLInputElement).value)"
-                />
-                <span class="num text-[12px] text-muted-foreground">{{ t.max }}</span>
-              </div>
-
-              <p class="mt-2 text-xs leading-relaxed text-muted-foreground">
-                {{ t.hint }}
-              </p>
-            </div>
-
-            <div v-if="canMaintain" class="flex items-center justify-end gap-2 pt-1">
-              <Button
-                v-if="isDirty"
-                size="sm"
-                variant="outline"
-                :disabled="saving"
-                @click="syncDraft"
-              >
-                <RotateCcw class="size-3.5" :stroke-width="1.75" />
-                还原
-              </Button>
-              <Button
-                size="sm"
-                :disabled="!isDirty || saving"
-                data-test="save-threshold-btn"
-                @click="submit"
-              >
-                <Save class="size-3.5" :stroke-width="1.75" />
-                {{ saving ? '保存中…' : '保存阈值' }}
-              </Button>
-            </div>
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-xs text-muted-foreground">
+            <span>{{ effectText }}</span>
+            <span class="num">近期命中 {{ rule.hits }} 条</span>
           </div>
         </div>
       </div>

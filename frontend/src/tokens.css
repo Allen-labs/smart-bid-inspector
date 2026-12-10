@@ -81,8 +81,15 @@
     --color-scope-ok: var(--scope-ok);
     --color-scope-pending: var(--scope-pending);
 
-    /* 阴影两级：面板贴地、悬停上浮、弹层浮起 */
-    --shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.05);
+    /* 慧眼金：只表示“智能体的研判”和导航的当前位置。不表示风险，不用在普通按钮上 */
+    --color-gold: var(--gold);
+    --color-gold-strong: var(--gold-strong);
+    --color-gold-bright: var(--gold-bright);
+    --color-gold-soft: var(--gold-soft);
+    --color-gold-border: var(--gold-border);
+
+    /* 阴影三级：面板贴地、悬停上浮、弹层浮起 */
+    --shadow-card: 0 1px 2px 0 rgba(16, 24, 40, 0.04), 0 8px 24px -18px rgba(16, 24, 40, 0.18);
     --shadow-lift: 0 14px 30px -16px rgba(16, 24, 40, 0.24), 0 2px 6px 0 rgba(16, 24, 40, 0.06);
     --shadow-popover: 0 18px 44px -14px rgba(16, 24, 40, 0.26), 0 2px 6px 0 rgba(16, 24, 40, 0.08);
     --shadow-deep: 0 18px 44px -16px rgba(15, 23, 42, 0.55);
@@ -136,15 +143,22 @@
     --ring: #16306e;
     --radius: 8px;
 
-    /* 侧栏：白色，靠发丝边与画布分开 */
-    --sidebar: #ffffff;
-    --sidebar-foreground: #4b5563;
-    --sidebar-primary: #16306e;
-    --sidebar-primary-foreground: #ffffff;
-    --sidebar-accent: #e9eef9;
-    --sidebar-accent-foreground: #14181f;
-    --sidebar-border: #e4e7ec;
-    --sidebar-ring: #16306e;
+    /* 慧眼金：白底上的金要深一档才看得清；亮金只用在下方的墨蓝底上 */
+    --gold: #a86f14;
+    --gold-strong: #8a5a0c;
+    --gold-bright: #e6bd68;
+    --gold-soft: #fdf6e6;
+    --gold-border: #f1dfb4;
+
+    /* 侧栏：墨蓝的机身外框。全站只有它与示波屏是深色，上面的文字用亮色 */
+    --sidebar: #0f1c3a;
+    --sidebar-foreground: #a9b5d2;
+    --sidebar-primary: var(--gold-bright);
+    --sidebar-primary-foreground: #0f1c3a;
+    --sidebar-accent: rgba(255, 255, 255, 0.08);
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: rgba(255, 255, 255, 0.08);
+    --sidebar-ring: var(--gold-bright);
 
     /* 示波屏：深夜蓝的屏底（不是墨黑），信号青只在这里用 */
     --ink: #12224a;
@@ -220,10 +234,16 @@
     --input: #37435a;
     --ring: #a9c0f5;
 
-    --sidebar: #0f1626;
+    --gold: #e6bd68;
+    --gold-strong: #f1cf8a;
+    --gold-bright: #e6bd68;
+    --gold-soft: rgba(230, 189, 104, 0.12);
+    --gold-border: rgba(230, 189, 104, 0.34);
+
+    --sidebar: #0b1222;
     --sidebar-foreground: #a3aec4;
-    --sidebar-primary: #a9c0f5;
-    --sidebar-primary-foreground: #0b1530;
+    --sidebar-primary: var(--gold-bright);
+    --sidebar-primary-foreground: #0b1222;
     --sidebar-accent: #18233c;
     --sidebar-accent-foreground: #e6ecf8;
     --sidebar-border: #1d2942;

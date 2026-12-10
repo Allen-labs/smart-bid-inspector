@@ -202,6 +202,10 @@ async def search(
 
 @router.post("/kb/seed")
 async def seed(session: AsyncSession = Depends(get_session)) -> dict:
-    """把领域包里的标前规则写进规则库；已存在的跳过。返回 {added: 新增篇数}。"""
+    """把领域包里的规则写进规则库，并把内置的法规条文装进知识库；已存在的跳过。返回 {added: 新增篇数}。"""
     await service.ensure_schema()
-    return {"added": await service.seed_rules(session)}
+    from app.knowledge import seeds as knowledge_seeds
+
+    added = await service.seed_rules(session)
+    await knowledge_seeds.apply(session)
+    return {"added": added}

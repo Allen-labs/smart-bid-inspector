@@ -1,5 +1,5 @@
 <script setup lang="ts">
-/** 侧边导航：白色，靠发丝边与画布分开。七项分三组，选中项用主色浅底加主色文字。 */
+/** 侧边导航：墨蓝的机身外框，七项分三组。选中项底色微亮、图标与左缘短线点亮成慧眼金。 */
 import { PanelLeftClose, PanelLeftOpen } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -36,7 +36,7 @@ function isActive(to: string): boolean {
   <aside
     :class="
       cn(
-        'sticky top-0 z-40 h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar',
+        'sidebar-ink sticky top-0 z-40 h-screen shrink-0 flex-col border-r border-sidebar-border bg-sidebar',
         collapsed ? 'w-[72px]' : 'w-[236px]',
         mobileOpen ? 'fixed inset-y-0 left-0 flex' : 'hidden lg:flex',
       )
@@ -46,11 +46,11 @@ function isActive(to: string): boolean {
   >
     <RouterLink
       to="/"
-      class="flex h-16 shrink-0 items-center border-b border-sidebar-border px-4"
+      :class="cn('flex h-14 shrink-0 items-center border-b border-sidebar-border', collapsed ? 'justify-center px-0' : 'px-6')"
       aria-label="慧眼识标首页"
       @click="$emit('close')"
     >
-      <BrandMark :compact="collapsed" tagline="围标串标风险分析" :size="32" />
+      <BrandMark :compact="collapsed" tagline="围标串标风险分析" :size="30" bare on-dark />
     </RouterLink>
 
     <nav class="flex-1 overflow-y-auto px-3 py-3" aria-label="主导航">
@@ -88,6 +88,10 @@ function isActive(to: string): boolean {
 </template>
 
 <style scoped>
+/* 外框自上而下略深，像一块磨砂的金属面板；不发光、不描边 */
+.sidebar-ink {
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.045), rgba(255, 255, 255, 0) 34%);
+}
 .nav-item {
   position: relative;
   display: flex;
@@ -104,16 +108,19 @@ function isActive(to: string): boolean {
     color var(--duration-fast) var(--ease-out);
 }
 .nav-item:hover {
-  background: var(--muted);
+  background: var(--sidebar-accent);
   color: var(--sidebar-accent-foreground);
 }
 .nav-item-active,
 .nav-item-active:hover {
   background: var(--sidebar-accent);
-  color: var(--sidebar-primary);
+  color: var(--sidebar-accent-foreground);
   font-weight: 500;
 }
-/* 选中项左缘的一道短线：像仪器面板上的指示灯 */
+/* 选中项：图标点亮成慧眼金，左缘一道短线，像仪器面板上的指示灯 */
+.nav-item-active :deep(svg) {
+  color: var(--sidebar-primary);
+}
 .nav-item-active::before {
   content: '';
   position: absolute;
@@ -123,5 +130,6 @@ function isActive(to: string): boolean {
   height: 16px;
   border-radius: 2px;
   background: var(--sidebar-primary);
+  box-shadow: 0 0 10px rgba(230, 189, 104, 0.5);
 }
 </style>

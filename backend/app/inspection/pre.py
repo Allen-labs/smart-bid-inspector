@@ -1,6 +1,9 @@
 """标前：采购文件排他性审查。
 
 规则初筛 → 模型研判 → 引文校验 → 融合定级。模型不可用时只出规则结论，并如实标注。
+
+模型研判挂在一次运行的上下文里：预算、缓存、暂停调用与只读工具（取条款上下文、检索已发布的法规）
+与标中分析用同一套。此前标前没有开上下文，知识库写好的检索工具从未被这一阶段用上。
 """
 
 from __future__ import annotations
@@ -9,10 +12,13 @@ import asyncio
 from dataclasses import dataclass
 
 from app.inspection import judge as judge_module
+from app.inspection import rule_state as rule_state_module
 from app.inspection.common import Draft, Loaded
 from app.inspection.recorder import Recorder
 from app.inspection.rules import Hit, load_pre_rules, match
+from app.inspection.tools import Clause, ToolRunner
 from app.inspection.units import Unit, split_units
+from app.llm import client
 from app.pipeline.parsing import parse
 
 MAX_CANDIDATES = 60  # 单次运行送模型的候选上限；超出的只给规则结论
@@ -42,7 +48,13 @@ async def _parse_all(docs: list[Loaded]) -> None:
             doc.error = f"{type(exc).__name__}: {exc}"[:200]
 
 
-async def inspect_pre(docs: list[Loaded], recorder: Recorder, provider: dict | None) -> tuple[list[Draft], dict]:
+async def inspect_pre(
+    docs: list[Loaded],
+    recorder: Recorder,
+    provider: dict | None,
+    tools: ToolRunner | None = None,
+    rule_state: dict[str, dict] | None = None,
+) -> tuple[list[Draft], dict]:
     step = await recorder.start("parse", "解析招标资料")
     await _parse_all(docs)
     parsed = [doc for doc in docs if doc.parsed is not None]
@@ -67,10 +79,14 @@ async def inspect_pre(docs: list[Loaded], recorder: Recorder, provider: dict | N
     units: list[tuple[Loaded, Unit]] = []
     for doc in parsed:
         units.extend((doc, unit) for unit in split_units(doc.parsed))
+    if tools is not None:
+        # 模型判断一条限制性条款时要看它的前后文（是否只约束中标后的履约、有没有等效方案）
+        tools.clauses = [Clause(doc.file_name, unit.page_no, unit.text) for doc, unit in units]
     await recorder.finish(step, {"条款": len(units), "无文本层的页（扫描件）": scanned})
 
     step = await recorder.start("rules", "规则初筛")
-    rules = load_pre_rules()
+    # 规则库里停用的规则不参与匹配，强度以规则库为准
+    rules, applied = rule_state_module.apply_pre(load_pre_rules(), rule_state_module.load(rule_state))
     candidates: list[Candidate] = []
     seen: set[tuple[str, str, str]] = set()
     for doc, unit in units:
@@ -88,6 +104,7 @@ async def inspect_pre(docs: list[Loaded], recorder: Recorder, provider: dict | N
         step,
         {
             "规则条数": len(rules),
+            "停用的规则": applied["disabled"],
             "待研判条款": len(candidates),
             "送模型研判": len(judged),
             "超上限只出规则结论": len(overflow),
@@ -112,7 +129,9 @@ async def inspect_pre(docs: list[Loaded], recorder: Recorder, provider: dict | N
             failures = 0 if result.ok else failures + 1
             judgements[index] = result
 
-        await asyncio.gather(*(one(i, c) for i, c in enumerate(judged)))
+        # 预算、缓存、暂停调用与只读工具在这一次运行的上下文里生效
+        with client.run_context(events=getattr(recorder, "event", None), tools=tools):
+            await asyncio.gather(*(one(i, c) for i, c in enumerate(judged)))
         # 逐次调用留痕：每条只记条款开头、模型给的等级、耗时、摘录是否逐字校验通过、是否失败与原因；
         # 不记条款全文、密钥与完整报文。按候选顺序排列，便于对照。
         calls = []
@@ -251,8 +270,10 @@ async def inspect_pre(docs: list[Loaded], recorder: Recorder, provider: dict | N
                 else []
             )
         )
-        + ["附件中的外链未自动下载，如需核对外链内容请人工补件。"],
+        + ["附件中的外链未自动下载，如需核对外链内容请人工补件。"]
+        + ([rule_state_module.note(applied)] if rule_state_module.note(applied) else []),
         "findings": len(drafts),
+        "rule_state": applied,
         "rating": "重点关注"
         if any(d.grade == "重点关注" for d in drafts)
         else ("疑似风险" if drafts else "未发现异常"),

@@ -1,0 +1,8 @@
+# SearXNG 的 limiter 配置。settings.yml 里 limiter 已关闭：这个服务只挂在
+# compose 内网给本系统调用，不对外，限流由调用方（后端检索模块的信号量与缓存）负责。
+# 保留这份文件是镜像挂载路径的完整性要求；以后若要把检索服务对外开放，先在这里启用限流。
+
+[real_ip]
+# 容器只在内网可达，没有外层反代：不信任任何 X-Forwarded-* 头
+X_FORWARDED_FOR = ""
+X_REAL_IP = ""

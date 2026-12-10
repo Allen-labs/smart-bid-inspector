@@ -284,9 +284,15 @@ async def test_notifications_list_and_mark_read(client):
         )
         await session.commit()
 
-    listed = await client.get("/api/notifications", params={"unread_only": 1, "page": 1, "page_size": 50})
-    assert listed.status_code == 200, listed.text
-    target = next(item for item in listed.json()["items"] if item["title"] == f"测试通知 {marker}")
+    # 全量跑时前面用例留下的未读通知可能把这条挤出首页：按标题翻页找，找不到时给出可读的断言
+    target = None
+    for page in range(1, 6):
+        listed = await client.get("/api/notifications", params={"unread_only": 1, "page": page, "page_size": 50})
+        assert listed.status_code == 200, listed.text
+        target = next((item for item in listed.json()["items"] if item["title"] == f"测试通知 {marker}"), None)
+        if target is not None:
+            break
+    assert target is not None, "通知列表里找不到刚发出的那条"
     assert target["read_at"] is None
     assert target["event"] == "run.finished" and target["event_name"]
     assert target["link"] == f"/test/{marker}"

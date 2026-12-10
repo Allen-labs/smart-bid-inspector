@@ -60,7 +60,7 @@ async def main() -> None:
         else:
             response = await client.post(
                 "/api/auth/setup",
-                json={"username": args.username, "display_name": "演示管理员", "password": args.password},
+                json={"username": args.username, "display_name": "系统管理员", "password": args.password},
             )
             action = "初始化管理员并登录"
         record(action, response.status_code in (200, 201), f"{args.username}：{response.status_code}")

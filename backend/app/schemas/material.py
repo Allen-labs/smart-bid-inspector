@@ -45,6 +45,7 @@ class ProjectOut(BaseModel):
     procurement_mode: str | None
     jurisdiction: str
     industry: str | None = None
+    industry_name: str | None = None
     group_name: str | None = None
     stage: str
     created_at: datetime

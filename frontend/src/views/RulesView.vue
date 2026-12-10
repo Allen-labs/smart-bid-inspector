@@ -1,142 +1,219 @@
 <script setup lang="ts">
 /**
- * 规则库页：回答“系统按什么规则找线索，规则合不合我的实际”。
- * 结构：九类特征总览 + 招标文件体检七类情形（A1–A7） -> 规则包 -> 规则列表（行内展开明细与阈值调节）+ 改动记录。
+ * 规则库页：回答“系统按什么规则找线索，这条规则现在是什么设置”。
+ * 数据全部来自 /api/rules：停用与强度存在后端，下一次分析起生效；命中数来自各项目最近一次分析。
+ * 结构：页头（规则包版本）→ 阶段与筛选 → 左类别目录 + 右规则列表（行内展开明细）。
+ * 没有维护权限时整页只读；规则包导入走 /api/knowledge/rules/import。
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { BookOpen, ChevronDown, ChevronRight, Lock, RotateCcw, Search, SlidersHorizontal, Upload } from '@lucide/vue'
+import { BookOpen, ChevronDown, ChevronRight, Gavel, Lock, RotateCcw, Search, SlidersHorizontal, Upload } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { useRoute } from 'vue-router'
+import { toast } from 'vue-sonner'
 
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
 import RuleCategoryOverview from '@/components/rules/RuleCategoryOverview.vue'
-import RuleChangeLog from '@/components/rules/RuleChangeLog.vue'
 import RuleDetailRow from '@/components/rules/RuleDetailRow.vue'
-import RulePackBar from '@/components/rules/RulePackBar.vue'
 import RulePackImportDialog from '@/components/rules/RulePackImportDialog.vue'
-import { categoryNameOf, ruleGradeClasses, sanitizeRuleText } from '@/components/rules/ruleLabels'
+import { ruleGradeClasses, sanitizeRuleText, STAGE_LABEL, STRENGTH_LABEL } from '@/components/rules/ruleLabels'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Segmented, type SegmentOption } from '@/components/ui/segmented'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Switch } from '@/components/ui/switch'
 import { useAuth } from '@/composables/useAuth'
 import AppShell from '@/layouts/AppShell.vue'
-import PageHeader from '@/components/common/PageHeader.vue'
 import { ruleLibrarySource } from '@/lib/data'
-import type { RuleInput } from '@/lib/types/library'
+import type { Rule, RuleStage, RuleStrength } from '@/lib/types/library'
 
 const auth = useAuth()
+const route = useRoute()
 const queryClient = useQueryClient()
 const canMaintain = computed(() => auth.has('rule.maintain'))
 
-const selectedCategory = ref('')
-const selectedPack = ref('')
-const statusFilter = ref<'all' | 'enabled' | 'disabled'>('all')
-const keyword = ref('')
-const expandedRuleId = ref<string | null>(null)
-const feedbackText = ref('')
+/* ---------------------------------- 取数 ---------------------------------- */
 
 const libraryQuery = useQuery({
   queryKey: ['rules', 'library'],
   queryFn: () => ruleLibrarySource.getLibrary(),
   retry: false,
 })
+const library = computed(() => libraryQuery.data.value ?? null)
 
-const library = computed(() => libraryQuery.data.value)
-/** 导入规则包 */
+/** 导入规则包（POST /api/knowledge/rules/import） */
 const importOpen = ref(false)
 
+/** 一条规则的启停或强度改动：成功后让规则库重新拉取，界面上立刻看到后端的最新值 */
 const updateMutation = useMutation({
-  mutationFn: ({ id, input }: { id: string; input: RuleInput }) => ruleLibrarySource.updateRule(id, input),
-  onSuccess: async (updated) => {
-    feedbackText.value = `已更新规则 ${updated.id}（${sanitizeRuleText(updated.name)}）`
-    await queryClient.invalidateQueries({ queryKey: ['rules', 'library'] })
-    await libraryQuery.refetch()
+  mutationFn: ({ code, input }: { code: string; input: { enabled?: boolean; strength?: RuleStrength } }) =>
+    ruleLibrarySource.updateRule(code, input),
+  onSuccess: (updated, variables) => {
+    if (variables.input.enabled === false) {
+      toast.success(`已停用「${sanitizeRuleText(updated.name)}」，下一次分析起不再出这类线索`)
+    } else if (variables.input.enabled === true) {
+      toast.success(`已启用「${sanitizeRuleText(updated.name)}」，下一次分析起恢复出线索`)
+    } else if (variables.input.strength) {
+      toast.success(`「${sanitizeRuleText(updated.name)}」已调整为${STRENGTH_LABEL[variables.input.strength]}，下一次分析起生效`)
+    }
+    void queryClient.invalidateQueries({ queryKey: ['rules', 'library'] })
+  },
+  onError: (error) => {
+    toast.error('没有保存成功，规则库还是原来的设置', { description: error instanceof Error ? error.message : '请重试' })
   },
 })
 
-const filteredRules = computed(() => {
-  const list = library.value?.rules ?? []
+/* ---------------------------------- 筛选 ---------------------------------- */
+
+type StageFilter = 'all' | RuleStage
+const stageFilter = ref<StageFilter>('all')
+// 从知识库点「这一类的比对规则」跳过来时带 ?category=B1，进来就直接筛好
+const selectedCategory = ref(typeof route.query.category === 'string' ? route.query.category : '')
+const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
+const onlyDisabled = ref(false)
+const onlyStatutory = ref(false)
+const expandedRuleCode = ref<string | null>(null)
+
+const stageOptions = computed<SegmentOption[]>(() => [
+  { value: 'all', label: '全部', count: library.value?.total ?? 0 },
+  { value: 'pre', label: STAGE_LABEL.pre, count: library.value?.counts.pre ?? 0 },
+  { value: 'mid', label: STAGE_LABEL.mid, count: library.value?.counts.mid ?? 0 },
+])
+
+const filteredRules = computed<Rule[]>(() => {
+  const list = library.value?.items ?? []
   const q = keyword.value.trim().toLowerCase()
   return list.filter((rule) => {
+    if (stageFilter.value !== 'all' && rule.stage !== stageFilter.value) return false
     if (selectedCategory.value && rule.category !== selectedCategory.value) return false
-    if (selectedPack.value && rule.pack !== selectedPack.value) return false
-    if (statusFilter.value === 'enabled' && !rule.enabled) return false
-    if (statusFilter.value === 'disabled' && rule.enabled) return false
+    if (onlyDisabled.value && rule.enabled) return false
+    if (onlyStatutory.value && !rule.statutory) return false
     if (q) {
-      const hitId = rule.id.toLowerCase().includes(q)
+      const hitCode = rule.code.toLowerCase().includes(q)
       const hitName = sanitizeRuleText(rule.name).toLowerCase().includes(q)
-      const hitCat = categoryNameOf(rule.category).toLowerCase().includes(q)
-      if (!hitId && !hitName && !hitCat) return false
+      const hitBasis = sanitizeRuleText(rule.basis).toLowerCase().includes(q)
+      if (!hitCode && !hitName && !hitBasis) return false
     }
     return true
   })
 })
 
 const hasActiveFilters = computed(
-  () => Boolean(selectedCategory.value || selectedPack.value || statusFilter.value !== 'all' || keyword.value.trim()),
+  () =>
+    stageFilter.value !== 'all' ||
+    Boolean(selectedCategory.value) ||
+    Boolean(keyword.value.trim()) ||
+    onlyDisabled.value ||
+    onlyStatutory.value,
 )
 
 function resetFilters() {
+  stageFilter.value = 'all'
   selectedCategory.value = ''
-  selectedPack.value = ''
-  statusFilter.value = 'all'
   keyword.value = ''
+  onlyDisabled.value = false
+  onlyStatutory.value = false
 }
 
-function toggleExpand(ruleId: string) {
-  expandedRuleId.value = expandedRuleId.value === ruleId ? null : ruleId
+function selectCategory(key: string) {
+  // 再点一次同一个类别恢复全部
+  selectedCategory.value = selectedCategory.value === key ? '' : key
 }
 
-function onToggleEnabled(ruleId: string, enabled: boolean) {
+/* ---------------------------------- 左侧类别目录 ---------------------------------- */
+
+/** 选中类别的显示名：从分组里找，找不到就退回代号本身 */
+const selectedCategoryName = computed(() => {
+  if (!selectedCategory.value) return ''
+  for (const group of categoryGroups.value) {
+    const item = group.items.find((entry) => entry.category === selectedCategory.value)
+    if (item) return item.name
+  }
+  return selectedCategory.value
+})
+
+/** 类别按阶段分组统计：条数与停用数来自规则本身，不另造数据 */
+const categoryGroups = computed(() => {
+  const items = library.value?.items ?? []
+  const stages: Array<{ key: RuleStage; title: string }> = [
+    { key: 'pre', title: STAGE_LABEL.pre },
+    { key: 'mid', title: STAGE_LABEL.mid },
+  ]
+  return stages
+    .map(({ key, title }) => {
+      const rules = items.filter((rule) => rule.stage === key)
+      const byCategory = new Map<string, { category: string; name: string; total: number; disabled: number }>()
+      for (const rule of rules) {
+        const bucket = byCategory.get(rule.category) ?? { category: rule.category, name: rule.category_name, total: 0, disabled: 0 }
+        bucket.total += 1
+        if (!rule.enabled) bucket.disabled += 1
+        byCategory.set(rule.category, bucket)
+      }
+      return { key, title, items: [...byCategory.values()] }
+    })
+    .filter((group) => group.items.length > 0)
+})
+
+/* ---------------------------------- 行为 ---------------------------------- */
+
+function toggleExpand(code: string) {
+  expandedRuleCode.value = expandedRuleCode.value === code ? null : code
+}
+
+function onToggleEnabled(rule: Rule, enabled: boolean) {
   if (!canMaintain.value) return
-  updateMutation.mutate({ id: ruleId, input: { enabled } })
+  updateMutation.mutate({ code: rule.code, input: { enabled } })
 }
 
-function onSaveThresholds(ruleId: string, thresholds: Record<string, number>) {
-  if (!canMaintain.value) return
-  updateMutation.mutate({ id: ruleId, input: { thresholds } })
+function onSetStrength(rule: Rule, strength: RuleStrength) {
+  if (!canMaintain.value || rule.strength === strength) return
+  updateMutation.mutate({ code: rule.code, input: { strength } })
+}
+
+/** 展开一行时顺带把这一行滚到可见位置，长列表里不会展开到屏幕外 */
+function onRowKeydown(event: KeyboardEvent, code: string) {
+  if (event.key === 'Enter' || event.key === ' ') {
+    event.preventDefault()
+    toggleExpand(code)
+  }
 }
 </script>
 
 <template>
   <AppShell>
     <div class="space-y-5">
-      <PageHeader title="规则库" description="系统按哪条规则去比对、这条规则有多硬；规则可查、可调阈值，改动留痕">
+      <PageHeader
+        title="规则库"
+        :description="library
+          ? `招标文件规则 ${library.counts.pre} 条、投标文件规则 ${library.counts.mid} 条；停用与强度在下一次分析起生效`
+          : '招标文件规则与投标文件规则的启停与强度；改动在下一次分析起生效'"
+      >
         <template #actions>
-          <Button variant="outline" @click="importOpen = true">
+          <span v-if="library" class="mr-1 hidden items-center gap-1.5 text-xs text-muted-foreground lg:inline-flex" title="当前生效的领域规则包与版本">
+            <span class="num rounded-sm border border-border bg-card px-1.5 py-0.5">{{ library.pack }}</span>
+            <span>领域规则包</span>
+            <span class="num">版本 {{ library.version }}</span>
+          </span>
+          <!-- 导入接口要求规则维护权限，没有权限的人不给入口，免得点了才知道不行 -->
+          <Button v-if="canMaintain" variant="outline" @click="importOpen = true">
             <Upload :size="15" :stroke-width="1.75" aria-hidden="true" />
             导入规则包
           </Button>
         </template>
       </PageHeader>
+
       <!-- 加载骨架 -->
       <template v-if="libraryQuery.isPending.value">
-        <div class="panel p-5 space-y-3">
-          <Skeleton class="h-5 w-40" />
-          <div class="grid grid-cols-3 gap-3 xl:grid-cols-9">
-            <Skeleton v-for="n in 9" :key="n" class="h-24 w-full" />
-          </div>
-        </div>
-        <div class="panel p-5 space-y-3">
-          <Skeleton class="h-5 w-32" />
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-            <Skeleton v-for="n in 5" :key="n" class="h-28 w-full" />
-          </div>
-        </div>
         <div class="panel p-5 space-y-3">
           <Skeleton class="h-8 w-72" />
           <Skeleton v-for="n in 6" :key="n" class="h-11 w-full" />
         </div>
       </template>
 
-      <!-- 出错重试 -->
-      <ErrorNotice
-        v-else-if="libraryQuery.isError.value"
-        :error="libraryQuery.error.value"
-        @retry="libraryQuery.refetch()"
-      />
+      <!-- 出错重试：规则库没有本地替身，后端连不上就直说 -->
+      <ErrorNotice v-else-if="libraryQuery.isError.value" :error="libraryQuery.error.value" @retry="libraryQuery.refetch()" />
 
       <!-- 正常内容 -->
       <template v-else-if="library">
@@ -148,8 +225,8 @@ function onSaveThresholds(ruleId: string, thresholds: Record<string, number>) {
               <div class="min-w-0">
                 <p class="text-[13px] font-semibold text-foreground">规则库：机器怎么判</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
-                  一条条可执行的比对规则：编号、所属特征、规则等级、判定信号与阈值。分析时由规则引擎逐条执行，
-                  命中就产出一条线索。这里改的是“判不判、判多重”。
+                  一条条可执行的比对规则：编号、所属特征、等级、判定信号与依据。分析时逐条执行，命中就产出一条线索。
+                  这里改的是「判不判、判多重」，停用与强度在下一次分析起生效；已经出的结论与报告不变。
                 </p>
               </div>
             </div>
@@ -173,41 +250,31 @@ function onSaveThresholds(ruleId: string, thresholds: Record<string, number>) {
           </div>
         </section>
 
-        <!-- 规则包 -->
-        <RulePackBar
-          :packs="library.packs"
-          :selected-pack="selectedPack"
-          @select="(key) => (selectedPack = key)"
-        />
-
-        <!-- 左分类 + 右规则表 + 改动记录 -->
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
+          <!-- 左：分类目录 -->
           <div class="min-w-0 xl:col-span-3">
-            <RuleCategoryOverview
-              :stats="library.categories"
-              :selected-category="selectedCategory"
-              @select="(key) => (selectedCategory = key)"
-            />
+            <RuleCategoryOverview :groups="categoryGroups" :selected-category="selectedCategory" @select="selectCategory" />
           </div>
 
+          <!-- 右：规则列表 -->
           <div class="min-w-0 xl:col-span-9">
             <Panel
-              :title="selectedCategory ? `规则列表 · ${categoryNameOf(selectedCategory)}` : '规则列表'"
-              :description="`当前显示 ${filteredRules.length} / ${library.rules.length} 条，点击任意行展开判断逻辑与阈值`"
+              :title="selectedCategoryName ? `规则列表 · ${selectedCategoryName}` : '规则列表'"
+              :description="`当前显示 ${filteredRules.length} / ${library.items.length} 条，点击任意行展开依据与判定信号`"
               flush
             >
               <template #actions>
                 <span v-if="!canMaintain" class="inline-flex items-center gap-1 text-xs text-muted-foreground">
                   <Lock class="size-3.5" :stroke-width="1.75" />
-                  只有规则维护人员可以修改
+                  没有规则维护权限，这里只读
                 </span>
-                <span v-else-if="feedbackText" class="text-xs font-medium text-primary">
-                  {{ feedbackText }}
+                <span v-else-if="library.counts.disabled > 0" class="num text-xs text-muted-foreground">
+                  已停用 {{ library.counts.disabled }} 条
                 </span>
               </template>
 
               <!-- 筛选条 -->
-              <div class="flex flex-wrap items-center justify-between gap-3 border-t border-b border-border bg-muted/30 px-5 py-3">
+              <div class="flex flex-wrap items-center justify-between gap-3 border-y border-border bg-muted/30 px-5 py-3">
                 <div class="relative w-full sm:w-72">
                   <Search
                     class="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -216,28 +283,31 @@ function onSaveThresholds(ruleId: string, thresholds: Record<string, number>) {
                   <Input
                     v-model="keyword"
                     type="search"
-                    placeholder="按规则编号、名称或特征搜索"
+                    placeholder="按编号、名称或依据搜索"
                     class="h-8 pl-8 text-xs"
                   />
                 </div>
 
                 <div class="flex flex-wrap items-center gap-2">
-                  <div class="inline-flex rounded-sm border border-border bg-card p-0.5 text-xs">
-                    <button
-                      v-for="opt in [
-                        { key: 'all', label: '全部' },
-                        { key: 'enabled', label: '已启用' },
-                        { key: 'disabled', label: '已停用' },
-                      ] as const"
-                      :key="opt.key"
-                      type="button"
-                      class="rounded-sm px-2.5 py-1 font-medium transition-colors"
-                      :class="statusFilter === opt.key ? 'bg-primary text-primary-foreground' : 'text-muted-foreground hover:text-foreground'"
-                      @click="statusFilter = opt.key"
-                    >
-                      {{ opt.label }}
-                    </button>
-                  </div>
+                  <Segmented v-model="stageFilter" :options="stageOptions" />
+
+                  <label
+                    data-test="filter-disabled"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors select-none"
+                    :class="onlyDisabled ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'"
+                  >
+                    <input v-model="onlyDisabled" type="checkbox" class="sr-only" />
+                    已停用
+                  </label>
+                  <label
+                    data-test="filter-statutory"
+                    class="inline-flex cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 py-1.5 text-xs transition-colors select-none"
+                    :class="onlyStatutory ? 'border-primary bg-primary-soft font-medium text-primary' : 'border-border bg-card text-muted-foreground hover:text-foreground'"
+                  >
+                    <input v-model="onlyStatutory" type="checkbox" class="sr-only" />
+                    <Gavel class="size-3.5" :stroke-width="1.75" />
+                    法定情形
+                  </label>
 
                   <Button
                     v-if="hasActiveFilters"
@@ -270,84 +340,105 @@ function onSaveThresholds(ruleId: string, thresholds: Record<string, number>) {
                 <table class="w-full border-collapse text-left text-sm">
                   <thead>
                     <tr class="border-b border-border bg-muted/50 text-xs font-medium text-muted-foreground">
-                      <th class="w-[108px] px-4 py-2.5">编号</th>
-                      <th class="min-w-[280px] px-3 py-2.5">规则名称</th>
-                      <th class="w-[130px] px-3 py-2.5">所属特征</th>
-                      <th class="w-[150px] px-3 py-2.5">规则等级</th>
-                      <th class="w-[96px] px-3 py-2.5 text-right">近期命中</th>
-                      <th class="w-[68px] px-4 py-2.5 text-right">启用</th>
+                      <th class="w-[104px] px-4 py-2.5">编号</th>
+                      <th class="min-w-[260px] px-3 py-2.5">特征名称</th>
+                      <th class="w-[122px] px-3 py-2.5">所属类别</th>
+                      <th class="w-[132px] px-3 py-2.5">等级</th>
+                      <th class="w-[92px] px-3 py-2.5">强度</th>
+                      <th class="w-[88px] px-3 py-2.5 text-right">近期命中</th>
+                      <th class="w-[64px] px-4 py-2.5 text-right">启用</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <template v-for="rule in filteredRules" :key="rule.id">
+                    <template v-for="rule in filteredRules" :key="rule.code">
                       <tr
-                        :data-rule-id="rule.id"
+                        :data-rule-id="rule.code"
                         tabindex="0"
                         class="cursor-pointer border-b border-border transition-colors hover:bg-muted/50 focus-visible:bg-primary-soft/40 focus-visible:outline-none"
-                        :class="expandedRuleId === rule.id ? 'bg-primary-soft/40' : 'even:bg-muted/20'"
-                        @click="toggleExpand(rule.id)"
-                        @keydown.enter.prevent="toggleExpand(rule.id)"
-                        @keydown.space.prevent="toggleExpand(rule.id)"
+                        :class="expandedRuleCode === rule.code ? 'bg-primary-soft/40' : 'even:bg-muted/20'"
+                        @click="toggleExpand(rule.code)"
+                        @keydown="onRowKeydown($event, rule.code)"
                       >
                         <td class="px-4 py-2.5 align-middle whitespace-nowrap">
                           <div class="flex items-center gap-1.5">
                             <component
-                              :is="expandedRuleId === rule.id ? ChevronDown : ChevronRight"
+                              :is="expandedRuleCode === rule.code ? ChevronDown : ChevronRight"
                               class="size-3.5 shrink-0 text-muted-foreground"
                               :stroke-width="1.75"
                             />
-                            <span class="num text-xs font-medium tracking-[0.06em] text-foreground">
-                              {{ rule.id }}
-                            </span>
+                            <span class="num text-xs font-medium tracking-[0.06em] text-foreground">{{ rule.code }}</span>
                           </div>
                         </td>
                         <td class="px-3 py-2.5 align-middle text-[13px] leading-[1.55] font-medium text-foreground">
-                          {{ sanitizeRuleText(rule.name) }}
+                          <div class="flex items-center gap-2">
+                            <span class="min-w-0">{{ sanitizeRuleText(rule.name) }}</span>
+                            <span
+                              v-if="rule.statutory"
+                              class="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground"
+                            >
+                              <Gavel class="size-3" :stroke-width="1.75" aria-hidden="true" />
+                              法定
+                            </span>
+                          </div>
                         </td>
                         <td class="px-3 py-2.5 align-middle text-[13px] text-muted-foreground">
-                          {{ categoryNameOf(rule.category) }}
+                          {{ rule.category_name }}
                         </td>
                         <td class="px-3 py-2.5 align-middle whitespace-nowrap">
                           <span class="inline-flex shrink-0 items-center gap-1.5 px-0.5 text-[13px] font-medium" :class="ruleGradeClasses(rule.grade)">
                             <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
                             {{ rule.grade }}
                           </span>
-                          <span v-if="rule.statutory" class="ml-2 rounded-full bg-muted px-1.5 py-0.5 text-[12px] text-muted-foreground">法定</span>
                         </td>
-                        <td class="num px-3 py-2.5 text-right align-middle text-[13px] font-medium text-foreground">
-                          {{ rule.hits_recent }}
+                        <td class="px-3 py-2.5 align-middle" @click.stop>
+                          <!-- 强度直接改：保存到后端，下一次分析起生效。单字标签避免列宽换行，全称在详情里 -->
+                          <div class="inline-flex rounded-sm border border-border bg-card p-0.5">
+                            <button
+                              v-for="option in [
+                                { value: 'strong' as const, label: '强', full: STRENGTH_LABEL.strong },
+                                { value: 'weak' as const, label: '弱', full: STRENGTH_LABEL.weak },
+                              ]"
+                              :key="option.value"
+                              type="button"
+                              class="w-9 rounded-sm py-0.5 text-xs transition-colors"
+                              :class="rule.strength === option.value
+                                ? 'bg-primary-soft font-medium text-primary'
+                                : 'text-muted-foreground hover:text-foreground'"
+                              :disabled="!canMaintain || updateMutation.isPending.value"
+                              :aria-label="`把规则 ${rule.code} 的强度调成${option.full}`"
+                              :title="option.full"
+                              @click="onSetStrength(rule, option.value)"
+                            >
+                              {{ option.label }}
+                            </button>
+                          </div>
                         </td>
-                        <td class="num px-3 py-2.5 text-right align-middle text-[12px] text-muted-foreground">
-                          {{ rule.false_reports }}
+                        <td class="num px-3 py-2.5 text-right align-middle text-[13px] font-medium" :class="rule.hits > 0 ? 'text-foreground' : 'text-foreground-3'">
+                          {{ rule.hits }}
                         </td>
                         <td class="px-4 py-2.5 text-right align-middle" @click.stop>
                           <Switch
                             :model-value="rule.enabled"
                             :disabled="!canMaintain || updateMutation.isPending.value"
-                            :aria-label="`启停规则 ${rule.id}`"
-                            @update:model-value="(val: boolean) => onToggleEnabled(rule.id, val)"
+                            :aria-label="`启停规则 ${rule.code}`"
+                            @update:model-value="(val: boolean) => onToggleEnabled(rule, val)"
                           />
                         </td>
                       </tr>
 
-                      <RuleDetailRow
-                        v-if="expandedRuleId === rule.id"
-                        :rule="rule"
-                        :can-maintain="canMaintain"
-                        :saving="updateMutation.isPending.value"
-                        @save-thresholds="onSaveThresholds"
-                      />
+                      <RuleDetailRow v-if="expandedRuleCode === rule.code" :rule="rule" />
                     </template>
                   </tbody>
                 </table>
               </div>
             </Panel>
           </div>
-
         </div>
 
-        <!-- 改动记录：单独一行，读起来才不挤 -->
-        <RuleChangeLog :changes="library.changes" />
+        <!-- 规则包导入：校验与入库在后端，导入成功的说明写在对话框里 -->
+        <p class="px-1 text-xs leading-[1.65] text-muted-foreground">
+          命中数是各项目最近一次分析里这条规则出的线索条数（人工排除的不算）；改动的启停与强度只影响下一次分析。
+        </p>
       </template>
     </div>
     <RulePackImportDialog v-model:open="importOpen" />

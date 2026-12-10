@@ -172,7 +172,7 @@ const OUTCOME_CLASS: Record<AuditOutcome, string> = {
                 <TableCell class="text-[13px] text-foreground">{{ entry.actor }}</TableCell>
                 <TableCell class="text-[13px] text-foreground">{{ entry.action }}</TableCell>
                 <TableCell class="max-w-0 text-[13px] text-muted-foreground">
-                  <span class="block truncate" :title="entry.target">{{ entry.target }}</span>
+                  <span class="block truncate" :title="entry.target">{{ entry.target || '—' }}</span>
                 </TableCell>
                 <TableCell class="pr-5">
                   <span class="inline-flex items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium" :class="OUTCOME_CLASS[entry.outcome]">

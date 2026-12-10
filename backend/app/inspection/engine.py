@@ -12,10 +12,12 @@ from sqlalchemy import select, update
 
 from app.core import db
 from app.core.config import get_settings
-from app.inspection import mid, pre, self_check
+from app.inspection import external_clues, mid, pre, self_check, synthesis
 from app.inspection import policy as policy_module
 from app.inspection.common import Draft, Loaded
 from app.inspection.recorder import Recorder, RunCancelled
+from app.inspection.tools import ToolRunner
+from app.knowledge.rules import rule_states
 from app.llm.client import first_provider
 from app.models import Bidder, Document, Finding, Project, Run, RunStep
 
@@ -107,9 +109,24 @@ async def execute_run(run_id: str) -> None:
 
         loaded = [_loaded(document, bidders) for document in documents]
         recorder = Recorder(factory, run_id, _should_cancel)
+        # 这一次运行的只读工具：检索已发布的法规、取招标文件条款的上下文。标前、标中、项目级研判共用，
+        # 所以预算、缓存与调用留痕都是同一份。模型据此能查到知识库里已发布的依据，而不是只凭规则包里的一行字。
+        runner = ToolRunner(
+            session_factory=factory,
+            domain=getattr(project_row, "industry", None),
+            project_id=project_id,
+        )
+        # 规则库里的启停与强度：这一次分析照此执行。读不到就按规则包的默认设置走，不拦分析。
+        # 不按项目行业筛：规则条目都登记在领域包名下，项目上的行业只用于项目知识检索，两者不是一回事
+        rule_state: dict[str, dict] = {}
+        try:
+            async with factory() as rule_session:
+                rule_state = await rule_states(rule_session)
+        except Exception as exc:  # noqa: BLE001 - 规则库读不出来不影响分析，按规则包默认值执行
+            log.warning("读取规则库的启停与强度失败，按规则包默认设置分析：%s: %s", type(exc).__name__, str(exc)[:160])
         if stage == "pre":
             drafts, summary = await pre.inspect_pre(
-                [d for d in loaded if d.role == "tender"], recorder, first_provider()
+                [d for d in loaded if d.role == "tender"], recorder, first_provider(), runner, rule_state
             )
         else:
             # 分析策略：哪些线索送模型、送几条、判断的稳定程度。没配置过时用默认值。
@@ -119,6 +136,18 @@ async def execute_run(run_id: str) -> None:
                     active_policy = await policy_module.load(policy_session)
             except Exception:  # noqa: BLE001 - 读不到策略不拦分析，按默认值执行
                 log.warning("读取分析策略失败，按默认策略执行")
+            # 企业登记信息与历史投标记录有没有，决定“供应商关联关系”“陪标”两类是已核还是未核
+            try:
+                async with factory() as fact_session:
+                    external = await external_clues.fact_coverage(fact_session, project_id)
+            except Exception as exc:  # noqa: BLE001 - 读不到外部事实不拦分析，按“未核”处理
+                log.warning("读取外部事实失败：%s: %s", type(exc).__name__, str(exc)[:160])
+                external = {}
+
+            async def extra(doc_drafts: list[Draft]) -> tuple[list[Draft], dict[str, int]]:
+                async with factory() as fact_session:
+                    return await external_clues.external_drafts(fact_session, project_id, bidders, doc_drafts)
+
             drafts, summary = await mid.inspect_mid(
                 [d for d in loaded if d.role == "bid"],
                 [d for d in loaded if d.role == "tender"],
@@ -128,6 +157,10 @@ async def execute_run(run_id: str) -> None:
                 [d for d in loaded if d.role == "evaluation"],
                 policy=active_policy,
                 temperature=active_policy.temperature,
+                extra_drafts=extra,
+                external=external,
+                tools=runner,
+                rule_state=rule_state,
             )
 
         # 输出前自查：核对每条线索能否回到原件、跨投标人是否列齐双方出处、
@@ -136,6 +169,8 @@ async def execute_run(run_id: str) -> None:
         page_counts = {
             document.id: int(getattr(document, "page_count", 0) or 0) for document in documents
         }
+        # 外部事实来的线索，证据指向企业信息快照之类的来源，不在材料清单里；自查要认得它们
+        page_counts.update({str(key): 0 for key in (summary.get("evidence_sources") or {})})
         report = self_check.check(drafts, page_counts, summary)
         summary["self_check"] = report.as_dict()
         await recorder.finish(
@@ -148,14 +183,29 @@ async def execute_run(run_id: str) -> None:
             status="done" if not report.issues else "failed",
         )
 
+        # 项目级研判：把线索讲成评审人员看得懂的结论，每条推理都落到线索序号上。
+        # 没有模型、或模型的推理都找不到依据时，如实写原因并退回评级理由；风险等级不受这一步影响。
+        summary["judgement"] = await synthesis.run(
+            stage,
+            drafts,
+            summary,
+            recorder,
+            first_provider() if (model_on or stage == "pre") else None,
+            runner,
+        )
+
         async with factory() as session:
             for draft in drafts:
                 session.add(_finding(run_id, project_id, stage, draft))
             parsed_ids = {doc.document_id: doc.parsed is not None for doc in loaded}
             loaded_by_id = {doc.document_id: doc for doc in loaded}
+            # 只回写本次分析真正解析过的材料：招标文件分析只解析招标资料，投标文件分析会同时解析
+            # 招标资料（用于排除照录的模板段落）与投标、评标材料。否则招标分析会把上一次投标分析
+            # 解析好的材料一律标成“解析失败”，追踪里出现“5 份投标文件解析失败、却有 13 条文本线索”。
+            touched = {"tender"} if stage == "pre" else {"tender", "bid", "evaluation"}
             for document in documents:
                 row = await session.get(Document, document.id)
-                if row is None or document.role == "platform":
+                if row is None or document.role == "platform" or document.role not in touched:
                     continue
                 if document.role == "evaluation":
                     # 评标打分表不走统一解析器，由打分分析模块单独读取（读取失败记在 Loaded.error，

@@ -1,5 +1,8 @@
 <script setup lang="ts">
-/** 顶栏：左边是当前页的标题与一句话说明，右边是搜索、通知、深浅色和账号。 */
+/**
+ * 顶栏：左边是面包屑（你在哪），右边是搜索、通知、深浅色和账号。
+ * 页面标题与一句话说明放在页面自己的页头里，顶栏不再重复一遍大标题。
+ */
 import { Compass, LogOut, Menu, Moon, Search, Sun, UserRound } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
@@ -16,7 +19,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/composables/useAuth'
+import { useCrumb } from '@/composables/useCrumb'
 import { displayNameOf } from '@/lib/identity'
+import { PROJECT_TABS } from '@/nav'
 import { useTheme } from '@/lib/theme'
 
 const route = useRoute()
@@ -26,9 +31,20 @@ defineEmits<{ toggleNav: []; openPalette: [] }>()
 const { theme, toggleTheme } = useTheme()
 const auth = useAuth()
 const accountOpen = ref(false)
+const { extra } = useCrumb()
 
-const title = computed(() => String(route.meta.title ?? '慧眼识标'))
-const note = computed(() => String(route.meta.note ?? ''))
+/** 项目工作区里，当前这一层是页签名（材料 / 分析 / 报告），不是笼统的“项目” */
+const title = computed(() => {
+  if (route.name === 'project') {
+    const tab = PROJECT_TABS.find((item) => item.key === route.params.tab)
+    if (tab) return tab.label
+  }
+  return String(route.meta.title ?? '慧眼识标')
+})
+const parent = computed(() => {
+  const value = route.meta.parent as { label: string; to: string } | undefined
+  return value && value.to !== route.path ? value : null
+})
 /** 管理员账号统一显示“系统管理员”，不把个人姓名带到界面。 */
 const displayName = computed(() => (auth.user.value ? displayNameOf(auth.user.value) : ''))
 
@@ -47,13 +63,24 @@ async function logout() {
 
 <template>
   <header data-topbar class="sticky top-0 z-20 flex h-14 shrink-0 items-center justify-between gap-4 border-b border-border bg-card px-4 sm:px-6">
-    <div class="flex min-w-0 items-baseline gap-3">
-      <Button variant="ghost" size="icon-sm" class="lg:hidden self-center" aria-label="打开导航" @click="$emit('toggleNav')">
+    <nav class="flex min-w-0 items-center gap-2 text-[13px]" aria-label="面包屑">
+      <Button variant="ghost" size="icon-sm" class="lg:hidden" aria-label="打开导航" @click="$emit('toggleNav')">
         <Menu :size="16" :stroke-width="1.75" />
       </Button>
-      <h1 class="truncate text-[20px] leading-tight font-semibold tracking-tight text-foreground">{{ title }}</h1>
-      <span v-if="note" class="hidden truncate text-[12.5px] text-muted-foreground sm:inline">{{ note }}</span>
-    </div>
+      <template v-if="parent">
+        <RouterLink :to="parent.to" class="shrink-0 text-muted-foreground transition-colors duration-150 hover:text-foreground">
+          {{ parent.label }}
+        </RouterLink>
+        <span class="text-foreground-3" aria-hidden="true">/</span>
+      </template>
+      <template v-if="extra && extra.to">
+        <RouterLink :to="extra.to" class="max-w-[280px] truncate text-muted-foreground transition-colors duration-150 hover:text-foreground">
+          {{ extra.label }}
+        </RouterLink>
+        <span class="text-foreground-3" aria-hidden="true">/</span>
+      </template>
+      <span class="truncate font-medium text-foreground" aria-current="page">{{ title }}</span>
+    </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
       <button

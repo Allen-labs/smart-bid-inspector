@@ -16,8 +16,8 @@ import logging
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, Form, Query, Request, UploadFile
-from sqlalchemy import func, select
+from fastapi import APIRouter, Depends, File, Form, Query, Request, Response, UploadFile
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.audit.service import record
@@ -661,6 +661,24 @@ async def update_refresh_plan(
     spec = registry.get_spec(plan.verifier_id)
     project = await session.get(Project, plan.project_id) if plan.project_id else None
     return _plan_payload(plan, spec.name if spec else plan.verifier_id, project.name if project else None)
+
+
+@router.delete("/refresh-plans/{plan_id}", status_code=204)
+async def delete_refresh_plan(
+    plan_id: str,
+    request: Request,
+    session: AsyncSession = Depends(db.get_session),
+) -> Response:
+    """删除一个刷新计划；已经跑过的执行记录一并删除，不留孤儿记录。"""
+    plan = await session.get(RefreshPlan, plan_id)
+    if plan is None:
+        raise not_found("刷新计划", plan_id)
+    before = {"verifier_id": plan.verifier_id, "project_id": plan.project_id, "interval_days": plan.interval_days}
+    await session.execute(delete(RefreshRun).where(RefreshRun.plan_id == plan.id))
+    await session.delete(plan)
+    await record(session, _user(request), "refresh_plan.delete", "refresh_plan", plan_id, before, None, ip=access.client_ip(request))
+    await session.commit()
+    return Response(status_code=204)
 
 
 @router.post("/refresh-plans/{plan_id}/run")

@@ -139,7 +139,7 @@ const testMutation = useMutation({
                 <template v-else> · 不限期</template>
               </p>
               <p class="mt-0.5 text-[12px] text-foreground-3">
-                由 {{ item.created_by }} 于 {{ formatTime(item.created_at, false) }} 录入
+                {{ item.created_by && item.created_by !== '—' ? `由 ${item.created_by} 于 ${formatTime(item.created_at, false)} 录入` : `于 ${formatTime(item.created_at, false)} 录入` }}
                 <template v-if="item.last_used_at"> · 最近使用 {{ formatTime(item.last_used_at) }}</template>
               </p>
             </div>

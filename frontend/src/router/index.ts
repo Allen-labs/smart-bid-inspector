@@ -2,9 +2,11 @@ import { createRouter, createWebHistory } from 'vue-router'
 
 import { UNAUTHORIZED_EVENT } from '@/lib/api'
 import { useAuth } from '@/composables/useAuth'
+import { resetCrumb } from '@/composables/useCrumb'
 import { PROJECT_TABS } from '@/nav'
 
-// meta.title 按《产品用语表》；meta.note 是页头的一句话说明；meta.public 表示不需要登录。
+// meta.title 按《产品用语表》；meta.note 是页面自己页头里的一句话说明；meta.public 表示不需要登录。
+// meta.parent 是上一级（顶栏面包屑用）：页面标题由页面自己的页头承载，顶栏只说“你在哪”。
 // 项目里的页签写在路径里，分享出去也能回到同一处；列表筛选只用 status 一个参数。
 
 const PROJECT_PATH = '/projects/:id'
@@ -35,7 +37,7 @@ export const router = createRouter({
       path: '/projects/new',
       name: 'new-project',
       component: () => import('@/views/NewProjectView.vue'),
-      meta: { title: '新建项目', note: '填项目信息，上传材料', backTo: '/projects' },
+      meta: { title: '新建项目', note: '填项目信息，上传材料', backTo: '/projects', parent: { label: '项目', to: '/projects' } },
     },
     {
       path: `${PROJECT_PATH}`,
@@ -45,7 +47,17 @@ export const router = createRouter({
       path: `${PROJECT_PATH}/:tab(${projectTab})`,
       name: 'project',
       component: () => import('@/views/project/ProjectWorkspace.vue'),
-      meta: { title: '项目' },
+      meta: { title: '项目', parent: { label: '项目', to: '/projects' } },
+    },
+    // 旧的页签地址（书签、分享出去的链接）不能 404：
+    // 实体关系已并入分析页的视图切换，项目设置已收到页头右上角。
+    {
+      path: `${PROJECT_PATH}/entities`,
+      redirect: (to) => `/projects/${String(to.params.id ?? '')}/analysis?view=relations`,
+    },
+    {
+      path: `${PROJECT_PATH}/settings`,
+      redirect: (to) => `/projects/${String(to.params.id ?? '')}/analysis?settings=1`,
     },
     {
       path: '/knowledge',
@@ -66,10 +78,11 @@ export const router = createRouter({
       meta: { title: '智能体', note: '模型与规则怎么配合' },
     },
     {
+      // 模型服务已收进智能体页的分区。旧链接与书签仍要能落到原处，不能 404。
       path: '/models',
       name: 'models',
-      component: () => import('@/views/ModelSettingsView.vue'),
-      meta: { title: '模型服务', note: '分析与智能体共用的模型底座' },
+      redirect: { path: '/agent', query: { section: 'models' } },
+      meta: { title: '模型服务' },
     },
     {
       path: '/retrieval',
@@ -115,6 +128,7 @@ export const router = createRouter({
 // 标签页标题跟着页面走，多开标签时能分清
 router.afterEach((to) => {
   document.title = `${String(to.meta.title ?? '慧眼识标')} · 慧眼识标`
+  resetCrumb()
 })
 
 // 登录守卫：除公开页面外都要登录。

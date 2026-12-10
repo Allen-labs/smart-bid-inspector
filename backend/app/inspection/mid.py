@@ -10,20 +10,27 @@ from __future__ import annotations
 
 import asyncio
 import csv
+import logging
 import re
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import combinations
 
 from app.inspection import pair_judge, scoring
 from app.inspection import policy as policy_module
+from app.inspection import rule_state as rule_state_module
 from app.inspection.common import Draft, Evidence, Loaded
 from app.inspection.recorder import Recorder
 from app.inspection.rules import MidConfig, load_mid_config
+from app.inspection.tools import Clause, ToolRunner
 from app.inspection.units import Unit, split_units
 from app.llm import client
 from app.pipeline.parsing import parse
 from app.providers import registry
+
+log = logging.getLogger("inspector")
+
 
 # 规则、等级、依据、强度、阈值、平台表列名映射都来自领域包，代码里不写死
 MID: MidConfig = load_mid_config()
@@ -693,28 +700,36 @@ def _parties(draft: Draft) -> frozenset[str]:
 
 
 def _coverage(
-    drafts: list[Draft], has_platform: bool, has_evaluation: bool, tender: list[Loaded]
+    drafts: list[Draft],
+    has_platform: bool,
+    has_evaluation: bool,
+    tender: list[Loaded],
+    external: dict[str, bool] | None = None,
 ) -> list[dict]:
     """九类特征的核查状态。
 
     对每一类给出：类别、名称、状态（已核 / 未核）、命中条数、缺什么资料。
     “未核”不是没做，而是这一类依赖的资料没上传——必须如实告诉用户，
     否则“已检查 12 条线索”会让人以为八类都查过了。
+    企业关联与历史共同投标有没有核，看这个项目有没有对应的外部事实（企业登记信息、历史投标记录）。
     """
     hit_count: dict[str, int] = {}
     for draft in drafts:
         hit_count[draft.category] = hit_count.get(draft.category, 0) + 1
 
+    available = external or {}
     # 类别 → 缺什么资料。空字符串表示本系统只靠上传的投标文件就能判定。
     missing: dict[str, str] = {}
     if not has_platform:
-        missing["B1"] = "缺平台导出表（上传 IP、机器码、加密锁、保证金账户）"
+        missing["B1"] = "部分未核：缺平台导出表（上传 IP、制作机器码、加密锁号）"
         missing["B10"] = "缺平台导出表（保证金转出账户）"
     if not has_evaluation:
         missing["B5"] = "缺评标打分表"
-    missing["B6"] = "缺外部企业数据（工商、股东、高管），需人工核验或接入商业接口"
-    missing["B7"] = "缺评审记录与约谈/沟通记录"
-    missing["B8"] = "缺历史投标记录"
+    if not available.get("enterprise"):
+        missing["B6"] = "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照"
+    missing["B7"] = "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定"
+    if not available.get("history"):
+        missing["B8"] = "缺历史投标记录：需导入各投标人的历史共同投标项目"
 
     rows: list[dict] = []
     seen: set[str] = set()
@@ -737,29 +752,51 @@ def _coverage(
     return rows
 
 
-def _rate(drafts: list[Draft], bidders: int, has_platform: bool) -> tuple[str, str]:
-    """项目评级：按《需求梳理》5.5 的判定表。
+UNRATED = "暂无法评级"
+# 外部线索的来源：由引擎传入。拿文档比对已有的线索，返回外部事实转成的线索与它们的证据来源。
+ExtraDrafts = Callable[[list["Draft"]], Awaitable[tuple[list["Draft"], dict[str, int]]]]
 
-    - 重点核查：主体关联线索 ≥1 条，且行为线索 ≥2 条，且至少 1 条属于法定“视为串通”情形的强证据；
-    - 疑似异常：独立线索 ≥2 条，指向同一组投标人；
-    - 一般关注：仅 1 条线索；
-    - 暂无法评级：缺关键对照材料（只有一家投标文件、缺平台数据）；
-    - 未发现异常：已查范围内没有线索，写明已查范围。
+
+def _fact(draft: Draft) -> tuple[str, str, frozenset[str]]:
+    """这条线索对应哪一项事实：类别、事实细类、涉及的投标人。"""
+    return (draft.category, draft.fact_key or draft.rule_id, _parties(draft))
+
+
+def _clusters(drafts: list[Draft]) -> list[dict]:
+    """把线索连成关联组：甲与乙、乙与丙各有线索，三家算一组。
+
+    围标是团伙行为，拆成两两一对分别评级，每一对都只剩一两条线索，看不出全貌。
     """
-    if bidders < 2:
-        return "暂无法评级", "只有一家投标文件，不做跨主体判断，也不给项目评级。"
-    if not has_platform:
-        return (
-            "暂无法评级",
-            "缺平台数据（上传 IP、制作机器码、加密锁号），按判定表不做项目评级；已查范围内的线索仍逐条列出。",
-        )
-    if not drafts:
-        return "未发现异常", "已查范围内未发现围标串标线索。"
+    parent: dict[str, str] = {}
 
-    # 独立线索按特征计：同一特征下的多条证据指向同一事实只计 1 条，不同特征各计 1 条；
-    # 线索要指向同一组投标人才算数，所以按投标人组合分组，取线索最多的那一组。
-    groups: dict[frozenset[str], dict] = {}
+    def find(name: str) -> str:
+        while parent[name] != name:
+            parent[name] = parent[parent[name]]  # 路径减半
+            name = parent[name]
+        return name
+
+    parties_of: list[list[str]] = []
+    appearance: dict[str, int] = {}  # 投标人第一次出现的先后，组内名单按这个顺序读起来才顺
     for draft in drafts:
+        parties = sorted(_parties(draft)) or ["未标明投标人"]
+        parties_of.append(parties)
+        for name in [*dict.fromkeys(item.bidder_name for item in draft.evidence if item.bidder_name), *parties]:
+            appearance.setdefault(name, len(appearance))  # 按证据里出现的先后记名次
+        for name in parties:
+            parent.setdefault(name, name)
+        for other in parties[1:]:
+            parent[find(parties[0])] = find(other)
+    groups: dict[str, dict] = {}
+    for name in parent:
+        root = find(name)
+        group = groups.setdefault(
+            root, {"members": set(), "subject": set(), "behavior": set(), "statutory": False, "statutory_categories": set()}
+        )
+        group["members"].add(name)
+    for group in groups.values():
+        group["members"] = sorted(group["members"], key=appearance.__getitem__)
+    for draft, parties in zip(drafts, parties_of, strict=True):
+        group = groups[find(parties[0])]
         rule = MID.rules.get(draft.rule_id)
         kind = rule.kind if rule else "behavior"
         # 法定“视为串通”要有实证支撑：规则包登记为 statutory + strong，
@@ -767,29 +804,53 @@ def _rate(drafts: list[Draft], bidders: int, has_platform: bool) -> tuple[str, s
         # 只看规则不看实际等级会出事：B1-03（创建时间接近）在包里是 statutory，
         # 但代码里单一时间维度只给“一般关注”，评级时却仍按法定强证据算，
         # 结果“联系方式相同 + 时间接近 + 报价有规律”就能定到最高档。
-        statutory = bool(
-            rule
-            and rule.statutory
-            and rule.strength == "strong"
-            and draft.grade == "重点核查"
-        )
-        key = _parties(draft) or frozenset({"未标明投标人"})
-        bucket = groups.setdefault(key, {"subject": set(), "behavior": set(), "statutory": False})
-        bucket["subject" if kind == "subject" else "behavior"].add(draft.category)
-        bucket["statutory"] = bucket["statutory"] or statutory
-    key, best = max(groups.items(), key=lambda item: (len(item[1]["subject"]) + len(item[1]["behavior"]), item[1]["statutory"]))
+        statutory = bool(rule and rule.statutory and draft.rule_strength == "strong" and draft.grade == "重点核查")
+        group["subject" if kind == "subject" else "behavior"].add(_fact(draft))
+        group["statutory"] = group["statutory"] or statutory
+        if statutory and kind != "subject":
+            group["statutory_categories"].add(draft.category)
+    return list(groups.values())
+
+
+def _rate(drafts: list[Draft], bidders: int, has_platform: bool = True) -> tuple[str, str]:
+    """项目评级：按判定表，以关联组为单位数“独立事实”。
+
+    - 重点核查：同一组投标人身上，主体关联 ≥1 项且行为线索 ≥2 项，且至少 1 项是法定“视为串通”的强证据；
+      或者没有企业登记信息时，3 类以上的法定“视为串通”强证据并存（最高档不能取决于有没有导入企业信息）；
+    - 疑似异常：同一组投标人身上多项独立事实并存；
+    - 一般关注：只有 1 项事实；
+    - 暂无法评级：只有一家投标文件，缺关键对照材料；
+    - 未发现异常：已查范围内没有线索。
+
+    “独立事实”按类别 + 事实细类 + 涉及投标人来数：同一事实的多处副本只算一条依据，
+    同一规则下不同的关联事实（同一股东、同一电话、同一地址）各算一项。
+    缺平台导出表不拒绝评级：已查范围内有什么就按什么评，缺的部分写进未核事项。
+    """
+    if bidders < 2:
+        return UNRATED, "只有一家投标文件，不做跨主体判断，也不给项目评级。"
+    if not drafts:
+        reason = "已查范围内未发现围标串标线索。"
+        if not has_platform:
+            reason += "缺平台导出表，上传 IP、制作机器码、加密锁号未核。"
+        return "未发现异常", reason
+
+    best = max(_clusters(drafts), key=lambda item: (len(item["subject"]) + len(item["behavior"]), item["statutory"]))
     subject, behavior = len(best["subject"]), len(best["behavior"])
-    who = "、".join(sorted(key))
-    features = sorted(best["subject"] | best["behavior"])
-    if subject >= 1 and behavior >= 2 and best["statutory"]:
-        return (
-            "重点核查",
-            f"主体关联线索 {subject} 类、行为线索 {behavior} 类指向同一组投标人（{who}），"
-            "且含法定“视为串通”情形的强证据。",
-        )
+    members = list(best["members"])
+    scope = "" if members == ["未标明投标人"] else f"，指向同一组投标人（{'、'.join(members)}）"
+    statutory_kinds = len(best["statutory_categories"])
+    if best["statutory"] and (subject >= 1 and behavior >= 2 or statutory_kinds >= 3):
+        if subject:
+            reason = f"主体关联 {subject} 项、行为线索 {behavior} 项并存{scope}，且含法定“视为串通”情形的强证据。"
+        else:
+            reason = f"{statutory_kinds} 类法定“视为串通”情形的强证据并存{scope}，投标文件出自同一方或经过协同。"
+        return "重点核查", reason
     if subject + behavior >= 2:
-        return "疑似异常", f"有 {subject + behavior} 类独立线索指向同一组投标人（{who}）：{'、'.join(features)}。"
-    return "一般关注", f"只有 1 类线索（{who}：{'、'.join(features)}），不足以推断串通。"
+        detail = f"主体关联 {subject} 项" if subject else ""
+        detail += "、" if subject and behavior else ""
+        detail += f"行为线索 {behavior} 项" if behavior else ""
+        return "疑似异常", f"有 {subject + behavior} 项独立事实并存{scope}（{detail}），疑似协同，需逐项复核。"
+    return "一般关注", f"只有 1 项事实（{'、'.join(members)}），不足以推断串通。"
 
 
 def _needs_model(draft: Draft, policy: policy_module.Policy | None = None) -> bool:
@@ -800,7 +861,9 @@ def _needs_model(draft: Draft, policy: policy_module.Policy | None = None) -> bo
     - statutory_always 开：命中法定“视为串通”的强规则一律送（即使等级已经是最高档）。
     """
     active = policy or policy_module.DEFAULT
-    statutory = draft.rule_id in STRONG_RULES and _is_statutory(draft.rule_id)
+    if draft.origin == "external":
+        return False  # 企业登记事实的“合理解释”是固定的，不逐条送模型；它参与项目级研判
+    statutory = draft.rule_strength == "strong" and _is_statutory(draft.rule_id)
     if active.statutory_always and statutory:
         return True
     if not active.low_confidence_only:
@@ -861,6 +924,7 @@ async def _review_with_model(
     recorder: Recorder,
     policy: policy_module.Policy | None = None,
     temperature: float | None = None,
+    tools: ToolRunner | None = None,
 ) -> tuple[dict[int, pair_judge.PairJudgement], dict, str | None]:
     """对需要研判的线索并发调用模型。返回按线索序号的结果、过程明细、未参与时的原因。
 
@@ -896,8 +960,9 @@ async def _review_with_model(
         paused += 1 if getattr(result, "paused", False) else 0
         results[index] = result
 
-    # 预算、缓存、暂停调用、限流与事件留痕都在这一次运行的上下文里生效
-    with client.run_context(events=getattr(recorder, "event", None)):
+    # 预算、缓存、暂停调用、限流与事件留痕都在这一次运行的上下文里生效；
+    # 只读工具（检索已发布的法规、取招标文件条款上下文）也挂在这里，模型研判时可以查依据、对照模板
+    with client.run_context(events=getattr(recorder, "event", None), tools=tools):
         await asyncio.gather(*(one(index, draft) for index, draft in candidates))
     # 逐次调用留痕：只记线索标题、模型结论、耗时、是否失败与原因；不记原文全文、密钥与完整报文
     calls = [
@@ -951,6 +1016,10 @@ async def inspect_mid(
     evaluation: list[Loaded] | None = None,
     policy: policy_module.Policy | None = None,
     temperature: float | None = None,
+    extra_drafts: ExtraDrafts | None = None,
+    external: dict[str, bool] | None = None,
+    tools: ToolRunner | None = None,
+    rule_state: dict[str, dict] | None = None,
 ) -> tuple[list[Draft], dict]:
     step = await recorder.start("parse", "解析投标文件")
     for doc in [*bids, *tender, *platform]:
@@ -979,7 +1048,11 @@ async def inspect_mid(
     template: set[str] = set()
     for doc in tender:
         if doc.parsed is not None:
-            template.update(_norm(unit.text) for unit in split_units(doc.parsed, min_length=8))
+            units = split_units(doc.parsed, min_length=8)
+            template.update(_norm(unit.text) for unit in units)
+            if tools is not None:
+                # 模型判断“是不是照录招标文件”时，可以取招标文件的条款原文对照
+                tools.clauses.extend(Clause(doc.file_name, unit.page_no, unit.text) for unit in units)
 
     template_images: set[str] = set()
     for doc in tender:
@@ -1058,11 +1131,11 @@ async def inspect_mid(
                 Draft(
                     rule_id="B5-01" if item.kind == "expert_outlier" else "B5-02",
                     category="B5",
-                    category_name="专家供应商串通",
+                    category_name=(MID.rules["B5-01"].category_name if item.kind == "expert_outlier" else MID.rules["B5-02"].category_name),
                     title=item.title,
                     grade=item.grade,
-                    basis="《中华人民共和国招标投标法实施条例》第四十一条、"
-                    "《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第四十条",
+                    # 依据取规则包里的那一条，改规则包即可，这里不另写一份
+                    basis=(MID.rules["B5-01"].basis if item.kind == "expert_outlier" else MID.rules["B5-02"].basis),
                     reason=item.reason,
                     fact=item.fact,
                     evidence=[
@@ -1092,32 +1165,57 @@ async def inspect_mid(
         scoring_notes.append("缺评标打分表：专家打分离群、客观项口径未核。")
         await recorder.finish(step, {"打分表": 0, "说明": "没有上传评标资料"}, status="skipped")
 
-    results, _judge_detail, mode_reason = await _review_with_model(drafts, provider, recorder, policy, temperature)
+    # 企业关联与历史共同投标：实体服务读外部事实，这里把它的答案并成线索，一起研判、一起评级。
+    # 读不到（没有外部事实、检索源没配）不算失败：这一类在覆盖表里如实记成“未核”。
+    external_sources: dict[str, int] = {}
+    external_count = 0
+    if extra_drafts is not None:
+        step = await recorder.start("entities", "企业关联与历史投标")
+        more: list[Draft] = []
+        try:
+            more, external_sources = await extra_drafts(drafts)
+        except Exception as exc:  # noqa: BLE001 - 外部事实读不出来，不让已经比对出的线索跟着丢
+            log.warning("读取企业关联失败：%s: %s", type(exc).__name__, str(exc)[:160])
+        drafts.extend(more)
+        external_count = len(more)
+        await recorder.finish(
+            step,
+            {
+                "企业关联": sum(1 for draft in more if draft.fact_key != "co_bid"),
+                "历史共同投标": sum(1 for draft in more if draft.fact_key == "co_bid"),
+                "说明": "" if more else "外部事实里没有查出投标人之间的关联",
+            },
+            status="done",
+        )
+
+    # 规则库里的启停与强度：停用的规则不出线索，强度以规则库为准（评级与模型意见都看这个强度）
+    drafts, applied = rule_state_module.apply_mid(drafts, rule_state_module.load(rule_state))
+    adjusted = rule_state_module.note(applied)
+
+    results, _judge_detail, mode_reason = await _review_with_model(
+        drafts, provider, recorder, policy, temperature, tools
+    )
     for index, draft in enumerate(drafts):
         _fuse(draft, results.get(index))
 
     step = await recorder.start("rate", "项目评级")
     bidders = len({f.doc.bidder_id for f in files})
     rating, rating_reason = _rate(drafts, bidders, bool(rows))
-    notes = [
-        "未接入外部企业数据：股东、高管、关联关系未核。",
-        "未接入历史投标记录：固定组合、轮流坐庄（陪标）未核。",
-        "未接入评审记录：是否存在事先约定中标对象未核。",
-        *scoring_notes,
-    ]
-    if not rows:
-        notes.insert(0, "缺平台数据：上传 IP、制作机器码、加密锁号未核。")
+    # 九类特征的覆盖状态：已核 / 未核（含缺什么资料）。这条数据是标中分析的“家底”，
+    # 界面据此显示“本项未核”，不用一句“已检查完毕”掩盖缺失。
+    coverage = _coverage(drafts, bool(rows), bool(evaluation), tender, external or {})
+    notes = [row["missing"] for row in coverage if row["status"] == "未核"]
     if not tender:
         notes.insert(0, "缺招标资料：无法排除强制照录的模板内容，文本相似度可能偏高。")
+    notes.extend(scoring_notes)
+    if adjusted:
+        notes.append(adjusted)
     await recorder.finish(step, {"项目等级": rating, "理由": rating_reason, "未核事项": notes})
 
     grades: dict[str, int] = {}
     for draft in drafts:
         grades[draft.grade] = grades.get(draft.grade, 0) + 1
     judged = sum(1 for draft in drafts if draft.judged_by == "rule+model")
-    # 九类特征的覆盖状态：已核 / 未核（含缺什么资料）。这条数据是标中分析的“家底”，
-    # 界面据此显示“本项未核”，不用一句“已检查完毕”掩盖缺失。
-    coverage = _coverage(drafts, bool(rows), bool(evaluation), tender)
     summary = {
         "coverage": coverage,
         "mode": "rule+model" if judged else "rule",
@@ -1131,6 +1229,12 @@ async def inspect_mid(
         "rating": rating,
         "rating_reason": rating_reason,
         "notes": notes,
+        # 外部事实来的线索数，以及它们的证据来源（输出前自查要认得这些来源）
+        "external": {"findings": external_count, "enterprise": bool((external or {}).get("enterprise")),
+                     "history": bool((external or {}).get("history"))},
+        "evidence_sources": external_sources,
+        # 这一次按规则库做了哪些调整（停用、调强度），报告与全链路里如实带出
+        "rule_state": applied,
     }
     # 评级之后：为每家投标人生成 3 条人工核验任务（单位负责人、股东或最终受益人、历史共同参投），
     # 官方入口只给链接，由人登录核验并留存证据；同一项目重复运行不重复生成。

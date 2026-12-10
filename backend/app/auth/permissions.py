@@ -27,10 +27,10 @@ NOTIFICATION_CONFIGURE = "notification.configure"
 
 # 权限点中文名：界面上的角色权限矩阵、403 提示都从这里取
 PERMISSION_NAMES: dict[str, str] = {
-    PROJECT_CREATE: "新建审查",
+    PROJECT_CREATE: "新建项目",
     PROJECT_CONFIGURE: "配置项目",
     MATERIAL_UPLOAD: "上传材料",
-    RUN_START: "发起审查",
+    RUN_START: "开始分析",
     FINDING_VIEW: "查看线索与原文",
     FINDING_REVIEW: "复核（采纳、驳回）",
     FINDING_REGRADE: "改判（需双人复核）",
@@ -38,7 +38,7 @@ PERMISSION_NAMES: dict[str, str] = {
     REPORT_EXPORT_RAW: "导出未脱敏报告（需双人复核）",
     REQUIREMENT_EDIT: "编辑招标要求清单",
     RULE_MAINTAIN: "维护规则与法规",
-    EXTERNAL_CONFIGURE: "配置核验源与联网策略",
+    EXTERNAL_CONFIGURE: "配置检索源与联网策略",
     MEMBER_MANAGE: "管理项目成员",
     USER_MANAGE: "用户与角色管理",
     AUDIT_VIEW: "查看审计记录",
@@ -68,14 +68,14 @@ ROLE_NAMES: dict[str, str] = {
 }
 
 ROLE_DESCRIPTIONS: dict[str, str] = {
-    ROLE_OWNER: "建项目、配规格、发起审查、看全部、导出",
-    ROLE_OPERATOR: "上传材料、发起审查、看结果、初判",
+    ROLE_OWNER: "建项目、配规格、开始分析、看全部、导出",
+    ROLE_OPERATOR: "上传材料、开始分析、看结果、初判",
     ROLE_REVIEWER: "复核线索：采纳、驳回",
     ROLE_LEGAL: "复核与改判；维护规则与法规",
     ROLE_LEADER: "只看总览与报告，数据脱敏",
     ROLE_RULE_MAINTAINER: "规则库、法规库",
-    ROLE_ADMIN: "用户、角色、核验源、审计",
-    ROLE_GUEST: "只读且脱敏；只能看示例项目",
+    ROLE_ADMIN: "用户、角色、检索源、审计",
+    ROLE_GUEST: "只读且脱敏；只能看被授权的项目",
 }
 
 ROLE_ORDER: tuple[str, ...] = (
@@ -150,7 +150,7 @@ MASKED_ROLES: frozenset[str] = frozenset({ROLE_LEADER, ROLE_GUEST})
 
 # 只能看自己成员项目的角色（契约 §2.2 数据范围）
 MEMBER_SCOPED_ROLES: frozenset[str] = frozenset({ROLE_OPERATOR, ROLE_REVIEWER})
-# 只看示例项目的角色
+# 只读且脱敏的角色
 SAMPLE_SCOPED_ROLES: frozenset[str] = frozenset({ROLE_GUEST})
 
 ALL_PERMISSIONS: tuple[str, ...] = tuple(PERMISSION_NAMES)

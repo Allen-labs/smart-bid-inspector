@@ -52,13 +52,18 @@ class Settings(BaseSettings):
     cookie_secure: bool | None = None
     # 是否公开 /docs 与 /openapi.json。线上默认关闭：接口文档不需要给外部看
     expose_docs: bool = False
-    # 是否启用内置项目与内置总览（本地演示、离线试用用）。
-    # 生产必须关掉：否则库里是空的，界面却显示内置的 6 个项目，等于在说谎
-    fixtures_enabled: bool = True
+    # 是否启用前端内置的 6 个项目与内置总览。默认关：内置项目只给离线试用，
+    # 界面只显示库里真实存在的项目；要用得显式设 INSPECTOR_FIXTURES_ENABLED=true
+    fixtures_enabled: bool = False
     # 会话签名与凭据加密用的主密钥，只从环境变量读。不配时首次启动自动生成一份，存在数据目录下（不进版本管理）
     secret_key: str | None = None
     # 演示模式：登录页显示演示账号，示例项目可反复重置
     demo_mode: bool = False
+    # 自建检索服务（SearXNG）地址，如 http://searxng:8080。留空不启用；
+    # 配置了就优先于需要密钥的博查检索源（它是部署内的内网服务，免密钥）
+    searx_base_url: str | None = None
+    # 读取网页正文最多保留多少字：检索结果只是线索，够定位原文即可
+    web_fetch_max_chars: int = 6000
     # 日志文件保留天数，按天滚动
     log_retention_days: int = 30
 

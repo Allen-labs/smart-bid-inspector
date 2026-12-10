@@ -17,6 +17,7 @@ from app.auth.models import User
 from app.core.config import get_settings
 from app.core.db import get_session
 from app.core.errors import conflict, invalid, not_found
+from app.industries import industry_name
 from app.models import Bidder, Document, Project
 from app.schemas.material import Page, ProjectCreate, ProjectOut, ProjectUpdate
 
@@ -44,6 +45,7 @@ async def _to_out(session: AsyncSession, rows: list[Project]) -> list[ProjectOut
             procurement_mode=p.procurement_mode,
             jurisdiction=p.jurisdiction,
             industry=p.industry,
+            industry_name=industry_name(p.industry),
             group_name=p.group_name,
             stage=p.stage,
             created_at=p.created_at,

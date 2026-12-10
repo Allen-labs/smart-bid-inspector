@@ -43,6 +43,8 @@ export interface ProjectCard {
   id: string
   name: string
   industry: IndustryKey
+  /** 接口给出的行业展示名；没有时按键取 */
+  industry_name?: string | null
   procurement_mode: string
   /** 能看这个项目的分组 */
   group: string
@@ -330,14 +332,42 @@ export interface JudgementCount {
   doubtful: number
 }
 
+/** 项目级智能研判里的一条推理：clues 是它依据的线索序号（对应 clueIndex 的 n） */
+export interface JudgementPoint {
+  text: string
+  clues: number[]
+}
+
+/** 项目级智能研判：智能体把线索讲成结论。每条推理都标注了依据的线索，找不到依据的推理不采用 */
+export interface ProjectJudgement {
+  /** true：模型给出了结论；false：没有结论，原因看 reason，已查范围看 points */
+  available: boolean
+  reason: string
+  headline: string
+  points: JudgementPoint[]
+  groups: Array<{ parties: string[]; chain: string; assessment: string; next: string }>
+  next_steps: string[]
+  search_suggestions: Array<{ target: string; query: string; why: string }>
+  stage: string
+  /** 研判时看到的线索清单：序号从 1 起 */
+  clueIndex: Array<{ n: number; rule_id: string; title: string; grade: string; parties: string[]; fact: string }>
+  model: string | null
+  latency_ms: number
+  /** 模型给了、但找不到线索依据而没有采用的推理条数 */
+  dropped: number
+}
+
 export interface AnalysisResult {
   project_id: string
   run_id: string
   started_at: string
   finished_at: string
-  /** 项目风险等级：取证据最充分的那个关联组 */
+  /** 项目风险等级：引擎按判定表评出来的（主体关联、行为线索与证据强度），不取单个关联组的等级 */
   grade: RiskGrade
+  /** 一句话结论：有项目级智能研判时是它的结论，否则是评级理由 */
   conclusion: string
+  /** 引擎给出的评级理由：主体关联几项、行为线索几项、有没有法定情形的强证据 */
+  rating_reason?: string
   groups: RelationGroup[]
   categories: CategoryCoverage[]
   /** 待补数据 */
@@ -348,6 +378,8 @@ export interface AnalysisResult {
   excluded_count: number
   excluded_notes: string[]
   judgement: JudgementCount | null
+  /** 项目级智能研判；这一次分析早于这个功能时为 null（内置项目没有这一项） */
+  synthesis?: ProjectJudgement | null
 }
 
 /** 分析历史里的一次 */

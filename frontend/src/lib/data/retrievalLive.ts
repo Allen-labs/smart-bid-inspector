@@ -1,12 +1,13 @@
 /**
  * 检索平台的真实数据源：把后端 /api/verifiers、/api/network/policy、/api/credentials、
- * /api/verifications（人工核验任务）、/api/verifiers/{id}/snapshots 映射成页面认的检索源与检索登记。
+ * /api/projects/{id}/verifications（人工查询任务）、/api/verifiers/{id}/snapshots 映射成
+ * 页面认的检索源与检索登记。没有夹具回退：后端连不上时错误原样抛给页面，显示出错与重试。
  *
  * 页面要的两个概念与后端不是一一对应，映射规则写在这里、只有这一处：
  * - 状态：后端 enabled=false 或 mode=off → 已停用；mode=manual → 只能人工查询；
  *   需要凭据但还没有凭据 → 需要凭据；其余 → 可用。
- * - 分组：按核验源的 kind 归档成“企业工商 / 股东高管 / 信用 / 资质 / 司法 / 招采公告 / 历史中标 / 法规规则 / 其他”。
- * 检索 результат 用人工核验任务与已入库的外部事实合成，自动与人工都在同一张表里。
+ * - 分组：按检索源的 kind 归档成“企业工商 / 股东高管 / 信用 / 资质 / 司法 / 招采公告 / 历史中标 / 法规标准 / 其他”。
+ * 检索记录用人工查询任务合成；自动取数的事实落在各项目的外部事实里，不进这张表。
  */
 import type { CredentialInput, ManualQueryInput, RetrievalCredential, RetrievalPlatform, RetrievalRecord, RetrievalSource, RetrievalSourceApi, RetrievalSourceInput, SourceMode, SourceStatus } from '@/lib/types/agent'
 import type { Credential, Verifier, Verification } from '@/lib/types/external'
@@ -16,7 +17,7 @@ import { networkApi } from '@/lib/api/external'
 
 /* ---------------------------------- 映射 ---------------------------------- */
 
-/** 核验源 kind → 页面的分组名。后端 kind 是英文或中文代号，这里一次性对齐。 */
+/** 检索源 kind → 页面的分组名。后端 kind 是英文或中文代号，这里一次性对齐。 */
 const GROUP_OF_KIND: Record<string, string> = {
   regulation: '法规标准',
   enterprise: '企业工商',
@@ -63,7 +64,7 @@ function detailOf(verifier: Verifier, status: SourceStatus): string {
   if (status === 'disabled') return '这一源现在停用，分析时不会取它的数据。要恢复点「启用」。'
   if (status === 'manual') {
     return verifier.official_url
-      ? `没有开放接口。在官方入口按企业名查到结果后，点「登记结果」把结论与存证文件名记下来，复核时直接引用。`
+      ? '没有开放接口。在官方入口按企业名查到结果后，点「登记结果」把结论与存证文件名记下来，复核时直接引用。'
       : '这一源只能人工查询。查到结果后点「登记结果」记下来，复核时直接引用。'
   }
   if (status === 'needs_credentials') return '接口地址已就绪，缺访问凭据。点「配置凭据」录入密钥，保存后这一源才能自动取数；密钥只显示末四位。'
@@ -110,11 +111,12 @@ export const MODE_LABEL: Record<string, string> = {
   off: '已关闭',
   live: '实时接口',
   snapshot: '离线快照',
-  manual: '人工核验',
+  manual: '人工登记',
   demo: '内置数据',
 }
 
-/** 人工核验任务 + 已入库的外部事实 → 页面的“检索登记” */
+/** 人工查询任务 → 页面的“检索记录”。登记完成时后端把用的检索源记在 verifier 字段里；
+ *  official_source 是官方入口网址，不进正文（界面不显示网址）。还没完成的任务如实标“待查询”。 */
 function recordOf(task: Verification, projectNames: Map<string, string>): RetrievalRecord {
   return {
     id: task.id,
@@ -123,9 +125,9 @@ function recordOf(task: Verification, projectNames: Map<string, string>): Retrie
     project_id: task.project_id,
     project_name: projectNames.get(task.project_id) ?? null,
     company: task.subject,
-    source_name: task.item || '人工核验',
+    source_name: task.verifier || '人工查询',
     data_as_of: null,
-    summary: task.conclusion || '还没有填写结论',
+    summary: task.conclusion || (task.item ? `待查询：${task.item}` : '还没有填写结论'),
     attachment: task.evidence_name,
   }
 }
@@ -135,7 +137,7 @@ function recordOf(task: Verification, projectNames: Map<string, string>): Retrie
 export const liveRetrievalApi: RetrievalSourceApi = {
   async getPlatform(): Promise<RetrievalPlatform> {
     const [verifierRows, policy] = await Promise.all([verifiersApi.list(), networkApi.get()])
-    // 最近一次运行的日期从刷新记录里取；取不到就 null，不编造
+    // 最近一次运行的日期从登记的任务里取；取不到就 null，不编造
     const lastRuns = new Map<string, string>()
     const page = await projectsApi.list('', 1, 50).catch(() => ({ items: [], total: 0 }))
     const projectNames = new Map(page.items.map((project) => [project.id, project.name]))
@@ -160,7 +162,8 @@ export const liveRetrievalApi: RetrievalSourceApi = {
   },
 
   async setNetworkEnabled(enabled: boolean) {
-    // 页面只有一个开 / 关：开=受限（白名单，最稳妥）、关=离线。三档在“更多策略”里可细调。
+    // 页面只有一个开 / 关：开=受限（白名单，最稳妥）、关=离线。放宽到“在线”要走审批，界面细调时用 setNetworkMode。
+    // 放宽需要第二人确认：后端把申请记下来但模式不变；页面重新拉一次策略，把“待确认”如实说出来。
     await networkApi.update({ mode: enabled ? 'restricted' : 'offline', note: enabled ? '打开联网开关' : '关闭联网开关' })
   },
 
@@ -169,16 +172,20 @@ export const liveRetrievalApi: RetrievalSourceApi = {
   },
 
   async registerManualQuery(input: ManualQueryInput) {
-    if (!input.project_id) throw new Error('人工查询要挂在一个项目上，先在“项目”里选一个')
+    // 后端的人工查询任务挂在项目上（POST /projects/{id}/verifications），没有项目就没法登记
+    if (!input.project_id) throw new Error('人工查询要挂在一个项目上，先选一个项目再登记')
+    // 官方入口与检索源名称从检索源注册表里取：任务记的是“在哪个官方入口查的”，不是存证文件名
+    const verifiers = await verifiersApi.list().catch(() => [])
+    const source = verifiers.find((item) => item.id === input.source_id)
     const task = await verificationApi.createTask(input.project_id, {
       subject: input.company,
       item: input.summary.slice(0, 200) || '人工查询',
-      official_source: input.attachment_name,
+      official_source: source?.official_url || null,
     })
     await verificationApi.completeTask(task.id, {
       status: 'verified',
       conclusion: input.summary,
-      verifier: input.attachment_name || '人工查询',
+      verifier: source?.name || '人工查询',
     })
     return {
       id: task.id,
@@ -187,7 +194,7 @@ export const liveRetrievalApi: RetrievalSourceApi = {
       project_id: input.project_id,
       project_name: null,
       company: input.company,
-      source_name: input.summary.slice(0, 40) || '人工查询',
+      source_name: source?.name || '人工查询',
       data_as_of: input.data_as_of,
       summary: input.summary,
       attachment: input.attachment_name,
@@ -220,7 +227,7 @@ export const liveRetrievalApi: RetrievalSourceApi = {
           created_at: row.created_at,
           created_by: '—',
           last_used_at: null,
-          status: row.revoked_at ? 'expired' : row.expires_at && new Date(row.expires_at).getTime() < Date.now() ? 'expired' : 'active',
+          status: row.status === 'revoked' || row.status === 'expired' ? 'expired' : 'active',
         }),
       )
   },
@@ -254,20 +261,22 @@ export const liveRetrievalApi: RetrievalSourceApi = {
   },
 
   async testCredential(id: string) {
-    // 后端没有“单独试连某条凭据”的接口；用凭据对应的核验源做一次不落库的演练，效果等价
+    // 后端没有“单独试连某条凭据”的接口；用凭据对应的检索源做一次不落库的演练，效果等价
     const rows = await credentialsApi.list()
     const row = rows.find((item) => item.id === id)
     if (!row) return { ok: false, latency_ms: null, message: '这条凭据已经不存在' }
     const started = performance.now()
     try {
       const result = await verifiersApi.dryRun(row.verifier_id, row.verifier_name || row.verifier_id)
+      // level 只有真的取到数才算通：live / cache / snapshot 都落了数据，unverified 是没跑成
+      const ok = result.level === 'live' || result.level === 'cache' || result.level === 'snapshot'
       return {
-        ok: result.level !== 'blocked',
+        ok,
         latency_ms: Math.round(performance.now() - started),
-        message: result.message || (result.level === 'blocked' ? '这一源现在取不到数，先看检索源的状态说明' : '连通正常'),
+        message: result.message || (ok ? '连通正常' : '这一源现在取不到数，先看检索源的状态说明'),
       }
     } catch (error) {
-      return { ok: false, latency_ms: Math.round(performance.now() - started), message: error instanceof Error ? error.message : '试连失败' }
+      return { ok: false, latency_ms: Math.round(performance.now() - started), message: error instanceof Error ? error.message : '试连没有成功' }
     }
   },
 

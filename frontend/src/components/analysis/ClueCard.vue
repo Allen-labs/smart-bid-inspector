@@ -2,19 +2,17 @@
 /**
  * 线索卡：一条线索按三段写——原文在哪里、为什么值得关注、下一步核实什么。
  * 证据编号并列在第一段，点开就地画出那一页（夹具证据）或用阅读器打开（真实材料的证据没有页面内容）。
- * 底部一行并列规则等级、模型意见与最终等级，三者不一致时有标记；旁附误报反馈与单条线索复核。
+ * 来自企业信息快照这类外部事实的证据没有原件可开，只写明来源与数据截至时间。
+ * 底部一行并列规则等级、模型意见与最终等级，三者不一致时有标记；旁附单条线索复核。
  */
-import { ArrowDown, ArrowRight, Flag, Gavel } from '@lucide/vue'
+import { ArrowDown, ArrowRight, Gavel, Landmark } from '@lucide/vue'
 import { computed, ref } from 'vue'
-import { toast } from 'vue-sonner'
 
 import ReviewBar from '@/components/analysis/ReviewBar.vue'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import EvidenceView from '@/components/viz/EvidenceView.vue'
 import { useDocumentViewer } from '@/components/viewer/useDocumentViewer'
-import { ruleLibrarySource } from '@/lib/data'
 import { CATEGORY_NAME, gradeRank } from '@/lib/grades'
 import type { Clue, Evidence, ModelOpinion } from '@/lib/types/analysis'
 
@@ -42,6 +40,8 @@ function toggle(index: number) {
   else next.add(index)
   expanded.value = next
 }
+/** 企业登记信息、历史投标记录这类外部事实没有原件：它们的证据编号以 external: 开头 */
+const fromExternal = (evidence: Evidence) => evidence.document_id.startsWith('external:')
 const openInViewer = (evidence: Evidence) =>
   viewer.show({
     documentId: evidence.document_id,
@@ -64,29 +64,6 @@ const OPINION_TONE: Record<ModelOpinion, string> = {
 const downgraded = computed(() => gradeRank(props.clue.grade) > gradeRank(props.clue.rule_grade))
 /** 模型存疑但最终等级没有变：留给人工确认 */
 const toHuman = computed(() => !downgraded.value && props.clue.model_opinion === '存疑')
-
-/* ---------------- 误报反馈：填一句理由，反馈到规则库 ---------------- */
-
-const reportOpen = ref(false)
-const reportNote = ref('')
-const reportDone = ref(false)
-const reportBusy = ref(false)
-async function report() {
-  const note = reportNote.value.trim()
-  if (!note || reportBusy.value) return
-  reportBusy.value = true
-  try {
-    await ruleLibrarySource.reportFalsePositive(props.clue.rule_id, note)
-    reportDone.value = true
-    reportOpen.value = false
-    reportNote.value = ''
-    toast.success('已反馈到规则库')
-  } catch {
-    toast.error('没有反馈成功，请稍后再试')
-  } finally {
-    reportBusy.value = false
-  }
-}
 </script>
 
 <template>
@@ -132,7 +109,11 @@ async function report() {
           <template v-if="!evidence.page" #live>
             <div class="flex flex-col gap-2 p-2">
               <blockquote class="border-l-2 border-line-strong pl-3 text-sm leading-[1.7] text-foreground">{{ evidence.quote }}</blockquote>
-              <div>
+              <p v-if="fromExternal(evidence)" class="flex items-center gap-1.5 text-xs leading-5 text-muted-foreground">
+                <Landmark :size="13" :stroke-width="1.75" class="shrink-0" aria-hidden="true" />
+                来自导入的企业信息（{{ evidence.file_name }}），不是投标文件里的内容，没有原件可打开；以快照里的原始记录为准。
+              </p>
+              <div v-else>
                 <Button variant="outline" size="xs" @click="openInViewer(evidence)">在阅读器中打开原文</Button>
               </div>
             </div>
@@ -208,21 +189,8 @@ async function report() {
       </div>
     </div>
 
-    <!-- 误报反馈 + 单条线索复核 -->
-    <footer class="mt-3 flex flex-col gap-2.5 border-t border-border pt-3">
-      <div v-if="!reportDone" class="flex flex-wrap items-center gap-2">
-        <Button v-if="!reportOpen" variant="ghost" size="xs" class="text-muted-foreground" @click="reportOpen = true">
-          <Flag :size="13" :stroke-width="1.75" aria-hidden="true" />
-          误报
-        </Button>
-        <template v-else>
-          <Input v-model="reportNote" class="h-7 max-w-xs flex-1 bg-card text-[13px]" placeholder="写一句为什么是误报" aria-label="误报理由" @keydown.enter="report" />
-          <Button size="xs" :disabled="!reportNote.trim() || reportBusy" @click="report">提交</Button>
-          <Button variant="ghost" size="xs" class="text-muted-foreground" @click="reportOpen = false">收起</Button>
-        </template>
-      </div>
-      <p v-else class="text-xs text-muted-foreground">已反馈到规则库</p>
-
+    <!-- 单条线索复核：认为不是问题的，在这里驳回并写明理由 -->
+    <footer class="mt-3 border-t border-border pt-3">
       <ReviewBar :review="clue.review" :can-review="canReview" subject="这条线索" :pending="reviewPending" @submit="(verdict, note) => emit('review', verdict, note)" />
     </footer>
   </article>

@@ -30,6 +30,7 @@ import type {
   ModelOpinion,
   ProjectCard,
   ProjectDetail,
+  ProjectJudgement,
   RelationGraph,
   RelationGraphEdge,
   RelationGraphNode,
@@ -169,12 +170,11 @@ function projectGradeOf(runs: Run[]): RiskGrade | null {
 }
 
 /**
- * 项目风险等级：按整改计划 6.8，缺平台导出表不再直接“暂无法评级”。
- * 有线索就取证据最充分那个关联组的等级；没有关联组时才用引擎的结论。
+ * 项目风险等级：以引擎按判定表评出来的为准，不因为缺平台导出表而放弃评级。
+ * 早期的运行没有记评级，才退回按关联组里最高的那个。
  */
 function gradeWithGroups(runs: Run[], groups: RelationGroup[]): RiskGrade | null {
-  if (groups.length) return topGradeOf(groups.map((group) => group.grade)) ?? null
-  return projectGradeOf(runs)
+  return projectGradeOf(runs) ?? topGradeOf(groups.map((group) => group.grade)) ?? null
 }
 
 /** 项目状态：有在跑的分析是分析中；其余按有没有完成过的分析与待复核的组推 */
@@ -553,6 +553,7 @@ async function projectCardOf(project: Project): Promise<ProjectCard> {
     id: project.id,
     name: project.name,
     industry: (project.industry ?? null) as unknown as IndustryKey,
+    industry_name: project.industry_name ?? null,
     procurement_mode: project.procurement_mode ?? '未填写',
     group: project.group_name || '未分组',
     owner: members.owner || '未指定',
@@ -643,6 +644,52 @@ function timelineOf(clues: Clue[], groups: RelationGroup[], coverage: CoverageIt
 
 const categoryNameOf = (key: string): string => CATEGORIES.find((item) => item.key === key)?.name ?? key
 
+/** 运行摘要里的项目级智能研判；不是这个形状（旧运行、字段缺失）就当作没有 */
+function synthesisOf(raw: unknown): ProjectJudgement | null {
+  if (!raw || typeof raw !== 'object') return null
+  const source = raw as Record<string, unknown>
+  if (typeof source.available !== 'boolean' || typeof source.headline !== 'string') return null
+  const rows = Array.isArray(source.clues) ? source.clues : []
+  return {
+    available: source.available,
+    reason: typeof source.reason === 'string' ? source.reason : '',
+    headline: source.headline,
+    points: (Array.isArray(source.points) ? source.points : [])
+      .filter((point) => point && typeof point.text === 'string')
+      .map((point) => ({ text: point.text, clues: Array.isArray(point.clues) ? point.clues.filter((n: unknown) => Number.isInteger(n)) : [] })),
+    groups: (Array.isArray(source.groups) ? source.groups : [])
+      .filter((group) => Array.isArray(group.parties) && group.parties.length >= 2 && typeof group.chain === 'string')
+      .map((group) => ({
+        parties: group.parties as string[],
+        chain: group.chain,
+        assessment: typeof group.assessment === 'string' ? group.assessment : '',
+        next: typeof group.next === 'string' ? group.next : '',
+      })),
+    next_steps: (Array.isArray(source.next_steps) ? source.next_steps : []).filter((step): step is string => typeof step === 'string'),
+    search_suggestions: (Array.isArray(source.search_suggestions) ? source.search_suggestions : [])
+      .filter((item) => item && typeof item.query === 'string')
+      .map((item) => ({
+        target: typeof item.target === 'string' ? item.target : '',
+        query: item.query,
+        why: typeof item.why === 'string' ? item.why : '',
+      })),
+    stage: typeof source.stage === 'string' ? source.stage : '',
+    clueIndex: rows
+      .filter((row) => row && typeof row.title === 'string')
+      .map((row, index) => ({
+        n: typeof row.n === 'number' ? row.n : index + 1,
+        rule_id: typeof row.rule_id === 'string' ? row.rule_id : '',
+        title: row.title,
+        grade: typeof row.grade === 'string' ? row.grade : '',
+        parties: Array.isArray(row.parties) ? (row.parties as string[]) : [],
+        fact: typeof row.fact === 'string' ? row.fact : '',
+      })),
+    model: typeof source.model === 'string' ? source.model : null,
+    latency_ms: typeof source.latency_ms === 'number' ? source.latency_ms : 0,
+    dropped: typeof source.dropped === 'number' ? source.dropped : 0,
+  }
+}
+
 async function analysisOf(projectId: string, run: Run, bidders: Bidder[]): Promise<AnalysisResult> {
   const [findings, excluded, documents] = await Promise.all([finishedFindings(run.id), excludedOf(run.id), documentsOf(projectId)])
   const clues = cluesOf(findings)
@@ -652,25 +699,27 @@ async function analysisOf(projectId: string, run: Run, bidders: Bidder[]): Promi
   const graph = buildGraph(groups, bidders)
   const rating = run.summary?.rating
   const engineGrade = typeof rating === 'string' && isRiskGrade(rating) ? rating : null
-  // 计划 6.8：有线索就按关联组定级，不因为缺平台导出表而放弃评级
-  const grade: RiskGrade = (groups.length ? topGradeOf(groups.map((group) => group.grade)) : engineGrade) ?? '未发现异常'
-  const reason = run.summary?.rating_reason
+  // 项目风险等级以引擎按判定表评出来的为准：一条线索再硬，也代表不了整个项目。
+  // 早期的运行没有记评级，才退回按关联组里最高的那个
+  const grade: RiskGrade = engineGrade ?? topGradeOf(groups.map((group) => group.grade)) ?? '未发现异常'
+  const reason = typeof run.summary?.rating_reason === 'string' ? run.summary.rating_reason : ''
+  const synthesis = synthesisOf(run.summary?.judgement)
   const gap = missing.length ? `还缺${missing.map((item) => item.label).join('、')}，${missing.map((item) => item.unlocks).join('；')}。` : ''
-  const conclusion =
-    groups.length
-      ? `发现 ${groups.length} 个关联组，线索等级最高为${grade}。${gap}`
+  const fallback = reason
+    ? `${reason}${gap}`
+    : groups.length
+      ? `发现 ${groups.length} 个关联组。${gap}`
       : clues.length
         ? `命中 ${clues.length} 条线索，还没有聚成关联组。${gap}`
-        : typeof reason === 'string' && reason
-          ? reason
-          : `已查范围内没有发现围标串标线索。${gap}`
+        : `已查范围内没有发现围标串标线索。${gap}`
   return {
     project_id: projectId,
     run_id: run.id,
     started_at: run.started_at ?? run.created_at,
     finished_at: run.finished_at ?? new Date().toISOString(),
     grade,
-    conclusion,
+    conclusion: synthesis?.headline || fallback,
+    rating_reason: reason,
     groups,
     categories: coverageOf(clues, coverageRows, missing),
     missing,
@@ -679,6 +728,7 @@ async function analysisOf(projectId: string, run: Run, bidders: Bidder[]): Promi
     excluded_count: excluded.length,
     excluded_notes: [...new Set(excluded.map((item) => item.excluded_reason ?? item.title).filter(Boolean))].slice(0, 4),
     judgement: judgementOf(clues),
+    synthesis,
   }
 }
 
@@ -718,6 +768,7 @@ export const liveSource: Pick<
       id: project.id,
       name: project.name,
       industry: (project.industry ?? null) as unknown as IndustryKey,
+      industry_name: project.industry_name ?? null,
       procurement_mode: project.procurement_mode ?? '未填写',
       group: project.group_name || '未分组',
       owner: members.owner || '未指定',

@@ -17,6 +17,8 @@ from httpx import ASGITransport, AsyncClient
 
 os.environ["INSPECTOR_DATA_DIR"] = tempfile.mkdtemp(prefix="sbi-test-")
 os.environ["INSPECTOR_DATABASE_URL"] = ""
+# 测试不算语义向量：模型要下载，测试环境不该依赖它；关键词检索照常
+os.environ.setdefault("INSPECTOR_KB_EMBEDDING", "0")
 
 from app.main import app, prepare_database  # noqa: E402
 

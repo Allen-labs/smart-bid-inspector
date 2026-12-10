@@ -1,0 +1,47 @@
+# 自建检索服务（SearXNG）配置：只给本系统容器内网用，不对外提供服务。
+# use_default_settings 保持官方默认，再按下面几项收紧：只留境内可达的引擎、开 JSON 输出。
+# 密钥不写在这里：正式值由 docker-compose.prod.yml 通过 SEARXNG_SECRET 环境变量注入。
+
+use_default_settings:
+  engines:
+    # 只保留境内直连可达的引擎；google / duckduckgo 等在部署网络里超时，反而拖慢每次检索
+    keep_only:
+      - bing
+      - sogou
+      - 360search
+      - baidu
+      - wikipedia
+
+server:
+  # 占位值仅用于本地开发；生产由 SEARXNG_SECRET 覆盖，不配置时服务拒绝启动
+  secret_key: "replace-via-SEARXNG_SECRET-env"
+  # 请求限流交给调用方（本系统）自己控制；镜像内置的 limiter 依赖反代头，内网直连时没有意义
+  limiter: false
+  # 不代理图片：检索只取 JSON 结果，不留第三方图片热链
+  image_proxy: false
+
+search:
+  safe_search: 1
+  default_lang: zh-CN
+  # html 给人看，json 给本系统的检索接口用（缺了 json，INSPECTOR_SEARX_BASE_URL 形同虚设）
+  formats:
+    - html
+    - json
+
+# 每个引擎的超时收紧到 3-5 秒：检索要快，慢引擎等它不如直接用已返回的结果
+engines:
+  - name: bing
+    timeout: 4.0
+    disabled: false
+  - name: sogou
+    timeout: 4.0
+    disabled: false
+  - name: 360search
+    timeout: 4.0
+    disabled: false
+  - name: baidu
+    timeout: 5.0
+    disabled: false
+  - name: wikipedia
+    timeout: 3.0
+    disabled: false

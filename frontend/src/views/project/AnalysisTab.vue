@@ -1,22 +1,26 @@
 <script setup lang="ts">
 /**
- * 项目的“分析”页签：哪几家可能是一组，依据是什么。
- * 左边 7 列是结论与关联组，右边 5 列是示波屏上的关系图谱与分析过程。
- * 分析进行中时，结论卡的位置换成七步进度，图谱随步数逐步点亮。
+ * 项目的“分析”页签：结论是什么、哪几家可能是一组、依据是什么、结论怎么来的。
+ * 第一屏是智能研判（等级 + 一句话结论 + 带线索编号的推理 + 下一步），下面左边 7 列是关联组，
+ * 右边 5 列是示波屏上的关系图谱与分析过程；还可以切到“全链路”逐环看清这一次分析的来龙去脉。
+ * 分析进行中时，智能研判的位置换成七步进度，图谱随步数逐步点亮。
  */
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/vue-query'
 import { Check, ChevronDown, History, Play, ScanSearch } from '@lucide/vue'
-import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, nextTick, onBeforeUnmount, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 import DocumentViewerHost from '@/components/project/DocumentViewerHost.vue'
+import EntitiesTab from '@/views/project/EntitiesTab.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import GradeBadge from '@/components/common/GradeBadge.vue'
 import Panel from '@/components/common/Panel.vue'
 import CapabilityCoverage from '@/components/analysis/CapabilityCoverage.vue'
 import GroupCard from '@/components/analysis/GroupCard.vue'
+import JudgementPanel from '@/components/analysis/JudgementPanel.vue'
+import TraceView from '@/components/analysis/TraceView.vue'
 import RelationGroupDrawer from '@/views/project/RelationGroupDrawer.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -27,7 +31,6 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { Skeleton } from '@/components/ui/skeleton'
 import CategoryBars, { type CategoryRow } from '@/components/viz/CategoryBars.vue'
-import GradeRing from '@/components/viz/GradeRing.vue'
 import ProgressSteps from '@/components/viz/ProgressSteps.vue'
 import ReasoningTimeline from '@/components/viz/ReasoningTimeline.vue'
 import RelationGraph from '@/components/viz/RelationGraph.vue'
@@ -58,6 +61,26 @@ const project = useProject(() => props.projectId)
 const auth = useAuth()
 
 /** 分析历史：切到哪一次看哪一次；空串表示最近一次 */
+/**
+ * 视图切换：线索与关联组（默认，规则命中与智能研判）、实体关系（实体关系图谱）、全链路（结论怎么来的）。
+ * 三件事都是“这次分析看出了什么”，只是看的角度不同，放在同一个页签下不必来回跳。地址即事实来源。
+ */
+const route = useRoute()
+const VIEWS = ['clues', 'relations', 'trace'] as const
+type View = (typeof VIEWS)[number]
+const viewOf = (value: unknown): View => (VIEWS.includes(value as View) ? (value as View) : 'clues')
+const view = ref<View>(viewOf(route.query.view))
+function setView(next: View) {
+  view.value = next
+  void router.replace({ query: { ...route.query, view: next === 'clues' ? undefined : next } })
+}
+watch(
+  () => route.query.view,
+  (value) => {
+    view.value = viewOf(value)
+  },
+)
+
 const selectedRunId = ref('')
 const history = useQuery({
   queryKey: computed(() => ['analysis', props.projectId, selectedRunId.value]),
@@ -106,8 +129,19 @@ const sortedGroups = computed(() =>
 )
 const excludedGroups = computed(() => (result.value?.groups ?? []).filter((group) => group.review.verdict === 'excluded'))
 const allGroups = computed(() => [...sortedGroups.value, ...excludedGroups.value])
+/** 智能研判里的线索编号要对回线索：已排除的关联组里的线索也算，推理可能引用了它 */
+const allClues = computed(() => allGroups.value.flatMap((group) => group.clues))
 const topGroup = computed(() => sortedGroups.value[0] ?? null)
 const analysed = computed(() => result.value !== null)
+/** 没有智能研判时顶上去的一句话：评级理由优先，其次按关联组与线索说 */
+const fallbackConclusion = computed(() => {
+  const current = result.value
+  if (!current) return ''
+  if (current.rating_reason) return current.rating_reason
+  return current.groups.length
+    ? `发现 ${current.groups.length} 个关联组。`
+    : '已查范围内没有发现围标串标线索。'
+})
 
 const unanalysedCount = computed(() => (result.value?.categories ?? []).filter((item) => item.status === 'unanalysed').length)
 const missing = computed(() => result.value?.missing ?? [])
@@ -172,6 +206,17 @@ function onNode(node: RelationGraphNode) {
 function onEdge(edge: RelationGraphEdge) {
   const group = groupOfClue(edge.clue_ids[0])
   if (group) openGroup(group.id, edge.clue_ids[0] ?? null)
+}
+/** 智能研判的推理里点了线索编号、或全链路里点了一条线索：回到线索视图，打开它所在的关联组并定位到这条线索 */
+function onClue(clueId: string) {
+  if (!clueId) return
+  const group = result.value?.groups.find((item) => item.clues.some((clue) => clue.id === clueId))
+  if (!group) return
+  view.value = 'clues'
+  nextTick(() => {
+    cardEls.get(group.id)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+  })
+  openGroup(group.id, clueId)
 }
 
 const lastFinishedRun = computed(() => runList.value.find((run) => run.status === 'finished') ?? null)
@@ -278,9 +323,27 @@ function onCategory(row: CategoryRow) {
 
 <template>
   <div class="flex flex-col gap-4" data-analysis-tab>
-    <!-- 页签右上角：分析历史。开始与重新分析在页头，进行中时那里不可点 -->
-    <div v-if="showHistory" class="flex flex-wrap items-center justify-end gap-2">
-      <DropdownMenu>
+    <!-- 顶行：三个看法之间切换；右边是分析历史。开始与重新分析在页头，进行中时那里不可点 -->
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <div class="inline-flex rounded-sm border border-border bg-muted/40 p-0.5">
+        <button
+          v-for="item in [
+            { key: 'clues', label: '结论与线索' },
+            { key: 'relations', label: '实体关系' },
+            { key: 'trace', label: '全链路' },
+          ]"
+          :key="item.key"
+          type="button"
+          class="rounded-sm px-3.5 py-1.5 text-[13px] font-medium transition-colors"
+          :class="view === item.key ? 'bg-card text-primary shadow-card' : 'text-muted-foreground hover:text-foreground'"
+          :aria-pressed="view === item.key"
+          @click="setView(item.key as View)"
+        >
+          {{ item.label }}
+        </button>
+      </div>
+
+      <DropdownMenu v-if="showHistory && view !== 'relations'">
         <DropdownMenuTrigger as-child>
           <Button variant="outline" size="sm">
             <History :size="14" :stroke-width="1.75" aria-hidden="true" />
@@ -309,10 +372,12 @@ function onCategory(row: CategoryRow) {
       </DropdownMenu>
     </div>
 
-    <ErrorNotice v-if="error" :error="error" @retry="retry" />
+    <EntitiesTab v-if="view === 'relations'" :project-id="projectId" />
+
+    <ErrorNotice v-if="error && view !== 'relations'" :error="error" @retry="retry" />
 
     <!-- 加载骨架 -->
-    <div v-else-if="loading" class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+    <div v-else-if="loading && view !== 'relations'" class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
       <div class="flex flex-col gap-4 xl:col-span-7">
         <div class="panel p-5"><Skeleton class="h-40 w-full" /></div>
         <div class="panel flex flex-col gap-3 p-5">
@@ -327,8 +392,12 @@ function onCategory(row: CategoryRow) {
       </div>
     </div>
 
+    <!-- 全链路：这个结论怎么来的 -->
+    <TraceView v-else-if="view === 'trace' && result" :project-id="projectId" :run-id="result.run_id" @clue="onClue" />
+
+    <template v-else-if="view === 'clues'">
     <!-- 还没有分析过 -->
-    <Panel v-else-if="!result && !running">
+    <Panel v-if="!result && !running">
       <EmptyState
         :icon="ScanSearch"
         title="还没有分析过"
@@ -342,44 +411,51 @@ function onCategory(row: CategoryRow) {
     </Panel>
 
     <template v-else>
+      <!-- 智能研判：等级、一句话结论、带线索编号的推理、下一步。分析进行中先不显示上一次的结论，免得看混 -->
+      <JudgementPanel
+        v-if="result && !running"
+        :project-id="projectId"
+        :synthesis="result.synthesis"
+        :grade="result.grade"
+        :rating-reason="result.rating_reason ?? ''"
+        :fallback="fallbackConclusion"
+        :clues="allClues"
+        @clue="onClue"
+        @trace="setView('trace')"
+      />
+
+      <!-- 分析进行中：智能研判的位置换成进度 -->
+      <Panel v-if="running" title="分析进行中" :description="`第 ${progressData?.step ?? 0} 步 · 共 ${progressData?.step_count ?? 7} 步 · ${progressData?.step_name ?? ''}`">
+        <template #actions>
+          <span class="num text-xs text-muted-foreground">已用 {{ elapsedText }}</span>
+        </template>
+        <ProgressSteps v-if="progressData" :steps="progressData.steps" :elapsed="elapsed" />
+      </Panel>
+
+      <!-- 三个数：关联组、最硬的一条证据、未分析的类别 -->
+      <div v-if="result" class="grid grid-cols-[auto_minmax(0,1fr)_auto] divide-x divide-border rounded-md border border-border bg-card text-center shadow-card">
+        <button type="button" class="flex min-w-[132px] flex-col items-center gap-1 px-5 py-3 transition-colors duration-150 hover:bg-muted/60" @click="scrollTo(groupsPanel)">
+          <span class="num text-2xl font-semibold text-foreground">{{ sortedGroups.length }}</span>
+          <span class="text-xs text-muted-foreground">发现的关联组</span>
+        </button>
+        <button
+          type="button"
+          class="flex min-w-0 flex-col items-center justify-center gap-1 px-5 py-3 text-center transition-colors duration-150 hover:bg-muted/60 disabled:opacity-40 disabled:hover:bg-transparent"
+          :disabled="!topGroup"
+          @click="topGroup && openGroup(topGroup.id)"
+        >
+          <span class="line-clamp-1 max-w-full text-pretty text-[13px] leading-snug text-foreground">{{ topGroup?.hardest.text ?? '—' }}</span>
+          <span class="text-xs text-muted-foreground">最硬的一条证据</span>
+        </button>
+        <button type="button" class="flex min-w-[132px] flex-col items-center gap-1 px-5 py-3 transition-colors duration-150 hover:bg-muted/60" @click="scrollTo(categoriesPanel)">
+          <span class="num text-2xl font-semibold text-foreground">{{ unanalysedCount }}</span>
+          <span class="text-xs text-muted-foreground">类未分析</span>
+        </button>
+      </div>
+
       <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <!-- 左：结论与关联组 -->
+        <!-- 左：关联组 -->
         <div class="flex min-w-0 flex-col gap-4 xl:col-span-7">
-          <!-- 分析进行中：结论卡的位置换成进度 -->
-          <Panel v-if="running" title="分析进行中" :description="`第 ${progressData?.step ?? 0} 步 · 共 ${progressData?.step_count ?? 7} 步 · ${progressData?.step_name ?? ''}`">
-            <template #actions>
-              <span class="num text-xs text-muted-foreground">已用 {{ elapsedText }}</span>
-            </template>
-            <ProgressSteps v-if="progressData" :steps="progressData.steps" :elapsed="elapsed" />
-          </Panel>
-
-          <!-- 结论卡 -->
-          <Panel v-else-if="result" title="分析结论" description="取证据最充分的那个关联组">
-            <div class="flex flex-col items-center gap-5 sm:flex-row">
-              <GradeRing :grade="result.grade" :size="132" caption="项目风险等级" class="shrink-0" />
-              <p class="min-w-0 flex-1 text-pretty text-sm leading-[1.8] text-foreground">{{ result.conclusion }}</p>
-            </div>
-            <div class="mt-4 grid grid-cols-[1fr_1.5fr_1fr] divide-x divide-border border-t border-border pt-3">
-              <button type="button" class="flex min-w-0 flex-col items-center gap-1 rounded-sm px-3 py-1 text-center transition-colors duration-150 hover:bg-muted/60 disabled:opacity-40" @click="scrollTo(groupsPanel)">
-                <span class="num text-2xl font-semibold text-foreground">{{ sortedGroups.length }}</span>
-                <span class="text-xs text-muted-foreground">发现的关联组</span>
-              </button>
-              <button
-                type="button"
-                class="flex min-w-0 flex-col items-center gap-1 rounded-sm px-3 py-1 text-center transition-colors duration-150 hover:bg-muted/60 disabled:opacity-40 disabled:hover:bg-transparent"
-                :disabled="!topGroup"
-                @click="topGroup && openGroup(topGroup.id)"
-              >
-                <span class="line-clamp-2 text-pretty text-[13px] leading-snug text-foreground">{{ topGroup?.hardest.text ?? '—' }}</span>
-                <span class="text-xs text-muted-foreground">最硬的一条证据</span>
-              </button>
-              <button type="button" class="flex min-w-0 flex-col items-center gap-1 rounded-sm px-3 py-1 text-center transition-colors duration-150 hover:bg-muted/60" @click="scrollTo(categoriesPanel)">
-                <span class="num text-2xl font-semibold text-foreground">{{ unanalysedCount }}</span>
-                <span class="text-xs text-muted-foreground">类未分析</span>
-              </button>
-            </div>
-          </Panel>
-
           <!-- 能力覆盖：五条产品能力在这个项目里用上了几条 -->
           <CapabilityCoverage
             :project-id="projectId"
@@ -530,6 +606,7 @@ function onCategory(row: CategoryRow) {
           <RouterLink :to="`/projects/${props.projectId}/materials`">去材料页</RouterLink>
         </Button>
       </div>
+    </template>
     </template>
   </div>
 

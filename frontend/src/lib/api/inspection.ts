@@ -17,6 +17,7 @@ import type {
   RunProcess,
   Stage,
 } from '@/lib/types'
+import type { RunTrace } from '@/lib/types/trace'
 
 /** 接口还没交付：路由不存在或方法不允许。页面据此显示“功能建设中”，不弹错误页。 */
 export function notDelivered(error: unknown): boolean {
@@ -108,6 +109,8 @@ export const runsApi = {
   eventsUrl: (runId: string) => `/api/runs/${runId}/events`,
   /** 取消审查：还在跑的会在下一个检查点停下；服务重启后残留的“审查中”直接收尾。 */
   cancel: (runId: string) => api<Run>(`/runs/${runId}/cancel`, { method: 'POST' }),
+  /** 全链路：材料、步骤、模型调用、知识检索、线索与复核，一屏看清结论怎么来的 */
+  trace: (runId: string) => api<RunTrace>(`/runs/${runId}/trace`),
   /** 用同一项目、同一阶段重新审查，原记录保留。 */
   retry: (runId: string) => api<Run>(`/runs/${runId}/retry`, { method: 'POST' }),
   /** 关联图谱：节点是投标人，边是两家之间的线索，带线索编号。招标文件审查返回空图。 */

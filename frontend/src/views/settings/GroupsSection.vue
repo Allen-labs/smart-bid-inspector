@@ -1,9 +1,9 @@
 <script setup lang="ts">
 /**
- * 分组与权限：左边分组列表，右边成员表；可以建人、改显示名、改角色、重置密码、停用启用。
- * 下面一张“角色能做什么”的表：管理员、经办人、复核人、领导四种角色 × 权限点。
- * 权限按分组生效：组内成员一起处理，没有逐级审批。
- * 账号的显示名必须可以配置；界面上不出现真实姓名之外的个人信息。
+ * 分组与权限：左边按角色分工（管理员、领导、复核人、经办人），右边成员表；
+ * 可以建人、改显示名、改角色、重置密码、停用启用。
+ * 下面一张“角色能做什么”的表：权限点来自服务端 /api/roles，不在前端另写一份。
+ * 账号与权限都来自真实接口；显示名可以配置，界面上不出现真实姓名之外的个人信息。
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { KeyRound, Minus, UserCheck, UserPlus, Users, X } from '@lucide/vue'
@@ -308,7 +308,7 @@ function toggleGroup(groupId: string, checked: boolean) {
                   {{ group.name }}
                 </span>
                 <span class="mt-0.5 block text-xs text-muted-foreground">
-                  {{ memberCount(group.id) }} 名成员 · 可见 {{ group.project_count }} 个项目
+                  {{ memberCount(group.id) }} 名成员
                 </span>
               </span>
             </button>

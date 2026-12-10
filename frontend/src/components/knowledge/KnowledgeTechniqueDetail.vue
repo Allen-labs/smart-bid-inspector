@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 手法详情面板：固定六块结构（识别信号、需要的数据、排除项、法规依据、典型情形、发现后先核实什么）。
- * 顶部放对应九类特征与对应规则编号（点击跳转规则库）。不出现正则或内部技术路径。
+ * 顶部放对应九类特征（点击跳到规则库的这一类）。规则编号只在规则库页显示，这里不放。
  */
 import {
   AlertCircle,
@@ -54,10 +54,6 @@ const linkedCases = computed(() =>
 function goRulesByCategory(cat: string) {
   void router.push({ path: '/rules', query: { category: cat } })
 }
-
-function goRulesByRuleId(ruleId: string) {
-  void router.push({ path: '/rules', query: { q: ruleId } })
-}
 </script>
 
 <template>
@@ -96,20 +92,7 @@ function goRulesByRuleId(ruleId: string) {
             <span>{{ CATEGORY_NAME[cat] ?? cat }}</span>
             <ArrowUpRight class="size-3" :stroke-width="1.75" />
           </button>
-
-          <span v-if="technique.rules.length > 0" class="ml-1 text-xs text-muted-foreground">
-            对应规则：
-          </span>
-          <button
-            v-for="ruleId in technique.rules"
-            :key="ruleId"
-            type="button"
-            class="num inline-flex items-center gap-0.5 rounded-sm border border-border bg-muted/60 px-2 py-0.5 text-xs font-medium tracking-[0.04em] text-foreground transition-colors hover:border-primary/40 hover:text-primary"
-            @click="goRulesByRuleId(ruleId)"
-          >
-            {{ ruleId }}
-            <ArrowUpRight class="size-3 text-muted-foreground" :stroke-width="1.75" />
-          </button>
+          <span class="text-xs text-muted-foreground">点特征名到规则库看这一类的比对规则</span>
         </div>
       </header>
 

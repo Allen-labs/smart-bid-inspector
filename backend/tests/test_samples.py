@@ -147,7 +147,15 @@ def _samples_app():
     return test_app
 
 
-async def test_samples_load_endpoint_matches_frontend_shape(client):
+async def test_samples_load_endpoint_matches_frontend_shape(client, monkeypatch):
+    from app.core.config import get_settings
+
+    # 这个入口只在演示模式下开放：直接改设置对象上的值（pydantic 设置不可直接赋值属性时退到环境变量）
+    try:
+        get_settings().demo_mode = True
+    except Exception:  # noqa: BLE001
+        monkeypatch.setenv("INSPECTOR_DEMO_MODE", "true")
+        get_settings.cache_clear()
     async with AsyncClient(transport=ASGITransport(app=_samples_app()), base_url="http://test") as http:
         login = await http.post("/api/auth/login", json={"username": TEST_ADMIN, "password": TEST_PASSWORD})
         assert login.status_code == 200, login.text

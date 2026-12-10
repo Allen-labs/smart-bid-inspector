@@ -1,7 +1,7 @@
-"""示例项目：一键载入示例项目、材料与演示账号。
+"""内置项目：一键载入内置项目、材料与内置账号。
 
-路由登记见 app/auth/route_permissions.py（POST /api/samples/load，登录后可调用）；
-权限点 project.create 由本路由自己校验，未登录由认证中间件先拦下。
+这是本地试用的入口，只在演示模式（INSPECTOR_DEMO_MODE=true）下开放；生产环境关闭时直接拒绝，
+否则任何人都能凭内置口令的账号进入。路由登记见 app/auth/route_permissions.py。
 """
 
 from __future__ import annotations
@@ -12,6 +12,7 @@ from fastapi import APIRouter, Request
 
 from app.auth.permissions import PROJECT_CREATE
 from app.core import db
+from app.core.config import get_settings
 from app.core.errors import AppError, conflict
 from app.samples.loader import load_sample
 
@@ -28,7 +29,10 @@ async def load(request: Request) -> dict:
     if current is None:
         raise AppError("AUTH_REQUIRED", "请先登录", status=401)
     if not current.has(PROJECT_CREATE):
-        raise AppError("AUTH_FORBIDDEN", "当前角色没有“新建审查”权限", status=403)
+        raise AppError("AUTH_FORBIDDEN", "当前角色没有“新建项目”权限", status=403)
+    # 内置账号用的是固定口令：生产环境（未开演示模式）必须关掉这个入口
+    if not get_settings().demo_mode:
+        raise AppError("SAMPLES_DISABLED", "当前环境不提供内置项目载入", status=403)
     if _load_lock.locked():
         raise conflict("示例项目正在载入，请稍候再试")
 

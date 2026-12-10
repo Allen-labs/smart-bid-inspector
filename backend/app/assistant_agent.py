@@ -35,15 +35,26 @@ MAX_CLUES = 12
 MAX_QUOTE_CHARS = 160
 MAX_KNOWLEDGE_HITS = 5
 MAX_KNOWLEDGE_CHARS = 300
+MAX_WEB_HITS = 10
+MAX_WEB_SNIPPET_CHARS = 160
 
 SYSTEM_PROMPT = (
-    "你是「慧眼识标」的审查助手，服务于招投标围标串标风险分析工作。"
+    "你是「慧眼识标」的分析助手，服务于招投标围标串标风险分析工作。"
     "用业务语言回答：说“线索”“关联组”“招标文件体检”“投标文件分析”，不说技术术语。"
     "你可以调用工具去查真实数据：项目线索、材料清单、知识库条目、规则、实体关系图。"
     "凡是结论都要落到查到的内容上，查不到就明确说查不到，不要编造法条、规则编号或数字。"
     "不下法律结论：只提示风险，由人复核。"
     "提到公司或投标人时，直接使用查到的原始企业名称，不要改写成“A公司”这类代称。"
-    "回答一律使用纯文本：不要用 Markdown 星号加粗、井号标题或反引号。"
+    "回答用业务语言，不写字段名与英文取值：不说 review_status、pending、parse_status 这类词，"
+    "要说“三条线索都还没有复核结论”“开标记录还没有解析”。"
+    "回答一律使用纯文本：不要用 Markdown 星号加粗、井号标题、反引号；"
+    "绝对不要画表格（| 分隔的那种），也不要写“|---|”这样的分隔行；要并列信息就一条一行写。"
+    "项目的风险等级以工具返回的项目风险等级为准，照原样引用并说明它由判定表按关联组算出；"
+    "不要自己按“取最高一条线索”重算项目等级，也不要把它说成最高档。线索等级与项目等级不一致时，如实说明两者不同、为什么不同。"
+    "回答按四段组织，每段以段名加冒号开头，没有内容的一段可以不写："
+    "“结论：”一到两句，先说最要紧的；“事实：”列出查到的依据，每条以“1）”编号，写明出处（哪份文件、第几页或哪条法规）；"
+    "“推断：”说明这些依据怎样支持结论，以及有哪些其他解释；“建议：”下一步该核实什么。"
+    "整体控制在 400 字以内；用户追问细节时再展开，不要一次把所有内容都倒出来。"
 )
 
 
@@ -78,6 +89,19 @@ class RelationQuery(BaseModel):
 
     subject: str = Field(default="", description="企业名或人员名；留空则看整个项目的实体关系概览")
     depth: int = Field(default=1, ge=1, le=3, description="关系展开的层数，默认 1")
+
+
+class WebSearchQuery(BaseModel):
+    """公开网页检索的参数。"""
+
+    query: str = Field(min_length=1, max_length=200, description="检索词，如「某某公司 中标 公告」")
+    count: int = Field(default=6, ge=1, le=10, description="返回几条结果，默认 6")
+
+
+class WebPageQuery(BaseModel):
+    """读网页正文的参数。"""
+
+    url: str = Field(min_length=1, max_length=2000, description="要读的网页链接，http/https")
 
 
 @dataclass
@@ -139,10 +163,15 @@ async def read_project_clues(ctx: RunContext[AssistantDeps], args: ClueQuery) ->
             }
         )
     deps.note("read_project_clues", len(items))
+    summary = run.summary if isinstance(run.summary, dict) else {}
     return {
         "found": bool(items),
         "total": len(items),
         "analyzed_at": run.finished_at.strftime("%Y-%m-%d %H:%M") if run.finished_at else None,
+        # 项目风险等级由系统的判定表算出，按关联组数“独立事实”；不是取最高一条线索。
+        # 模型回答时必须引用这个等级，不能自己按线索等级重算。
+        "project_rating": summary.get("rating"),
+        "project_rating_reason": summary.get("rating_reason"),
         "items": items,
         "note": "" if items else "分析完成但没有线索",
     }
@@ -269,6 +298,50 @@ async def read_entity_graph(ctx: RunContext[AssistantDeps], args: RelationQuery)
     return data
 
 
+async def web_search(ctx: RunContext[AssistantDeps], args: WebSearchQuery) -> dict[str, Any]:
+    """检索公开网页，查投标人的公开信息：工商登记、股东与实际控制人、中标公告、行政处罚、失信名单。
+
+    返回的是公开网页摘要，可靠性未经分析确认：
+    每条结果引用时必须带上链接（url）注明出处；只能当作进一步分析的线索，
+    不得当作已确认的事实，更不得直接写进结论；检索不到就如实说检索不到，不要编造。
+    """
+    from app.external import websearch
+
+    deps: AssistantDeps = ctx.deps
+    outcome = await websearch.web_search(
+        args.query, session=deps.session, project_id=deps.project_id, count=args.count
+    )
+    hits = [
+        {
+            "title": hit.title,
+            "url": hit.url,
+            "snippet": hit.snippet[:MAX_WEB_SNIPPET_CHARS],
+            "site": hit.site,
+        }
+        for hit in outcome.hits[: min(args.count, MAX_WEB_HITS)]
+    ]
+    deps.note("web_search", len(hits), args.query[:40])
+    if not outcome.ok:
+        return {"ok": False, "backend": outcome.backend, "hits": [], "error": outcome.error}
+    return {"ok": True, "backend": outcome.backend, "hits": hits, "error": ""}
+
+
+async def read_web_page(ctx: RunContext[AssistantDeps], args: WebPageQuery) -> dict[str, Any]:
+    """读取一个公开网页的正文文本，用来展开 web_search 给出的链接、把线索看全。
+
+    只接受 http/https 的公开网页链接，本机与内网地址会被拒绝；
+    正文是截断后的纯文本，引用内容时要注明来源链接，网页内容同样只是线索，不是已确认的事实。
+    """
+    from app.external import websearch
+
+    deps: AssistantDeps = ctx.deps
+    outcome = await websearch.read_page(str(args.url).strip(), session=deps.session, project_id=deps.project_id)
+    deps.note("read_web_page", 1 if outcome.ok else 0, (outcome.title or str(args.url))[:40])
+    if not outcome.ok:
+        return {"ok": False, "url": outcome.url, "title": "", "text": "", "error": outcome.error}
+    return {"ok": True, "url": outcome.url, "title": outcome.title, "text": outcome.text}
+
+
 # ---------- 组装 Agent ----------
 
 
@@ -333,6 +406,8 @@ def build_agent(skill_prompt: str = "", toolsets: list[Any] | None = None):
     agent.tool(search_knowledge)
     agent.tool(get_rule)
     agent.tool(read_entity_graph)
+    agent.tool(web_search)
+    agent.tool(read_web_page)
     return agent
 
 
@@ -354,6 +429,8 @@ __all__ = [
     "KnowledgeQuery",
     "RelationQuery",
     "RuleQuery",
+    "WebPageQuery",
+    "WebSearchQuery",
     "build_agent",
     "parse_tool_uses",
 ]

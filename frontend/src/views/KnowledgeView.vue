@@ -1,7 +1,7 @@
 <script setup lang="ts">
 /**
  * 知识库页：回答“这个手法怎么判断，依据是什么”。
- * 首屏为手法库（左手法目录、右手法详情）；顶部一排切换：手法库 / 法规 / 案例 / 术语。
+ * 首屏为识别手法（左目录、右详情）；顶部一排切换：识别手法 / 法规 / 案例 / 术语。数据来自规则库与知识库的真实接口。
  * 规则集合已移至规则库页，此处仅通过特征与规则编号链接跳转。
  */
 import { useQuery } from '@tanstack/vue-query'
@@ -14,7 +14,7 @@ import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import Panel from '@/components/common/Panel.vue'
 import KnowledgeCollectionDetail from '@/components/knowledge/KnowledgeCollectionDetail.vue'
 import KnowledgeTechniqueDetail from '@/components/knowledge/KnowledgeTechniqueDetail.vue'
-import { knowledgeSource } from '@/lib/data/knowledge'
+import { knowledgeLive as knowledgeSource } from '@/lib/data/knowledgeLive'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -31,7 +31,7 @@ const route = useRoute()
 const router = useRouter()
 
 const TABS: ReadonlyArray<{ key: TabKind; label: string }> = [
-  { key: 'technique', label: '手法库' },
+  { key: 'technique', label: '识别手法' },
   { key: 'regulation', label: '法规' },
   { key: 'case', label: '案例' },
   { key: 'term', label: '术语' },
@@ -59,8 +59,8 @@ const counts = computed<Record<TabKind, number>>(() => ({
   regulation: base.value?.regulations.length ?? 0,
   case: base.value?.cases.length ?? 0,
   term: base.value?.terms.length ?? 0,
-  // 已导入文档的数量由那个视图自己查；这里不显示数字，避免编一个
-  documents: 0,
+  // 已导入文档的数量由那个视图自己查，这里拿不到就不显示数字，避免摆一个错的
+  documents: -1,
 }))
 
 const filteredTechniques = computed(() => {
@@ -161,7 +161,7 @@ function selectItem(id: string) {
 }
 
 const directoryTitle = computed(() => {
-  if (activeTab.value === 'technique') return '手法目录'
+  if (activeTab.value === 'technique') return '识别手法'
   if (activeTab.value === 'regulation') return '法规目录'
   if (activeTab.value === 'case') return '典型情形'
   return '术语表'
@@ -181,7 +181,7 @@ const searchPlaceholder = computed(() => {
 <template>
   <AppShell>
     <div class="space-y-4">
-      <PageHeader title="知识库" description="每种围标串标手法怎么判断、要什么数据、哪些不算，依据哪条法规">
+      <PageHeader title="知识库" description="每种围标串标手法怎么判断、要什么数据、哪些不算、依据哪条法规；都来自规则库与知识库">
         <template #actions>
           <Button variant="outline" @click="importOpen = true">
             <FileUp :size="15" :stroke-width="1.75" aria-hidden="true" />
@@ -206,7 +206,7 @@ const searchPlaceholder = computed(() => {
               @click="switchTab(tab.key)"
             >
               <span>{{ tab.label }}</span>
-              <span class="num text-[12px] opacity-80">{{ counts[tab.key] }}</span>
+              <span v-if="counts[tab.key] >= 0" class="num text-[12px] opacity-80">{{ counts[tab.key] }}</span>
             </button>
           </div>
 

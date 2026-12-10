@@ -1,10 +1,10 @@
 [
   {
     "name": "2026 年度城区道路照明设施养护项目",
-    "project_id": "9b1f74cee63f4527a3c48c7394838b79",
+    "project_id": "ae2413445b594b55be43fa80be4fe924",
     "slug": "01-lighting-collusion",
     "grade": "重点核查",
-    "clue_count": 21,
+    "clue_count": 13,
     "rules": [
       "B1-01",
       "B1-02",
@@ -28,35 +28,44 @@
       "must_hit_rules": [
         "B1-01",
         "B1-02",
+        "B1-03",
+        "B1-04",
         "B1-06",
-        "B10-01",
-        "B3-01"
+        "B1-07",
+        "B2-02",
+        "B2-03",
+        "B3-01",
+        "B3-06",
+        "B4-01",
+        "B10-01"
       ],
-      "must_not_hit": "不得把照录招标文件的公共条款算成相似线索",
+      "must_not_hit": "不得把照录招标文件的公共条款算成相似线索；丙、丁、戊与甲乙之间不得出现正文相似或联系人一致的线索",
       "tender_check": "招标文件里应报出排他性条款，政策扶持条款不得报出"
     }
   },
   {
     "name": "集团总部办公终端设备采购项目",
-    "project_id": "e9f522d183754409845a9c5cb4c7eb1e",
+    "project_id": "d62ad5506df24e8990c27d2c335fd35c",
     "slug": "02-it-hidden-links",
-    "grade": "未发现异常",
-    "clue_count": 0,
-    "rules": [],
+    "grade": "重点核查",
+    "clue_count": 3,
+    "rules": [
+      "B6-01"
+    ],
     "pre_status": "succeeded",
     "mid_status": "succeeded",
-    "snapshot": "快照已导入，核验任务 a3a856719bc44ab3a44252326b23ee94",
-    "entities": "实体 16 个、关系 20 条、关系线索 1 条",
+    "snapshot": "快照已导入，核验任务 9336f05f663c4e8b84a31fb2ae59437a",
+    "entities": "实体 15 个、关系 22 条、关系线索 1 条",
     "expect": {
-      "mid_grade": "未发现异常（文档层面确实干净）",
-      "entity_grade": "重点核查",
-      "entity_clue": "实体关系图应把坤元、鼎立、衡通连成一个簇：坤元与鼎立同一股东周某，鼎立与衡通同一注册地址",
-      "point": "这是“文件干净、关系不干净”的典型，考的是实体服务而不是文档比对；只做文档比对的系统会漏掉这一组）"
+      "mid_grade": "未发现异常（文档比对零线索）",
+      "entity_clue": "实体服务应报出供应商关联（B6-01）：坤元–鼎立（同一股东、同一联系电话）、鼎立–衡通（同一注册地址）",
+      "project_grade": "疑似异常（主体关联与行为线索并存，但无法定强证据）",
+      "point": "这是“文件干净、关系不干净”的典型，考的是实体服务而不是文档比对"
     }
   },
   {
     "name": "2026 年产业园区物业管理服务项目",
-    "project_id": "493e517455c343dfa3fde23c260caa10",
+    "project_id": "d0d6ee17a2d549d9b959bc960468ca6d",
     "slug": "03-property-price-pattern",
     "grade": "疑似异常",
     "clue_count": 2,
@@ -66,17 +75,22 @@
     ],
     "pre_status": "succeeded",
     "mid_status": "succeeded",
-    "snapshot": "",
-    "entities": "",
+    "snapshot": "快照已导入，核验任务 59a6949f71d249dfa9ed6b508ebd137c",
+    "entities": "实体 16 个、关系 26 条、关系线索 1 条",
     "expect": {
       "mid_grade": "疑似异常",
-      "must_hit": "报价呈等差规律与上传 IP 相同，但不得升到重点核查",
-      "point": "考的是分级尺度：单一信号只能到疑似异常"
+      "must_hit_rules": [
+        "B3-06",
+        "B1-07",
+        "B8-01"
+      ],
+      "ceiling": "不得升到重点核查：没有主体关联，也没有法定“视为串通”的强证据",
+      "point": "考的是分级尺度：陪标组合要靠报价规律加历史共同参投互证，但缺主体关联只能停在疑似异常"
     }
   },
   {
     "name": "某中学教学楼维修改造工程",
-    "project_id": "b88ee69aa1a14f1a8daab71db72d06fa",
+    "project_id": "c1e14f98ff0a4aa69b607acb7fac15b1",
     "slug": "04-repair-clean",
     "grade": "未发现异常",
     "clue_count": 0,
@@ -87,7 +101,7 @@
     "entities": "",
     "expect": {
       "mid_grade": "未发现异常",
-      "must_not_hit": "不得把照录招标文件的公共条款算成相似线索",
+      "must_not_hit": "不得把照录招标文件的公共条款算成相似线索；四家之间不得出现联系人或联系方式一致的线索",
       "point": "干净对照：系统的价值也在于敢说“没问题”"
     }
   }

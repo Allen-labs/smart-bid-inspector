@@ -10,7 +10,7 @@ import logging
 from datetime import UTC, datetime
 from pathlib import Path
 
-from fastapi import APIRouter, Query
+from fastapi import APIRouter, Query, Request
 
 from app.api import health as health_api
 from app.core import errors
@@ -23,9 +23,10 @@ STARTED_AT = datetime.now(UTC)
 
 
 @router.get("/system/status")
-async def system_status() -> dict:
+async def system_status(request: Request) -> dict:
     settings = get_settings()
-    report = await health_api.health(probe=False)
+    # 与公开的健康检查是同一份检查；这里不探活模型，不发真实请求
+    report = await health_api.health(request, probe=False)
     return {
         "status": report["status"],
         "version": VERSION,

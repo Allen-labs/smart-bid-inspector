@@ -12,8 +12,8 @@
 
 from __future__ import annotations
 
-from app.inspection.common import Draft
 from app.inspection import mid
+from app.inspection.common import Draft
 
 
 def _file(bidder_id: str, bidder_name: str, *, phones: set[str] | None = None, names: set[str] | None = None):

@@ -5,7 +5,7 @@
  * 保留登录、首次设置管理员、服务正在启动三种状态的处理；登录成功后回到来处。
  * 启动命令与路径只放进“技术详情”折叠区。
  */
-import { ArrowRight, Eye, EyeOff, LoaderCircle, RefreshCw } from '@lucide/vue'
+import { ArrowRight, Eye, EyeOff, LoaderCircle, Lock, RefreshCw, UserRound } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -155,15 +155,17 @@ async function submitSetup(): Promise<void> {
     <LoginScope />
 
     <!-- 右：登录卡 -->
-    <main class="relative flex items-center justify-center overflow-y-auto bg-background px-6 py-10 sm:px-12 lg:px-16">
+    <main class="login-side relative flex items-center justify-center overflow-y-auto bg-background px-6 py-10 sm:px-12 lg:px-16">
       <!-- 右上角一行很轻的说明：只讲这是什么系统，不放账号 -->
-      <p class="absolute top-8 right-10 hidden text-[12px] tracking-[0.18em] text-muted-foreground lg:block">招投标风险分析 · 内网部署</p>
-      <div class="w-full max-w-[560px]">
-        <div class="mb-7 lg:hidden">
+      <p class="absolute top-8 right-10 hidden text-[12px] tracking-[0.12em] text-muted-foreground lg:block">
+        招投标围标串标智能风险分析系统
+      </p>
+      <div class="w-full max-w-[420px]">
+        <div class="login-in mb-7 lg:hidden">
           <BrandMark :size="34" tagline="围标串标风险分析" />
         </div>
 
-        <section class="rounded-panel border border-border bg-card px-10 py-11 shadow-card sm:px-14 sm:py-14">
+        <section class="login-in rounded-screen border border-border bg-card px-8 py-10 shadow-card delay-1 sm:px-10 sm:py-11">
           <h2 class="text-[26px] leading-tight font-semibold tracking-tight">{{ initializing ? '设置管理员' : '登录' }}</h2>
           <p class="mt-2 text-[13px] leading-6 text-muted-foreground">{{ initializing ? '创建第一位管理员账号。' : '使用管理员分配的账号登录。' }}</p>
           <p v-if="initializing" class="mt-2 text-[13px] leading-6 text-muted-foreground">
@@ -193,10 +195,13 @@ async function submitSetup(): Promise<void> {
             </TechNote>
           </div>
 
-          <form v-else class="mt-9 grid gap-6" @submit.prevent="initializing ? submitSetup() : submitLogin()">
+          <form v-else class="mt-8 grid gap-5" @submit.prevent="initializing ? submitSetup() : submitLogin()">
             <div class="grid gap-1.5">
               <Label for="username" class="text-[13.5px]">登录名</Label>
-              <Input id="username" v-model="username" autocomplete="username" placeholder="登录名" class="h-11 text-[14px]" />
+              <div class="relative">
+                <UserRound :size="16" :stroke-width="1.75" class="pointer-events-none absolute top-1/2 left-3.5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
+                <Input id="username" v-model="username" autocomplete="username" placeholder="登录名" class="h-11 pl-10 text-[14px]" />
+              </div>
             </div>
 
             <div v-if="initializing" class="grid gap-1.5">
@@ -207,16 +212,17 @@ async function submitSetup(): Promise<void> {
             <div class="grid gap-1.5">
               <div class="flex items-baseline justify-between gap-3">
                 <Label for="password" class="text-[13.5px]">密码</Label>
-                <span v-if="initializing" class="text-xs text-muted-foreground">至少 8 位</span>
+                <span v-if="initializing" class="text-xs text-muted-foreground">至少 10 位，含两类字符</span>
               </div>
               <div class="relative">
+                <Lock :size="16" :stroke-width="1.75" class="pointer-events-none absolute top-1/2 left-3.5 z-10 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
                 <Input
                   id="password"
                   v-model="password"
                   :type="reveal ? 'text' : 'password'"
                   :autocomplete="initializing ? 'new-password' : 'current-password'"
                   placeholder="密码"
-                  class="h-11 pr-10 text-[14px]"
+                  class="h-11 pr-10 pl-10 text-[14px]"
                 />
                 <button
                   type="button"
@@ -235,17 +241,17 @@ async function submitSetup(): Promise<void> {
               <Input id="confirm" v-model="confirm" type="password" autocomplete="new-password" placeholder="再次输入密码" class="h-11 text-[14px]" />
             </div>
 
-            <Button type="submit" class="mt-2 h-12 w-full justify-between px-4 text-[14.5px]" :disabled="submitting">
+            <Button type="submit" group class="mt-2 h-11 w-full justify-between px-4 text-[14.5px]" :disabled="submitting">
               <span class="inline-flex items-center gap-2">
                 <LoaderCircle v-if="submitting" :size="15" class="animate-spin" />
                 {{ submitting ? '正在验证…' : initializing ? '创建并进入' : '登录' }}
               </span>
-              <ArrowRight v-if="!submitting" :size="15" :stroke-width="1.75" />
+              <ArrowRight v-if="!submitting" :size="15" :stroke-width="1.75" class="transition-transform duration-200 group-hover:translate-x-0.5" />
             </Button>
           </form>
         </section>
 
-        <div class="mt-7 flex items-center justify-between gap-4 text-[12px] text-muted-foreground">
+        <div class="login-in delay-2 mt-6 flex items-center justify-between gap-4 text-[12px] text-muted-foreground">
           <span>忘记密码请联系系统管理员</span>
           <span class="tracking-[0.1em] text-muted-foreground/70">内网部署 · 数据不出域</span>
         </div>
@@ -253,3 +259,44 @@ async function submitSetup(): Promise<void> {
     </main>
   </div>
 </template>
+
+<style scoped>
+/* 右栏：极淡的点阵与一束主色晕，让白卡不是浮在一片死白上 */
+.login-side::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background-image: radial-gradient(var(--line-strong) 0.8px, transparent 0.8px);
+    background-size: 22px 22px;
+    opacity: 0.28;
+    mask-image: radial-gradient(70% 60% at 50% 42%, #000 20%, transparent 100%);
+}
+.login-side::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background: radial-gradient(42% 34% at 78% 8%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 72%);
+}
+/* 卡片与页脚依次进入：240 毫秒，缓出 */
+.login-in {
+    animation: login-in 460ms var(--ease-out) both;
+}
+.delay-1 {
+    animation-delay: 70ms;
+}
+.delay-2 {
+    animation-delay: 150ms;
+}
+@keyframes login-in {
+    from {
+        opacity: 0;
+        transform: translateY(10px);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+</style>

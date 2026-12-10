@@ -115,6 +115,7 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("POST", "/api/runs/{run_id}/reviews", (FINDING_REVIEW, FINDING_REGRADE)),
     ("GET", "/api/runs/{run_id}/process", FINDING_VIEW),
     ("GET", "/api/runs/{run_id}/process/events/{seq}", FINDING_VIEW),
+    ("GET", "/api/runs/{run_id}/trace", FINDING_VIEW),
     ("GET", "/api/runs/{run_id}/excluded", FINDING_VIEW),
     ("POST", "/api/runs/{run_id}/export-raw", REPORT_EXPORT_RAW),
     # ---- 招标要求清单（契约 §3.4，引擎组） ----
@@ -123,9 +124,12 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("PATCH", "/api/requirements/{requirement_id}", REQUIREMENT_EDIT),
     ("GET", "/api/projects/{project_id}/requirement-conflicts", FINDING_VIEW),
     ("POST", "/api/requirements/{requirement_id}/resolve", REQUIREMENT_EDIT),
-    # ---- 领域包与模型状态（契约 §3.5，引擎组） ----
-    ("GET", "/api/domain-packs", None),
-    ("PUT", "/api/domain-packs/{pack_id}", RULE_MAINTAIN),
+    # ---- 总览指挥台与智能体研判记录：接口里按数据范围过滤，登录即可看 ----
+    ("GET", "/api/overview", None),
+    ("GET", "/api/assistant/judgements", None),
+    # ---- 规则库：看规则与命中要登录即可；停用、调强度要有规则维护权限 ----
+    ("GET", "/api/rules", None),
+    ("PUT", "/api/rules/{code}", RULE_MAINTAIN),
     # ---- 知识库（契约 §3.6，知识组） ----
     ("GET", "/api/knowledge/collections", None),
     ("GET", "/api/knowledge/items", None),
@@ -184,11 +188,16 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("POST", "/api/refresh-plans", EXTERNAL_CONFIGURE),
     ("PUT", "/api/refresh-plans/{plan_id}", EXTERNAL_CONFIGURE),
     ("POST", "/api/refresh-plans/{plan_id}/run", EXTERNAL_CONFIGURE),
+    ("DELETE", "/api/refresh-plans/{plan_id}", EXTERNAL_CONFIGURE),
     ("GET", "/api/refresh-runs", EXTERNAL_CONFIGURE),
     ("GET", "/api/network/policy", None),
     ("PUT", "/api/network/policy", EXTERNAL_CONFIGURE),
     ("GET", "/api/projects/{project_id}/network-policy", None),
     ("PUT", "/api/projects/{project_id}/network-policy", EXTERNAL_CONFIGURE),
+    # ---- 全网检索（公开网页线索）：看状态与单次检索要能看线索；按投标人检索并落事实要能配置检索源 ----
+    ("GET", "/api/web-search/status", None),
+    ("POST", "/api/web-search", FINDING_VIEW),
+    ("POST", "/api/projects/{project_id}/web-lookup", EXTERNAL_CONFIGURE),
     # ---- 现有核验源接口（批次 2 由数据组替换） ----
     ("GET", "/api/providers", EXTERNAL_CONFIGURE),
     ("PUT", "/api/providers/{name}", EXTERNAL_CONFIGURE),
@@ -205,6 +214,8 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("POST", "/api/notifications/test", NOTIFICATION_CONFIGURE),
     # ---- 智能体助手：登录后可问；能看线索才需要它的解释与概括 ----
     ("POST", "/api/assistant/chat", FINDING_VIEW),
+    # 流式问答（SSE）：与整段问答同权，同一道登录与权限校验
+    ("POST", "/api/assistant/chat/stream", FINDING_VIEW),
     # 助手会话：自己的会话，登录即可
     ("GET", "/api/assistant/conversations", None),
     ("GET", "/api/assistant/conversations/{conversation_id}", None),

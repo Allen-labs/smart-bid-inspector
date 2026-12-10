@@ -151,15 +151,19 @@ def test_mid_metadata_contacts_and_mixing():
 
 def test_rating_follows_the_decision_table():
     weak = [Draft("B1-07", "B1", "同人编制", "上传 IP 相同", "一般关注", "", "")]
+    # 强证据：规则包里登记为法定情形，而且规则库里这条规则的强度是“强”
     strong = [
-        Draft("B1-01", "B1", "同人编制", "作者相同", "重点核查", "", ""),
-        Draft("B2-03", "B2", "联系人一致", "电话相同", "重点核查", "", ""),
-        Draft("B3-01", "B3", "文件异常一致", "文本相似", "重点核查", "", ""),
+        Draft("B1-01", "B1", "同人编制", "作者相同", "重点核查", "", "", rule_strength="strong"),
+        Draft("B2-03", "B2", "联系人一致", "电话相同", "重点核查", "", "", rule_strength="strong"),
+        Draft("B3-01", "B3", "文件异常一致", "文本相似", "重点核查", "", "", rule_strength="strong"),
     ]
+    # 没有主体关联（没导入企业登记信息），法定强证据只有两类，另有一条弱信号：够不上最高档
+    two_kinds = strong[:1] + strong[2:] + [Draft("B1-07", "B1", "同人编制", "上传 IP 相同", "一般关注", "", "")]
     assert mid._rate([], 3, True)[0] == "未发现异常"
-    assert mid._rate([], 3, False)[0] == "暂无法评级"  # 缺平台数据不评级
+    assert mid._rate([], 3, False)[0] == "未发现异常"  # 缺平台数据也在已查范围内给结论，未核的部分另记
     assert mid._rate(weak, 3, True)[0] == "一般关注"  # 只有一条弱线索
-    assert mid._rate(strong, 3, True)[0] == "重点核查"
+    assert mid._rate(strong, 3, True)[0] == "重点核查"  # 三类法定“视为串通”的强证据并存，不依赖有没有企业登记信息
+    assert mid._rate(two_kinds, 3, True)[0] == "疑似异常"  # 两类法定强证据加一条弱信号，只是多项事实并存
     assert mid._rate(strong, 1, True)[0] == "暂无法评级"  # 只有一家
 
 

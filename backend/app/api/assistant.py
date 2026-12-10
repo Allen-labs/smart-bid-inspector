@@ -1,7 +1,12 @@
-"""智能体助手：面向审查人员的问答接口。
+"""智能体助手：面向分析人员的问答接口。
 
 只做一件事：把用户的问题（可带当前项目编号）连同项目简况交给模型，把回答带回来。
-助手不写业务数据、不改审查结论；它只解释概念、概括情况、提示风险，结论由人复核。
+助手不写业务数据、不改分析结论；它只解释概念、概括情况、提示风险，结论由人复核。
+
+回答有两条通道：
+- POST /chat：一次拿整段回答，简单可靠；
+- POST /chat/stream：逐字推给浏览器（SSE），长回答不用盯着转圈等。
+两条通道共用同一个准备函数，鉴权、项目范围、会话归属、落库与审计完全一致。
 """
 
 from __future__ import annotations
@@ -9,10 +14,15 @@ from __future__ import annotations
 import asyncio
 import json
 import logging
+import time
+from collections.abc import AsyncIterator
+from dataclasses import dataclass
 from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, Request
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
+from pydantic_ai.messages import FunctionToolCallEvent, FunctionToolResultEvent
 from pydantic_ai.settings import ModelSettings
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -42,11 +52,28 @@ MAX_FINDINGS_IN_CONTEXT = 12  # 项目简况里最多带多少条线索标题
 CHAT_TIMEOUT_S = 60.0
 CHAT_MAX_TOKENS = 800
 
+# 流式问答：整段回答没有 60 秒总上限，但两条保底线必须守住——
+# 心跳让代理不掐空闲连接；空闲超时让挂住的流最终能以一句能懂的话收场
+STREAM_HEARTBEAT_S = 15.0
+STREAM_IDLE_TIMEOUT_S = 90.0
+STREAM_MAX_TOKENS = 2000
+
+# 流式帧里给工具起的中文名：界面显示「检索知识库」而不是函数名；没登记的（MCP 带来的）原样显示
+TOOL_LABELS: dict[str, str] = {
+    "read_project_clues": "读项目线索",
+    "read_material_list": "读材料清单",
+    "search_knowledge": "检索知识库",
+    "get_rule": "按编号读规则",
+    "read_entity_graph": "读实体关系图",
+    "web_search": "全网检索",
+    "read_web_page": "读取网页",
+}
+
 SYSTEM_PROMPT = (
-    "你是「慧眼识标」的审查助手，服务于招投标围标串标风险分析工作。"
-    "用业务语言回答：说“审查发现”“线索”“招标文件审查”“投标文件审查”，不说技术术语。"
+    "你是「慧眼识标」的分析助手，服务于招投标围标串标风险分析工作。"
+    "用业务语言回答：说“线索”“关联组”“招标文件体检”“投标文件分析”，不说技术术语。"
     "可以解释产品功能与九类围标串标特征的含义，也可以概括当前项目的情况。"
-    "回答只能依据给出的项目简况，不得编造简况里没有的审查发现或数字。"
+    "回答只能依据给出的项目简况，不得编造简况里没有的线索或数字。"
     "不下法律结论：只提示风险，由人复核。"
     "提到公司或投标人时，直接使用项目简况与线索里出现的原始企业名称，不要改写成“A公司”这类代称。"
     "回答一律使用纯文本：不要用 Markdown 星号加粗、井号标题或反引号。"
@@ -93,7 +120,7 @@ def _suggest_actions(message: str) -> list[ChatAction]:
     """
     actions: list[ChatAction] = []
     if any(word in message for word in ("新建", "发起", "开始", "跑一次", "运行")):
-        actions.append(ChatAction(label="新建审查", to="/new"))
+        actions.append(ChatAction(label="新建分析", to="/new"))
     if "项目" in message:
         actions.append(ChatAction(label="我的项目", to="/projects"))
     if any(word in message for word in ("知识", "规则", "特征", "经验")):
@@ -124,11 +151,11 @@ async def _project_context(session: AsyncSession, project: Project) -> str:
     ).scalars().first()
     if run is not None:
         summary = run.summary if isinstance(run.summary, dict) else {}
-        line = f"- 最近一次审查：{STAGE_LABEL.get(run.stage, run.stage)}"
+        line = f"- 最近一次分析：{STAGE_LABEL.get(run.stage, run.stage)}"
         if run.finished_at is not None:
             line += f"，完成于 {run.finished_at.strftime('%Y-%m-%d %H:%M')}"
         if summary.get("rating"):
-            line += f"，综合评级「{summary['rating']}」"
+            line += f"，综合风险等级「{summary['rating']}」"
         grades = summary.get("grades")
         if isinstance(grades, dict) and grades:
             line += "；各等级线索：" + "、".join(f"{name} {count} 条" for name, count in grades.items())
@@ -144,7 +171,7 @@ async def _project_context(session: AsyncSession, project: Project) -> str:
             ).scalars()
         )
         if findings:
-            lines.append("- 部分审查发现：" + "；".join(f"{item.title}（{item.grade}）" for item in findings))
+            lines.append("- 部分线索：" + "；".join(f"{item.title}（{item.grade}）" for item in findings))
     return "\n".join(lines)
 
 
@@ -194,16 +221,28 @@ async def _mcp_toolsets(session: AsyncSession) -> list[Any]:
     return toolsets
 
 
-@router.post("/chat", response_model=ChatOut)
-async def chat(
-    body: ChatIn,
-    request: Request,
-    session: AsyncSession = Depends(db.get_session),
-) -> ChatOut:
-    """回答审查人员的提问。
+# ---------- 问答：准备、整段回答与流式推送共用 ----------
 
-    走 pydantic-ai 的 Agent：模型可以自己调用只读工具（项目线索、材料、知识库、规则、实体图），
-    工具参数由 Pydantic 校验，工具调用与重试由框架负责。带项目编号时把项目简况一起交给模型。
+
+@dataclass
+class _PreparedChat:
+    """一次问答共用的准备结果：整段与流式两条通道都从这里出发。"""
+
+    message: str
+    current: Any
+    project: Project | None
+    agent: Any
+    deps: assistant_agent.AssistantDeps
+    history: list[Any]
+    conversation_id: str | None
+    ip: str | None = None
+
+
+async def _prepare_chat(body: ChatIn, request: Request, session: AsyncSession) -> _PreparedChat:
+    """两条问答通道共用的准备：校验输入、项目范围与会话归属，再组提示词、挂工具、建 Agent。
+
+    会话归属在这里卡：读与删早已按主人收窄（见 conversation_owner），写也不能例外——
+    否则拿到别人的会话编号就能往里追加内容；管理员可以接手任意会话。
     """
     message = body.message.strip()
     if not message:
@@ -212,6 +251,16 @@ async def chat(
         raise AppError("MESSAGE_TOO_LONG", "问题太长了，请精简后再问", status=413)
 
     current = _current_user(request)
+    if body.conversation_id:
+        owner = await assistant_settings.conversation_owner(session, body.conversation_id)
+        if owner is None or (
+            current is not None
+            and owner != getattr(current, "id", None)
+            and getattr(current, "role", None) != "admin"
+        ):
+            # 与读、删同一口径：不是你的会话一律按「没有这段会话」回答，不用状态码区分存在与否
+            raise not_found("会话", body.conversation_id)
+
     project = None
     if body.project_id:
         project = await ensure_project_access(session, current, body.project_id)
@@ -237,15 +286,258 @@ async def chat(
             detail="在「模型服务」里配好提供方、模型名与密钥后再试",
         )
 
-    deps = assistant_agent.AssistantDeps(
-        session=session, project_id=project.id if project else None
+    deps = assistant_agent.AssistantDeps(session=session, project_id=project.id if project else None)
+    return _PreparedChat(
+        message=message,
+        current=current,
+        project=project,
+        agent=agent,
+        deps=deps,
+        history=_history_messages(body.history),
+        conversation_id=body.conversation_id,
+        ip=request.client.host if request.client else None,
     )
-    history = _history_messages(body.history)
+
+
+async def _persist_turn(
+    session: AsyncSession,
+    prep: _PreparedChat,
+    *,
+    answer: str,
+    used: list[dict[str, int]],
+) -> tuple[Any, Any]:
+    """一轮问答落库：用户消息与助手消息追加进会话，工具痕迹与审计一起记。
+
+    answer 为空时不写助手消息——空回合只会让人以为回答丢了。
+    不 commit：提交时机由调用方定（整段与流式不一样）。
+    """
+    conversation = await assistant_settings.ensure_conversation(
+        session,
+        conversation_id=prep.conversation_id,
+        user_id=getattr(prep.current, "id", None),
+        project_id=prep.project.id if prep.project else None,
+        first_message=prep.message,
+    )
+    await assistant_settings.append_message(session, conversation, role="user", text=prep.message)
+    assistant_message = None
+    if answer:
+        assistant_message = await assistant_settings.append_message(
+            session,
+            conversation,
+            role="assistant",
+            text=answer,
+            tools=[{"tool": item["tool"], "items": item["count"]} for item in used],
+        )
+    await record(
+        session,
+        prep.current,
+        "assistant.chat",
+        "project",
+        prep.project.id if prep.project else None,
+        after={"chars": len(prep.message), "tools": [item["tool"] for item in used]},
+        ip=prep.ip,
+    )
+    return conversation, assistant_message
+
+
+def _tool_label(name: str) -> str:
+    return TOOL_LABELS.get(name, name)
+
+
+def _sse(event: str, data: dict) -> str:
+    """一帧 SSE 报文：event 行 + data 行 + 空行。data 里的换行交给 JSON 转义，不拆多行。"""
+    return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+
+def _args_detail(args: Any) -> str:
+    """工具入参压成一小段：界面显示查了什么，不展开完整参数。"""
+    if isinstance(args, dict):
+        try:
+            args = json.dumps(args, ensure_ascii=False)
+        except (TypeError, ValueError):
+            args = str(args)
+    return str(args or "").strip()[:60]
+
+
+def _result_detail(content: Any) -> str:
+    """工具返回压成一小段：优先报条数（查到几条），报不出就留空。"""
+    if isinstance(content, dict):
+        total = content.get("total")
+        if isinstance(total, int):
+            return f"{total} 条"
+        items = content.get("items")
+        if isinstance(items, list):
+            return f"{len(items)} 条"
+    if isinstance(content, list):
+        return f"{len(content)} 条"
+    return ""
+
+
+async def _agent_events(
+    agent: Any,
+    message: str,
+    deps: assistant_agent.AssistantDeps,
+    history: list[Any],
+) -> AsyncIterator[tuple[str, dict]]:
+    """把 pydantic-ai 的一次运行转成流式事件：文字增量与工具的开始/结束。
+
+    只依赖官方流式路径 Agent.iter → 节点迭代 → node.stream：
+    - 模型请求节点的流带 stream_text：用 delta=True 逐字取；
+    - 工具执行节点的流是事件序列：FunctionToolCallEvent（开始）、FunctionToolResultEvent（结束）。
+    按流上有没有 stream_text 区分两种节点，不绑定节点类型，
+    换 pydantic-ai 版本（或测试里换假实现）时这里都不用动。
+    运行失败转成 error 事件：细节进日志，浏览器只拿到一句能懂的话，不带地址与密钥。
+    """
     try:
-        result = await agent.run(
+        async with agent.iter(
             message,
             deps=deps,
             message_history=history,
+            model_settings=ModelSettings(temperature=0.3, max_tokens=STREAM_MAX_TOKENS),
+        ) as run:
+            async for node in run:
+                # 一次运行先过用户输入节点，最后过收尾节点，这两种节点没有流可读：直接走过去。
+                # 只有模型请求节点与工具执行节点带 stream；在每种节点上都调 stream 会让整次问答报错收场。
+                enter_stream = getattr(node, "stream", None)
+                if enter_stream is None:
+                    continue
+                async with enter_stream(run.ctx) as node_stream:
+                    stream_text = getattr(node_stream, "stream_text", None)
+                    if stream_text is not None:
+                        async for chunk in stream_text(delta=True, debounce_by=None):
+                            if chunk:
+                                yield "delta", {"text": chunk}
+                    else:
+                        async for event in node_stream:
+                            if isinstance(event, FunctionToolCallEvent):
+                                name = str(event.part.tool_name or "")
+                                yield "tool", {
+                                    "name": name,
+                                    "label": _tool_label(name),
+                                    "status": "start",
+                                    "detail": _args_detail(getattr(event.part, "args", None)),
+                                }
+                            elif isinstance(event, FunctionToolResultEvent):
+                                name = str(event.part.tool_name or "")
+                                yield "tool", {
+                                    "name": name,
+                                    "label": _tool_label(name),
+                                    "status": "end",
+                                    "detail": _result_detail(event.part.content),
+                                }
+    except Exception as exc:  # noqa: BLE001 - 模型或工具失败都要给用户一句能懂的话
+        log.warning("助手流式问答失败：%s: %s", type(exc).__name__, str(exc)[:200])
+        yield "error", {"code": "ASSISTANT_UNAVAILABLE", "message": "助手服务暂时不可用，请稍后再试"}
+
+
+async def _chat_stream_events(prep: _PreparedChat, request: Request, session: AsyncSession) -> AsyncIterator[str]:
+    """SSE 帧生成器：事件帧之间插心跳注释，空闲太久就以 error 帧收场。
+
+    pydantic-ai 的事件迭代跑在独立任务里往队列搬；主循环只等队列。
+    心跳的 wait_for 超时只会取消一次 queue.get（安全），不会把模型流的等待拦腰砍断——
+    直接对模型流的 __anext__ 设超时会把生成器停在半截，没法继续。
+    """
+    frames: asyncio.Queue = asyncio.Queue()
+
+    async def produce() -> None:
+        try:
+            async for kind, payload in _agent_events(prep.agent, prep.message, prep.deps, prep.history):
+                frames.put_nowait((kind, payload))
+        except Exception as exc:  # noqa: BLE001 - 队列里只放能给人看的错误
+            log.warning("助手流式问答中断：%s: %s", type(exc).__name__, str(exc)[:200])
+            frames.put_nowait(("error", {"code": "ASSISTANT_UNAVAILABLE", "message": "助手服务暂时不可用，请稍后再试"}))
+        frames.put_nowait((None, None))  # 结束哨兵
+
+    producer = asyncio.create_task(produce())
+    chunks: list[str] = []
+    tool_counts: dict[str, int] = {}
+    failure: dict | None = None
+    disconnected = False
+    last_event_at = time.monotonic()
+    try:
+        while True:
+            if await request.is_disconnected():
+                # 用户关了页面就别再烧模型了；已收到的半截话照常落库
+                disconnected = True
+                break
+            try:
+                kind, payload = await asyncio.wait_for(frames.get(), timeout=STREAM_HEARTBEAT_S)
+            except TimeoutError:
+                if time.monotonic() - last_event_at >= STREAM_IDLE_TIMEOUT_S:
+                    log.warning("助手流式问答空闲超时：%ss 没有任何事件", STREAM_IDLE_TIMEOUT_S)
+                    failure = {"code": "ASSISTANT_STREAM_TIMEOUT", "message": "助手回答等了太久没有消息，请稍后再试"}
+                    break
+                yield ": ping\n\n"  # 注释帧：浏览器会忽略，只为让中间代理别掐空闲连接
+                continue
+            if kind is None:
+                break
+            last_event_at = time.monotonic()
+            if kind == "delta":
+                chunks.append(str(payload.get("text") or ""))
+                yield _sse("delta", payload)
+            elif kind == "tool":
+                name = str(payload.get("name") or "")
+                if payload.get("status") == "start" and name:
+                    tool_counts[name] = tool_counts.get(name, 0) + 1
+                yield _sse("tool", payload)
+            elif kind == "error":
+                failure = payload
+                break
+    finally:
+        producer.cancel()
+        await asyncio.gather(producer, return_exceptions=True)
+
+    answer = "".join(chunks).strip()
+    used = [{"tool": name, "count": count} for name, count in tool_counts.items()]
+    # 落库口径：正常答完（问与答都记，哪怕答的是空话）与失败/断线但已有半截话，都落库；
+    # 一个字都没吐就失败或断线，什么都不写——只有问题没有回答的半轮不值得建会话。
+    # 先提交再发 error/done 帧：客户端收到帧时数据必须已经在库里。
+    conversation: Any = None
+    assistant_message: Any = None
+    if answer or (failure is None and not disconnected):
+        try:
+            conversation, assistant_message = await _persist_turn(session, prep, answer=answer, used=used)
+            await session.commit()
+        except Exception as exc:  # noqa: BLE001 - 保存失败也只说结果，不透库结构
+            log.warning("助手流式问答落库失败：%s: %s", type(exc).__name__, str(exc)[:200])
+            conversation, assistant_message = None, None
+            if failure is None:
+                failure = {"code": "ASSISTANT_SAVE_FAILED", "message": "回答没能保存下来，请稍后再试"}
+    tools_used = [
+        {"name": item["tool"], "label": _tool_label(item["tool"]), "count": item["count"]} for item in used
+    ]
+    if failure is not None:
+        yield _sse("error", failure)
+        return
+    if disconnected:
+        return
+    yield _sse(
+        "done",
+        {
+            "conversation_id": conversation.id if conversation is not None else None,
+            "message_id": assistant_message.id if assistant_message is not None else None,
+            "tools_used": tools_used,
+        },
+    )
+
+
+@router.post("/chat", response_model=ChatOut)
+async def chat(
+    body: ChatIn,
+    request: Request,
+    session: AsyncSession = Depends(db.get_session),
+) -> ChatOut:
+    """回答分析人员的提问（整段返回）。
+
+    走 pydantic-ai 的 Agent：模型可以自己调用只读工具（项目线索、材料、知识库、规则、实体图），
+    工具参数由 Pydantic 校验，工具调用与重试由框架负责。带项目编号时把项目简况一起交给模型。
+    """
+    prep = await _prepare_chat(body, request, session)
+    try:
+        result = await prep.agent.run(
+            prep.message,
+            deps=prep.deps,
+            message_history=prep.history,
             model_settings=ModelSettings(temperature=0.3, max_tokens=CHAT_MAX_TOKENS),
         )
     except Exception as exc:  # noqa: BLE001 - 模型或工具失败都要给用户一句能懂的话
@@ -260,40 +552,41 @@ async def chat(
     answer = (result.output or "").strip()
     # 工具痕迹：框架的消息里记着这一次调了哪些工具
     used = [
-        {"tool": item["tool"], "items": item["calls"], "duration_ms": 0}
+        {"tool": item["tool"], "count": item["calls"]}
         for item in assistant_agent.parse_tool_uses(result.all_messages())
     ]
-
-    conversation = await assistant_settings.ensure_conversation(
-        session,
-        conversation_id=body.conversation_id,
-        user_id=getattr(current, "id", None),
-        project_id=project.id if project else None,
-        first_message=message,
-    )
-    await assistant_settings.append_message(session, conversation, role="user", text=message)
-    await assistant_settings.append_message(
-        session,
-        conversation,
-        role="assistant",
-        text=answer,
-        tools=[{"tool": item["tool"], "items": item["items"]} for item in used],
-    )
-    await record(
-        session,
-        current,
-        "assistant.chat",
-        "project",
-        project.id if project else None,
-        after={"chars": len(message), "tools": [item["tool"] for item in used]},
-        ip=request.client.host if request.client else None,
-    )
+    conversation, _assistant_message = await _persist_turn(session, prep, answer=answer, used=used)
     await session.commit()
     return ChatOut(
         text=answer,
-        actions=_suggest_actions(message),
-        tools=[ToolUse(tool=item["tool"], items=item["items"], duration_ms=item["duration_ms"]) for item in used],
+        actions=_suggest_actions(prep.message),
+        tools=[ToolUse(tool=item["tool"], items=item["count"], duration_ms=0) for item in used],
         conversation_id=conversation.id,
+    )
+
+
+@router.post("/chat/stream")
+async def chat_stream(
+    body: ChatIn,
+    request: Request,
+    session: AsyncSession = Depends(db.get_session),
+) -> StreamingResponse:
+    """回答分析人员的提问（SSE 流式推送）。
+
+    帧协议（event 行 + 一行 JSON data）：
+    - delta：{"text": 递增的文字}；
+    - tool：{"name","label","status":"start"|"end","detail"} 工具调用的开始与结束；
+    - done：{"conversation_id","message_id","tools_used":[{"name","label","count"}]}；
+    - error：{"code","message"}，message 是能直接给人看的一句话。
+    准备与落库和 /chat 完全共用：同样的鉴权、项目范围、会话归属、审计与工具痕迹；
+    不带 conversation_id 时新建一段会话，done 帧把编号带回去。
+    """
+    prep = await _prepare_chat(body, request, session)
+    return StreamingResponse(
+        _chat_stream_events(prep, request, session),
+        media_type="text/event-stream",  # Starlette 会补上 charset=utf-8
+        # X-Accel-Buffering 让 nginx 这类反代不攒缓冲；每帧自带空行结尾，逐帧即发即写
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
 
 
@@ -397,7 +690,7 @@ async def list_conversations(request: Request, session: AsyncSession = Depends(d
 async def get_conversation(
     conversation_id: str, request: Request, session: AsyncSession = Depends(db.get_session)
 ) -> dict:
-    """读一段会话。只能读自己的；拿别人的编号一律按“没有这段会话”处理。"""
+    """读一段会话。只能读自己的；拿别人的编号一律按「没有这段会话」处理。"""
     user = _current_user(request)
     owner = await assistant_settings.conversation_owner(session, conversation_id)
     if owner is None or (user is not None and owner != getattr(user, "id", None) and user.role != "admin"):

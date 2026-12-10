@@ -57,7 +57,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <TopBar @toggle-nav="mobileOpen = !mobileOpen" @open-palette="palette?.show()" />
       <main id="main" class="flex-1 overflow-y-auto">
         <!-- 底部多留一段空白：右下角的助手浮标是固定的，不留会被最后一行内容压住 -->
-        <div class="page-enter mx-auto w-full max-w-[1760px] px-6 pt-6 pb-24">
+        <div class="page-enter mx-auto w-full max-w-[1760px] px-6 pt-5 pb-20">
           <slot />
         </div>
       </main>

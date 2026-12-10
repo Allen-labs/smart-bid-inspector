@@ -255,7 +255,7 @@ function resetFilters() {
               </p>
             </TableCell>
             <TableCell class="text-[13px] text-muted-foreground">
-              {{ industryName(item.industry) }}
+              {{ industryName(item.industry, item.industry_name) }}
             </TableCell>
             <TableCell class="text-[13px] text-muted-foreground">
               {{ item.owner }}

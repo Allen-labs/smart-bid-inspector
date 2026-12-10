@@ -22,6 +22,7 @@ from app.inspection import graph as graph_module
 from app.inspection import issues as issues_module
 from app.inspection import matrix as matrix_module
 from app.inspection import report
+from app.inspection import trace as trace_module
 from app.inspection.engine import INTERRUPTED_MESSAGE, execute_run, request_cancel
 from app.models import Bidder, Document, Finding, FindingReview, Project, Run, RunStep
 from app.schemas.inspection import (
@@ -110,6 +111,15 @@ async def run_process(run: Run = Depends(guard_run), session: AsyncSession = Dep
         "events": events,
         "event_count": len(events),
     }
+
+
+@router.get("/runs/{run_id}/trace")
+async def run_trace(run: Run = Depends(guard_run), session: AsyncSession = Depends(db.get_session)) -> dict:
+    """全链路追踪：材料、规则比对、企业关联、智能研判、知识检索、人工复核，以及每条线索的证据。
+
+    回答“这个结论是怎么来的”。只读，内容都是已经落库的步骤、事件与线索，不另算一套。
+    """
+    return await trace_module.build(session, run)
 
 
 @router.get("/runs/{run_id}/excluded")

@@ -57,11 +57,17 @@ def _save_secrets(update: dict[str, str]) -> None:
 
 
 def resolve_env_from_secrets(name: str) -> str:
-    """环境变量优先；环境里没有就读本机密钥文件。"""
+    """环境变量优先；环境里没有就读工程根目录的 .env（本机形态填密钥的地方），最后才读本机密钥文件。
+
+    分析侧判断“模型配置好了没有”也是按这个顺序找密钥的；这里与它保持一致，
+    否则会出现分析能调通、设置页却显示“未配置”的情况。
+    """
+    from app.core.config import resolve_env
+
     value = os.environ.get(name)
     if value:
         return value
-    return _load_secrets().get(name, "")
+    return resolve_env(name) or _load_secrets().get(name, "")
 
 
 def _resolve_placeholders(text: str) -> str:

@@ -170,38 +170,38 @@ rules:
 
   - id: B5-01
     category: B5
-    category_name: 专家供应商串通
+    category_name: 评标打分异常
     name: 某位专家对单一投标人的打分显著偏离该专家的其他打分
     grade: 疑似异常
     strength: weak
     kind: behavior
     statutory: false
     needs: 评标打分表
-    basis: 《中华人民共和国招标投标法实施条例》第四十一条、《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第四十条
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第六十四条第（四）项、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（五）项
     note: 单次偏离不足以认定串通，需结合该专家的分项评分与利益关系核实
 
   - id: B5-02
     category: B5
-    category_name: 专家供应商串通
+    category_name: 评标打分异常
     name: 评标打分表的合计与各专家给分之和不一致
     grade: 疑似异常
     strength: weak
     kind: behavior
     statutory: false
     needs: 评标打分表
-    basis: 《中华人民共和国招标投标法实施条例》第四十一条
+    basis: 《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第六十四条第（一）项
     note: 属计算错误，直接影响排序
 
   - id: B6-01
     category: B6
-    category_name: 供应商关联关系
+    category_name: 股东关联
     name: 不同投标人的股东、高管或联系方式存在交叉
     grade: 疑似异常
     strength: weak
     kind: subject
     statutory: true
     needs: 外部企业数据（工商、股东、高管）
-    basis: 《中华人民共和国招标投标法实施条例》第三十四条、第四十条第（二）项
+    basis: 《中华人民共和国招标投标法实施条例》第三十四条、《中华人民共和国政府采购法实施条例》第十八条、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项
     note: 关系来源与时间必须注明；主体关联不等于本次投标行为串通
 
   - id: B7-01
@@ -218,12 +218,12 @@ rules:
 
   - id: B8-01
     category: B8
-    category_name: 陪标恶意串通
+    category_name: 陪标
     name: 同一投标人组合跨项目反复出现，并伴随异常报价或无效响应
     grade: 重点核查
     strength: weak
     kind: behavior
     statutory: true
     needs: 历史投标记录
-    basis: 《中华人民共和国招标投标法实施条例》第三十九条、第四十条第（三）项
+    basis: 《中华人民共和国招标投标法实施条例》第三十九条第（二）项和第（三）项、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项
     note: 共同参投本身不足以认定陪标，须有跨项目重复与异常行为互证
