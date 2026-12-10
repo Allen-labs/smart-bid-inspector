@@ -197,8 +197,18 @@ async def inspect_pre(
                 f"模型给出的摘录未通过逐字校验（{result.quote[:20]}…），模型结论已丢弃，以上为规则结论。"
             )
             draft.confidence = 0.55
+            draft.citation_passed = False
+            draft.citation_note = "模型摘录不是原文子串，结论已丢弃"
+            draft.fusion_decision = "规则结论（引文未逐字校验，模型结论丢弃）"
         else:
             draft.judged_by = "rule+model"
+            # 模型意见落到结构化字段：界面上“模型意见”一栏读的是这三项，
+            # 只写在 other_explanations 里会显示成“没有送模型”。
+            draft.model_grade = result.grade
+            draft.model_confidence = result.confidence
+            draft.model_reason = result.reason
+            draft.citation_passed = True
+            draft.citation_note = "摘录逐字出自原文"
             draft.fact = result.fact or draft.fact
             draft.evidence = [candidate.doc.evidence(unit.page_no, unit.bbox, result.quote)]
             if result.grade == "不构成风险":
