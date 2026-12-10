@@ -178,7 +178,8 @@ def cover(deck):
     box(slide, Inches(0.85), Inches(2.35), Inches(9.6), Inches(1.1), "慧眼识标", size=62, bold=True, color=WHITE)
     box(slide, Inches(0.87), Inches(3.5), Inches(9.6), Inches(0.5), "招投标围标串标智能风险分析系统", size=21, color=RGBColor(0xDD, 0xE5, 0xF2))
     line(slide, Inches(0.87), Inches(4.18), Inches(4.6), GOLD_BRIGHT, 1.75)
-    box(slide, Inches(0.87), Inches(4.36), Inches(9.6), Inches(0.5), "查得清线索，经得起复核", size=26, bold=True, color=GOLD_BRIGHT)
+    box(slide, Inches(0.87), Inches(4.30), Inches(9.9), Inches(0.98),
+        "通过规则库、知识库、实体图谱与智能体协同分析，" + NL + "全链路追踪异常和风险", size=20, bold=True, color=GOLD_BRIGHT, line_spacing=1.35)
     box(slide, Inches(0.88), Inches(5.35), Inches(9.8), Inches(0.9),
         "从招标文件与投标文件里找出围标串标线索；每条线索回到原件页码与版面坐标，\n每条推理标注依据，结论交人复核。", size=12.5, color=RGBColor(0xC9, 0xD4, 0xE8), line_spacing=1.5)
     box(slide, Inches(0.88), Inches(6.55), Inches(5), Inches(0.3), "v1.0 · 2026-12", size=10, color=RGBColor(0x9F, 0xB0, 0xCC))
@@ -799,7 +800,8 @@ def closing(deck):
     wedge.line.fill.background()
     wedge.shadow.inherit = False
     box(slide, Inches(0.85), Inches(2.35), Inches(10), Inches(0.5), "慧眼识标", size=20, bold=True, color=RGBColor(0xC9, 0xD4, 0xE8))
-    box(slide, Inches(0.85), Inches(2.95), Inches(11.6), Inches(0.85), "查得清线索，经得起复核", size=42, bold=True, color=WHITE)
+    box(slide, Inches(0.85), Inches(2.92), Inches(11.6), Inches(1.5),
+        "通过规则库、知识库、实体图谱与智能体协同分析，" + NL + "全链路追踪异常和风险", size=24, bold=True, color=WHITE, line_spacing=1.35)
     line(slide, Inches(0.87), Inches(4.05), Inches(4.2), GOLD_BRIGHT, 1.75)
     box(slide, Inches(0.87), Inches(4.28), Inches(10.8), Inches(0.9),
         "慧眼识标 · 招投标围标串标智能风险分析系统\n规则库 · 知识库 · 实体图谱 · 智能体", size=13, color=RGBColor(0xC9, 0xD4, 0xE8), line_spacing=1.5)

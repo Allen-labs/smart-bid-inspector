@@ -261,23 +261,13 @@ async function submitSetup(): Promise<void> {
 </template>
 
 <style scoped>
-/* 右栏：极淡的点阵与一束主色晕，让白卡不是浮在一片死白上 */
-.login-side::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    background-image: radial-gradient(var(--line-strong) 0.8px, transparent 0.8px);
-    background-size: 22px 22px;
-    opacity: 0.28;
-    mask-image: radial-gradient(70% 60% at 50% 42%, #000 20%, transparent 100%);
-}
+/* 右栏：一片极淡的主色晕，白卡落在有光的纸面上；不铺点阵与方格，免得像工程底稿 */
 .login-side::after {
     content: '';
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: radial-gradient(42% 34% at 78% 8%, color-mix(in srgb, var(--primary) 7%, transparent), transparent 72%);
+    background: radial-gradient(42% 34% at 78% 8%, color-mix(in srgb, var(--primary) 6%, transparent), transparent 72%);
 }
 /* 卡片与页脚依次进入：240 毫秒，缓出 */
 .login-in {

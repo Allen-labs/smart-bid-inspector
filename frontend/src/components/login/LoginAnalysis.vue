@@ -66,7 +66,7 @@ const DOCS = [
 
       <!-- 关系网络 -->
       <div class="relative">
-        <LoginNetwork class="h-[clamp(190px,25vh,280px)] w-full" active @change="scenario = $event" />
+        <LoginNetwork class="h-[clamp(200px,27vh,300px)] w-full" active @change="scenario = $event" />
       </div>
     </div>
 

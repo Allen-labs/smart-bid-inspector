@@ -107,12 +107,14 @@
         border-color: var(--line-strong);
     }
 
-    /* 示波屏：深色屏底加细网格。关系图谱只画在这上面，信号青也只在这里用 */
+    /* 示波屏：深夜蓝的屏，用一层纵向渐变做出纵深、两束极淡的光做出方向，不画格线。
+       格线在大屏上会碎成工程底稿，反而把内容压碎；用光与渐变，屏幕才有整块感。
+       关系图谱、智能体对话与登录页左栏都用这一层 */
     .scope {
         position: relative;
         isolation: isolate;
         overflow: hidden;
-        background: var(--ink);
+        background: linear-gradient(168deg, #1a2f60 0%, var(--ink) 46%, #0e1c3f 100%);
         border: 1px solid var(--ink-border);
         border-radius: var(--radius-screen);
         color: var(--ink-text);
@@ -122,11 +124,9 @@
         position: absolute;
         inset: 0;
         z-index: -1;
-        background-image:
-            linear-gradient(var(--scope-grid) 1px, transparent 1px),
-            linear-gradient(90deg, var(--scope-grid) 1px, transparent 1px);
-        background-size: 24px 24px;
-        background-position: center;
+        background:
+            radial-gradient(120% 85% at 88% 0%, rgba(56, 214, 245, 0.07), transparent 62%),
+            radial-gradient(95% 80% at 0% 100%, rgba(84, 124, 235, 0.10), transparent 58%);
         pointer-events: none;
     }
 
