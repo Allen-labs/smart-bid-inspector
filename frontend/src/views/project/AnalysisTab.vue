@@ -157,10 +157,10 @@ function ask() {
   const name = project.data.value?.name ?? '这个项目'
   openAssistant(
     stage.value === 'pre'
-      ? { projectId: props.projectId, question: `${name}的招标文件里，哪些条款限制了公平竞争？修改建议与法规依据是什么？` }
+      ? { projectId: props.projectId, question: `请梳理${name}招标文件里限制公平竞争的条款，并给出修改建议与法规依据。` }
       : {
           projectId: props.projectId,
-          question: `${name}的风险等级为什么是${midResult.data.value?.grade ?? '当前等级'}？哪几项特征最突出，下一步先核实什么？`,
+          question: `请说明${name}评为${midResult.data.value?.grade ?? '当前等级'}的依据：哪几项特征最突出，下一步先核实什么。`,
         },
   )
 }

@@ -67,7 +67,7 @@ const figures = computed<Figure[]>(() => [
     of: 9,
     unit: '类',
     label: '已分析特征',
-    title: `九类特征里这次分析了 ${props.summary.analysed} 类，没有分析到的见第四节`,
+    title: `八项特征里这次分析了 ${props.summary.analysed} 类，没有分析到的见第四节`,
     anchor: 'report-unanalysed',
   },
 ])

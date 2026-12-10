@@ -26,6 +26,6 @@ defineProps<{ unanalysed: AnalysisReport['unanalysed'] }>()
         </tbody>
       </table>
     </div>
-    <p v-else class="text-sm leading-[1.75] text-muted-foreground">九类特征都已分析，这次没有未分析事项。</p>
+    <p v-else class="text-sm leading-[1.75] text-muted-foreground">八项特征都已分析，这次没有未分析事项。</p>
   </div>
 </template>

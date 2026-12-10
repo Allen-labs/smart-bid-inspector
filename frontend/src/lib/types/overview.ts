@@ -22,7 +22,7 @@ export interface OverviewGradeCount {
   count: number
 }
 
-/** 一个规则类别的命中情况：命中数与这一类还没分析的项目数。标中给九类，标前给七个类别 */
+/** 一个规则类别的命中情况：命中数与这一类还没分析的项目数。标中给八项，标前给七个类别 */
 export interface OverviewCategory {
   key: string
   name: string

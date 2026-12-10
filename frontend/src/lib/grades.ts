@@ -1,5 +1,5 @@
 /**
- * 风险等级与九类特征的展示表。全站只在这里给等级配颜色、给特征配名称。
+ * 风险等级与八项特征的展示表。全站只在这里给等级配颜色、给特征配名称。
  */
 import { GRADES } from '@/lib/types/analysis'
 import type { CategoryKey, IndustryKey, ProjectStatus, ReviewVerdictValue, RiskGrade, TenderCategoryKey, TenderGrade } from '@/lib/types/analysis'
@@ -15,7 +15,7 @@ export const GRADE_INFO: Record<RiskGrade, { tone: Tone; brief: string }> = {
   疑似异常: { tone: 'suspect', brief: '多项异常特征并存' },
   一般关注: { tone: 'watch', brief: '存在个别异常特征' },
   暂无法评级: { tone: 'pending', brief: '投标文件不全，无法比对' },
-  未发现异常: { tone: 'ok', brief: '九类特征里已分析的都没有命中' },
+  未发现异常: { tone: 'ok', brief: '八项特征里已分析的都没有命中' },
 }
 
 export const TENDER_GRADE_TONE: Record<TenderGrade, Tone> = {
@@ -42,7 +42,7 @@ export const gradeRank = (grade: string | null | undefined): number => {
 export const gradeWeight = (grade: RiskGrade): number =>
   grade === '重点核查' ? 3 : grade === '疑似异常' ? 2 : grade === '一般关注' ? 1 : 0
 
-/* ---------------------------------- 九类特征 ---------------------------------- */
+/* ---------------------------------- 八项特征 ---------------------------------- */
 
 export interface CategoryMeta {
   key: CategoryKey
@@ -53,7 +53,7 @@ export interface CategoryMeta {
   kind: 'subject' | 'behavior'
 }
 
-/** 九类特征，按编号顺序。名称全站统一，规则库、总览、分析页都从这里取。 */
+/** 八项特征，按编号顺序。名称全站统一，规则库、总览、分析页都从这里取。 */
 export const CATEGORIES: readonly CategoryMeta[] = [
   { key: 'B1', name: '同人编制', about: '文档属性、制作机器、上传地址指向同一个人或同一台电脑', kind: 'behavior' },
   { key: 'B2', name: '联系人一致', about: '不同投标人的项目成员或联系方式相同', kind: 'subject' },
@@ -73,7 +73,7 @@ export const CATEGORY_NAME: Record<CategoryKey, string> = Object.fromEntries(
 export const categoryMeta = (key: CategoryKey): CategoryMeta =>
   CATEGORIES.find((item) => item.key === key) ?? CATEGORIES[0]!
 
-/** 一个规则类别的显示名：标中的九类与标前的七个类别都认；都不在就原样返回 */
+/** 一个规则类别的显示名：标中的八项与标前的七个类别都认；都不在就原样返回 */
 export const categoryLabel = (key: string): string =>
   key in CATEGORY_NAME ? CATEGORY_NAME[key as CategoryKey] : (TENDER_CATEGORIES.find((item) => item.key === key)?.name ?? key)
 

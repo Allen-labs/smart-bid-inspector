@@ -17,7 +17,7 @@ const scenario = ref<ScopeScenario | null>(null)
 /** 两幕各有一句研判。只说事实与建议，不下结论。 */
 const VERDICT: Record<ScopeScenario['key'], string> = {
   grouped: 'A 与 B 的投标文件由同一账户制作、使用同一把加密锁，线索相互印证，建议优先复核这一组。',
-  clean: '九类已查，五家投标人各自独立，已查范围内未见异常。',
+  clean: '八项已查，五家投标人各自独立，已查范围内未见异常。',
 }
 
 const toneClass = (tone: ScopeScenario['statusTone']) =>

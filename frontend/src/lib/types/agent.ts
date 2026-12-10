@@ -26,7 +26,7 @@ export interface JudgementRecord {
   /** 线索标题：一句话说清这条线索查到了什么 */
   title: string
   category: string
-  /** 特征名：文件异常一致这类九类特征的叫法 */
+  /** 特征名：文件异常一致这类八项特征的叫法 */
   category_name: string
   /** 规则强度：strong 强规则 / weak 弱信号 */
   rule_strength: string

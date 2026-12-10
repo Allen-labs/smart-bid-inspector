@@ -126,7 +126,7 @@ export interface RunStep {
   finished_at: string | null
 }
 
-/** 标中九类特征里某一类的核查状态：已核 / 未核（缺资料时写明缺什么） */
+/** 标中八项特征里某一类的核查状态：已核 / 未核（缺资料时写明缺什么） */
 export interface CoverageItem {
   category: string
   name: string

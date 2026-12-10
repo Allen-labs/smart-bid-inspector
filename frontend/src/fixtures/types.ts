@@ -25,9 +25,9 @@ export interface ProjectFixture {
   materials: MaterialItem[]
   /** 开标记录导出表；没有上传时为 null */
   platform: PlatformTable | null
-  /** 待补数据的编号，见 catalog 的 MISSING。九类特征里哪些没分析，以它为准 */
+  /** 待补数据的编号，见 catalog 的 MISSING。八项特征里哪些没分析，以它为准 */
   missingKeys: string[]
-  /** 还没有完成过的分析时为 null。九类覆盖与待补数据由这里的内容算出来 */
+  /** 还没有完成过的分析时为 null。八项覆盖与待补数据由这里的内容算出来 */
   analysis: Omit<AnalysisResult, 'project_id' | 'run_id' | 'categories' | 'missing'> | null
   /** 历次分析的开始时间，新的在前 */
   runStartedAt: string[]

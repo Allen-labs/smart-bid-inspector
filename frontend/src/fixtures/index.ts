@@ -1,6 +1,6 @@
 /**
  * 假数据夹具的入口，实现 DataSource。
- * 六个项目的内容在各项目文件里；这里负责拼装：九类覆盖、待补数据、分析历史、报告、总览，
+ * 六个项目的内容在各项目文件里；这里负责拼装：八项覆盖、待补数据、分析历史、报告、总览，
  * 以及“分析中”的模拟过程（项目五打开时演示一次，其余项目点“重新分析”时走一遍）。
  */
 import { displayNameOf } from '@/lib/identity'
@@ -63,7 +63,7 @@ const missingOf = (projectId: string, keys: string[]): MissingData[] =>
     return { ...spec, categories: [...spec.categories], action: { ...spec.action, to: spec.action.to.replace(':id', projectId) } }
   })
 
-/** 九类特征里哪些分析了、命中多少。没有分析到的，以待补数据为准。 */
+/** 八项特征里哪些分析了、命中多少。没有分析到的，以待补数据为准。 */
 export const coverageOf = (groups: RelationGroup[], missing: MissingData[]): CategoryCoverage[] =>
   CATEGORIES.map(({ key }) => {
     const gap = missing.find((item) => item.categories.includes(key))
@@ -258,7 +258,7 @@ const reportOf = (project: ProjectFixture, result: AnalysisResult): AnalysisRepo
       analysed,
       paragraphs: [
         result.conclusion,
-        `共比对 ${project.bidders.length} 家投标人的 ${project.materials.filter((item) => item.role === 'bid').length} 份投标文件，九类特征里分析了 ${analysed} 类，命中 ${clueCount(groups)} 条线索，聚成 ${groups.length} 个关联组。`,
+        `共比对 ${project.bidders.length} 家投标人的 ${project.materials.filter((item) => item.role === 'bid').length} 份投标文件，八项特征里分析了 ${analysed} 类，命中 ${clueCount(groups)} 条线索，聚成 ${groups.length} 个关联组。`,
         result.excluded_count ? `另有 ${result.excluded_count} 处相似经判断属于公共素材、统一模板或照录招标文件，不计入。` : '',
         reviews.length
           ? `复核：${reviewers.join('、')}复核了 ${groups.filter((group) => group.review.verdict !== 'pending').length} 个关联组，其中确认 ${groups.filter((group) => group.review.verdict === 'confirmed').length} 个、排除 ${groups.filter((group) => group.review.verdict === 'excluded').length} 个、记为待核 ${groups.filter((group) => group.review.verdict === 'to_verify').length} 个。`

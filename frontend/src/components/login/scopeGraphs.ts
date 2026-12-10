@@ -1,7 +1,7 @@
 /**
  * 登录页示波屏上的关系网络。两幕轮播：
  *   第一幕：一个重点核查的项目——A 与 B 由同一把加密锁、同一账户制作，C 与 D 方案大段雷同，E 没有关联；
- *   第二幕：一个干净项目——同样的五家投标人，九类已查，未见异常。
+ *   第二幕：一个干净项目——同样的五家投标人，八项已查，未见异常。
  * 节点一律匿名（投标人 A 到 E），不出现任何公司名、人名与项目名。
  * 连线是带弧度的信号线：线上挂关系说明与证据编号，形态与颜色区分风险等级。
  */
@@ -52,7 +52,7 @@ const GROUPED_NODES: ScopeNode[] = [
   { id: 'e', label: '投标人 E', x: 580, y: 180, tone: 'ok', meta: '无关联', index: 'E' },
 ]
 
-const CLEAN_NODES: ScopeNode[] = GROUPED_NODES.map((node) => ({ ...node, tone: 'ok', meta: '九类已查' }))
+const CLEAN_NODES: ScopeNode[] = GROUPED_NODES.map((node) => ({ ...node, tone: 'ok', meta: '八项已查' }))
 
 export const SCOPE_SCENARIOS: readonly ScopeScenario[] = [
   {
@@ -71,7 +71,7 @@ export const SCOPE_SCENARIOS: readonly ScopeScenario[] = [
     statusTone: 'ok',
     nodes: CLEAN_NODES,
     edges: [],
-    verdict: '九类已查，未见异常',
+    verdict: '八项已查，未见异常',
     note: '五家投标人各自独立投标，项目照常签发',
   },
 ]

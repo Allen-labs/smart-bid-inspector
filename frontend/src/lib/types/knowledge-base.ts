@@ -13,7 +13,7 @@ export interface Technique {
   aliases: string[]
   /** 一两句话说清手法是怎么回事 */
   summary: string
-  /** 对应九类特征的哪几类 */
+  /** 对应八项特征的哪几类 */
   categories: CategoryKeyAlias[]
   /** 对应规则库里的规则编号 */
   rules: string[]

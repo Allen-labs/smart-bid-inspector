@@ -67,7 +67,7 @@ export function traitOfCategory(category: string, stage: AnalysisStage): Trait |
   return traitsOf(stage).find((trait) => (trait.categories as readonly string[]).includes(category)) ?? null
 }
 
-/** 规则类别的显示名：标中用九类特征的表，标前用招标文件规则的七个类别 */
+/** 规则类别的显示名：标中用八项特征的表，标前用招标文件规则的七个类别 */
 export function categoryName(stage: AnalysisStage, category: string): string {
   if (stage === 'pre') {
     const tender = PRE_CATEGORY_NAME[category as TenderCategoryKey]

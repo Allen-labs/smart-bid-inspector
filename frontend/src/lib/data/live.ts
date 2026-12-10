@@ -3,7 +3,7 @@
  * 映射成页面认的类型（lib/types/analysis）。内置项目走夹具（src/fixtures），这里只服务 source: 'live' 的项目。
  *
  * 真实分析的结果是散的线索（Finding[]），这里按线索涉及的投标人组合聚成关联组（RelationGroup），
- * 并生成页面要的关系图谱、九类覆盖、推理时间线与报告。
+ * 并生成页面要的关系图谱、八项覆盖、推理时间线与报告。
  */
 import { useAuth } from '@/composables/useAuth'
 import { MISSING } from '@/fixtures/catalog'
@@ -486,7 +486,7 @@ async function groupCountOf(runId: string): Promise<number> {
   return new Set([...parent.keys()].map((id) => find(id))).size
 }
 
-/* ---------------------------------- 九类覆盖与待补数据 ---------------------------------- */
+/* ---------------------------------- 八项覆盖与待补数据 ---------------------------------- */
 
 function missingSpecPush(missing: MissingData[], projectId: string, key: string): void {
   const spec = MISSING[key]
@@ -517,7 +517,7 @@ function missingOf(projectId: string, documents: Document[], coverage: CoverageI
   return missing
 }
 
-/** 九类覆盖：优先用运行自带的覆盖行；没有时按线索算 */
+/** 八项覆盖：优先用运行自带的覆盖行；没有时按线索算 */
 function coverageOf(clues: Clue[], coverage: CoverageItem[] | null, missing: MissingData[]): CategoryCoverage[] {
   const hits = (key: CategoryKey) => clues.filter((clue) => clue.category === key).length
   if (coverage?.length) {
@@ -651,7 +651,7 @@ function timelineOf(clues: Clue[], groups: RelationGroup[], coverage: CoverageIt
   steps.push({
     id: 't-missing',
     kind: 'missing',
-    text: unanalysed?.missing ? `${unanalysed.missing}，「${categoryNameOf(unanalysed.category)}」没有分析到。` : '九类特征在已查范围内都已分析。',
+    text: unanalysed?.missing ? `${unanalysed.missing}，「${categoryNameOf(unanalysed.category)}」没有分析到。` : '八项特征在已查范围内都已分析。',
     evidence_ids: [],
   })
   return steps
@@ -958,7 +958,7 @@ export const liveSource: Pick<
         analysed,
         paragraphs: [
           result.conclusion,
-          `共比对 ${bidderCount} 家投标人的 ${documents.filter((item) => item.role === 'bid').length} 份投标文件，九类特征里分析了 ${analysed} 类，命中 ${clues.length} 条线索，聚成 ${result.groups.length} 个关联组。`,
+          `共比对 ${bidderCount} 家投标人的 ${documents.filter((item) => item.role === 'bid').length} 份投标文件，八项特征里分析了 ${analysed} 类，命中 ${clues.length} 条线索，聚成 ${result.groups.length} 个关联组。`,
           result.excluded_count
             ? `另有 ${result.excluded_count} 处相似经判断属于公共素材、统一模板或照录招标文件，不计入。`
             : '',

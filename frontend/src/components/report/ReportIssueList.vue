@@ -21,7 +21,7 @@ const indexOf = (index: number): string => CHINESE_INDEX[index] ?? String(index 
 const emptyText = computed(() =>
   props.grade === '暂无法评级'
     ? '投标文件不全，没有可以互相比对的对象，这次暂无法评级。补齐材料重新分析之后，这里会列出线索清单。'
-    : '九类特征里已分析的都没有命中，没有形成关联组。',
+    : '八项特征里已分析的都没有命中，没有形成关联组。',
 )
 
 const evidenceOf = (issue: ReportIssue): string => issue.clues.flatMap((clue) => clue.evidence_ids).join('、')

@@ -89,7 +89,7 @@ async function docx(report: AnalysisReport): Promise<Blob> {
       paragraph(
         report.grade === '暂无法评级'
           ? '投标文件不全，没有可以互相比对的对象，这次暂无法评级。补齐材料重新分析之后，再出线索清单。'
-          : '九类特征里已分析的都没有命中，没有形成关联组。',
+          : '八项特征里已分析的都没有命中，没有形成关联组。',
       ),
     )
   }
@@ -119,7 +119,7 @@ async function docx(report: AnalysisReport): Promise<Blob> {
   body.push(
     report.unanalysed.length
       ? table(['特征', '没有分析的原因'], [2200, 10400], report.unanalysed.map((item) => [CATEGORY_NAME[item.category], item.reason]))
-      : paragraph('九类特征都已分析。'),
+      : paragraph('八项特征都已分析。'),
   )
   body.push(paragraph('复核记录', { heading: true }))
   body.push(
@@ -231,7 +231,7 @@ async function xlsx(report: AnalysisReport): Promise<void> {
     ['特征', '没有分析的原因'],
     ...(report.unanalysed.length
       ? report.unanalysed.map((item) => [CATEGORY_NAME[item.category], item.reason])
-      : [['—', '九类特征都已分析']]),
+      : [['—', '八项特征都已分析']]),
   ], [18, 80])
 
   sheet('复核记录', [
