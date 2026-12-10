@@ -84,6 +84,10 @@ services:
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_MODEL_BACKUP: ${LLM_MODEL_BACKUP:-}
       HF_ENDPOINT: ${HF_ENDPOINT:-https://hf-mirror.com}
+      # 向量模型与 HuggingFace 运行时的缓存都放到可写的数据卷：
+      # 容器根文件系统是只读的，$HOME/.cache 写不进去，模型下载会直接失败
+      HF_HOME: /var/lib/inspector/cache/huggingface
+      XDG_CACHE_HOME: /var/lib/inspector/cache
       # 库里的默认时区与字符集由驱动协商，这里不设，避免和宿主机不一致
     volumes:
       - inspector-data:/var/lib/inspector
