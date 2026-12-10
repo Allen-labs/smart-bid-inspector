@@ -8,12 +8,43 @@
 import { FileWarning } from '@lucide/vue'
 import { computed } from 'vue'
 
+import MaterialRowActions from '@/components/materials/MaterialRowActions.vue'
 import { formatBytes, formatTime, PARSE_LABEL } from '@/lib/format'
 import { coreOf } from '@/lib/names'
 import type { MaterialItem } from '@/lib/types/analysis'
+import type { Bidder, Document, DocumentRole } from '@/lib/types/project'
 
-const props = defineProps<{ items: MaterialItem[]; openable: boolean; showBidder: boolean }>()
+const props = defineProps<{
+  items: MaterialItem[]
+  openable: boolean
+  showBidder: boolean
+  /** 材料所属的项目与角色：行的操作要用 */
+  projectId: string
+  role: DocumentRole
+  bidders?: Bidder[]
+  /** 能不能改这份材料（有材料管理权限且是真实项目） */
+  canEdit?: boolean
+}>()
 const emit = defineEmits<{ open: [item: MaterialItem] }>()
+
+/** 行操作组件要一份 Document 形状的材料；材料页的数据本来就是同一个接口来的 */
+function asDocument(item: MaterialItem): Document {
+  return {
+    id: item.id,
+    project_id: props.projectId,
+    bidder_id: item.bidder_id,
+    bidder_name: item.bidder_name,
+    role: props.role,
+    title: item.title,
+    file_name: item.file_name,
+    mime: item.mime ?? '',
+    size: item.size,
+    page_count: item.page_count,
+    version: item.version,
+    parse_status: item.parse_status,
+    created_at: item.uploaded_at,
+  }
+}
 
 /** 状态的呈现：已解析 / 解析中 / 解析失败 / 待解析 */
 const statusTone: Record<MaterialItem['parse_status'], string> = {
@@ -41,6 +72,7 @@ const hasFailed = computed(() => props.items.some((item) => item.parse_status ==
         <col class="w-[52px]" />
         <col class="w-[72px]" />
         <col class="w-[88px]" />
+        <col v-if="canEdit" class="w-[44px]" />
       </colgroup>
       <thead>
         <tr class="border-b border-border bg-muted/60 text-xs whitespace-nowrap text-muted-foreground">
@@ -48,6 +80,7 @@ const hasFailed = computed(() => props.items.some((item) => item.parse_status ==
           <th scope="col" class="px-2 py-2 text-right font-medium">页数</th>
           <th scope="col" class="px-3 py-2 text-right font-medium">大小</th>
           <th scope="col" class="px-5 py-2 font-medium">解析状态</th>
+          <th v-if="canEdit" scope="col" class="px-2 py-2"><span class="sr-only">操作</span></th>
         </tr>
       </thead>
       <tbody class="divide-y divide-border">
@@ -81,6 +114,16 @@ const hasFailed = computed(() => props.items.some((item) => item.parse_status ==
               <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
               {{ PARSE_LABEL[item.parse_status] ?? item.parse_status }}
             </span>
+            <p v-if="item.version > 1" class="mt-0.5 text-xs text-muted-foreground">第 {{ item.version }} 版</p>
+          </td>
+          <td v-if="canEdit" class="px-2 py-2.5 text-right align-top">
+            <MaterialRowActions
+              :project-id="projectId"
+              :document="asDocument(item)"
+              :role="role"
+              :bidders="bidders ?? []"
+              :can-edit="Boolean(canEdit)"
+            />
           </td>
         </tr>
       </tbody>

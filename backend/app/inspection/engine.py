@@ -65,6 +65,24 @@ async def mark_interrupted() -> int:
         return len(stuck)
 
 
+def _latest_versions(documents: list[Document]) -> list[Document]:
+    """同一份材料只留最新一版。
+
+    “同一份”按 角色 + 投标人 + 标题 认：重新上传的答疑版、更正版会带同一个标题；
+    没有同名的就是各自独立的材料，全部保留。
+    """
+    latest: dict[tuple[str, str, str], Document] = {}
+    for document in documents:
+        key = (document.role, document.bidder_id or "", document.title)
+        current = latest.get(key)
+        # 先比版本号，版本号相同再比上传时间：版本号是用户明确指定的“第几版”，
+        # 上传时间可能因为补传、迁移而顺序错乱，不能拿它推翻版本号
+        if current is None or (document.version, document.created_at) > (current.version, current.created_at):
+            latest[key] = document
+    keep = {document.id for document in latest.values()}
+    return [document for document in documents if document.id in keep]
+
+
 def _loaded(document: Document, bidders: dict[str, str]) -> Loaded:
     return Loaded(
         document_id=document.id,
@@ -96,8 +114,10 @@ async def execute_run(run_id: str) -> None:
             # 项目级开关：关掉模型研判时只跑规则，报告里注明“未送模型”
             project_row = await session.get(Project, project_id)
             model_on = bool(getattr(project_row, "model_judgement_enabled", True))
-            documents = list(
-                (await session.execute(select(Document).where(Document.project_id == project_id))).scalars()
+            # 同一份材料可能有多版（答疑、更正后重新上传）：分析只用每一类的最新一版。
+            # 旧版留在库里可以回看，但不参与这一次比对，否则同一份文件的两个版本会被当成两份材料。
+            documents = _latest_versions(
+                list((await session.execute(select(Document).where(Document.project_id == project_id))).scalars())
             )
             bidders = {
                 b.id: b.name

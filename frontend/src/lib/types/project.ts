@@ -42,6 +42,7 @@ export interface ProjectUpdate {
   reviewer_id?: string | null
   stage?: string
   procurement_mode?: string | null
+  jurisdiction?: Jurisdiction
   /** 模型研判开关：关掉只跑规则比对 */
   model_judgement_enabled?: boolean
   archived?: boolean

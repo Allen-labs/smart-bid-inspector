@@ -69,6 +69,10 @@ export interface ProjectCard {
 }
 
 export interface ProjectDetail extends ProjectCard {
+  /** 采购制度：政府采购 / 建设工程 / 通用 */
+  jurisdiction?: string | null
+  /** 归档时间；有值表示只读 */
+  archived_at?: string | null
   /** 按哪个行业包分析 */
   pack: 'baseline' | IndustryKey
   /** 本次分析是否用模型研判；老项目没有这个字段时视为开 */

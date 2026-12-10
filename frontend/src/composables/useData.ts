@@ -53,6 +53,8 @@ export function useProgress(id: MaybeRefOrGetter<string>) {
     queryFn: () => analysisSource.getProgress(projectId.value),
     enabled: Boolean(projectId.value),
     refetchInterval: PROGRESS_INTERVAL,
+    // 项目页关了（例如项目被删除后跳走）就别再轮询：离开后还在查一个已删的编号，只会在控制台留一条 404
+    refetchIntervalInBackground: false,
   })
 }
 

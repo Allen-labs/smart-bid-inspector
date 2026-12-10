@@ -91,6 +91,9 @@ export const documentsApi = {
   list: (projectId: string, params: { role?: DocumentRole; bidder_id?: string } = {}) =>
     api<Page<Document>>(`/projects/${projectId}/documents${query(params)}`),
   remove: (projectId: string, id: string) => api<void>(`/projects/${projectId}/documents/${id}`, { method: 'DELETE' }),
+  /** 改标题或归属投标人；改完解析状态回落为待解析，下次分析重读 */
+  update: (projectId: string, id: string, body: { title?: string; bidder_id?: string | null }) =>
+    api<Document>(`/projects/${projectId}/documents/${id}`, { method: 'PATCH', json: body }),
   /** 原文件地址。PDF 由后端按内联返回，浏览器直接预览；其他格式下载。 */
   fileUrl: (id: string) => `/api/documents/${id}/file`,
 }
@@ -113,6 +116,8 @@ export function uploadDocument(
   role: DocumentRole,
   bidderId: string | null = null,
   onProgress?: (percent: number) => void,
+  /** 同一份材料的第几版：重新上传答疑版、更正版时传 2、3…；不传按第 1 版 */
+  options: { version?: number; title?: string } = {},
 ): UploadHandle {
   let request: XMLHttpRequest | null = null
   const promise = new Promise<UploadResult>((resolve, reject) => {
@@ -120,6 +125,8 @@ export function uploadDocument(
     form.append('file', file, file.name)
     form.append('role', role)
     if (bidderId) form.append('bidder_id', bidderId)
+    if (options.version && options.version > 1) form.append('version', String(options.version))
+    if (options.title) form.append('title', options.title)
 
     request = new XMLHttpRequest()
     request.open('POST', `/api/projects/${projectId}/documents`)

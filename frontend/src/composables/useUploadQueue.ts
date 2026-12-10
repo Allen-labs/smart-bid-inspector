@@ -22,6 +22,10 @@ export interface UploadTask {
   bidderId: string | null
   /** 展示用：文件夹拖入时属于哪一家 */
   group: string | null
+  /** 这份文件作为同一份材料的第几版；覆盖旧版时 > 1 */
+  version: number
+  /** 材料标题；重新上传时沿用原材料的标题，分析按“角色 + 投标人 + 标题”认同一份 */
+  title: string | null
 }
 
 const MAX_BYTES = 100 * 1024 * 1024 // 与后端一致
@@ -61,9 +65,16 @@ export function useUploadQueue(projectId: MaybeRefOrGetter<string>) {
     if (!task.file) return
     task.status = 'uploading'
     task.percent = 0
-    task.handle = uploadDocument(toValue(projectId), task.file, task.role, task.bidderId, (percent) => {
-      task.percent = percent
-    })
+    task.handle = uploadDocument(
+      toValue(projectId),
+      task.file,
+      task.role,
+      task.bidderId,
+      (percent) => {
+        task.percent = percent
+      },
+      { version: task.version, title: task.title ?? undefined },
+    )
     try {
       const result = await task.handle.promise
       task.percent = 100
@@ -97,7 +108,13 @@ export function useUploadQueue(projectId: MaybeRefOrGetter<string>) {
   }
 
   /** 把文件排进队列。group 只用于展示（文件夹拖入时是哪一家），不影响上传。 */
-  function upload(files: File[], role: DocumentRole, bidderId: string | null = null, group: string | null = null) {
+  function upload(
+    files: File[],
+    role: DocumentRole,
+    bidderId: string | null = null,
+    group: string | null = null,
+    options: { version?: number; title?: string | null } = {},
+  ) {
     for (const file of files) {
       const task: UploadTask = {
         id: ++sequence,
@@ -111,6 +128,8 @@ export function useUploadQueue(projectId: MaybeRefOrGetter<string>) {
         role,
         bidderId,
         group,
+        version: options.version ?? 1,
+        title: options.title ?? null,
       }
       tasks.push(task)
 

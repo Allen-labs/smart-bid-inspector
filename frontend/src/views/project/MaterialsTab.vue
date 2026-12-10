@@ -15,12 +15,26 @@ import Panel from '@/components/common/Panel.vue'
 import MaterialSectionPanel from '@/components/materials/MaterialSectionPanel.vue'
 import MaterialUploadPanel from '@/components/materials/MaterialUploadPanel.vue'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useDocumentViewer } from '@/components/viewer/useDocumentViewer'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
 import { useMaterials, useProject, useStartAnalysis } from '@/composables/useData'
+import { useAuth } from '@/composables/useAuth'
 import { errorText } from '@/lib/api'
+import { biddersApi } from '@/lib/api/project'
 import { isBackendStarting } from '@/lib/api/project'
-import type { MaterialItem, MaterialRole, MaterialSection, MissingData } from '@/lib/types/analysis'
+import type { MaterialBidder, MaterialItem, MaterialRole, MaterialSection, MissingData } from '@/lib/types/analysis'
+import type { Bidder } from '@/lib/types/project'
 
 import TenderCheckDrawer from './TenderCheckDrawer.vue'
 
@@ -37,9 +51,25 @@ const isLive = computed(() => project.data.value?.source === 'live')
 const board = computed(() => materials.data.value)
 const missing = computed(() => board.value?.missing ?? [])
 const bidders = computed(() => board.value?.bidders ?? [])
+/** 改归属的下拉只用到编号与名称 */
+const bidderOptions = computed<Bidder[]>(() =>
+  bidders.value.map((bidder) => ({
+    id: bidder.id,
+    project_id: props.projectId,
+    name: bidder.name,
+    credit_code: null,
+    package_no: null,
+    note: null,
+    created_at: '',
+    document_count: bidder.document_count,
+  })),
+)
 const readyBidders = computed(() => bidders.value.filter((bidder) => bidder.ready))
 const starting = ref(false)
 const checkOpen = ref(false)
+const auth = useAuth()
+/** 能不能改材料：真实项目 + 有材料上传权限。内置项目没有原件，不提供删除与替换 */
+const canEditMaterials = computed(() => Boolean(isLive.value) && auth.has('material.upload'))
 
 /** 四类材料按主次取用：招标文件、投标文件整行，平台导出表与评标资料并排 */
 function sectionOf(role: MaterialRole): MaterialSection | null {
@@ -70,6 +100,50 @@ async function beginAnalysis() {
     starting.value = false
   }
 }
+
+/* ---------------- 投标人改名与删除 ---------------- */
+
+const queryClient = useQueryClient()
+const editingBidder = ref<MaterialBidder | null>(null)
+const bidderName = ref('')
+const pendingBidderDelete = ref<MaterialBidder | null>(null)
+
+function editBidder(bidder: MaterialBidder) {
+  editingBidder.value = bidder
+  bidderName.value = bidder.name
+}
+function closeBidderEdit() {
+  editingBidder.value = null
+  bidderName.value = ''
+}
+
+function refreshBidders() {
+  void queryClient.invalidateQueries({ queryKey: ['materials', props.projectId] })
+  void queryClient.invalidateQueries({ queryKey: ['project', props.projectId] })
+  void queryClient.invalidateQueries({ queryKey: ['projects'] })
+}
+
+const renameBidder = useMutation({
+  mutationFn: () => biddersApi.update(editingBidder.value!.id, { name: bidderName.value.trim() }),
+  onSuccess: () => {
+    const name = bidderName.value.trim()
+    closeBidderEdit()
+    refreshBidders()
+    toast.success(`已改名为「${name}」`, { description: '下一次分析与报告会用新名称；已出结论不变。' })
+  },
+  onError: (error) => toast.error('改名失败', { description: errorText(error) }),
+})
+
+const removeBidder = useMutation({
+  mutationFn: () => biddersApi.remove(pendingBidderDelete.value!.id),
+  onSuccess: () => {
+    const name = pendingBidderDelete.value?.name ?? ''
+    pendingBidderDelete.value = null
+    refreshBidders()
+    toast.success(`已删除「${name}」`, { description: '名下投标文件一并删除；已出结论不变。' })
+  },
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
+})
 
 /** 缺什么的入口：材料页内的滚到上传区，或去检索平台 */
 function goToMissing(item: MissingData) {
@@ -168,6 +242,9 @@ function goToMissing(item: MissingData) {
         class="xl:col-span-2"
         :section="tenderSection"
         :openable="Boolean(isLive)"
+        :project-id="projectId"
+        :bidders="bidderOptions"
+        :can-edit="canEditMaterials"
         @open="openFile"
         @tender-check="checkOpen = true"
       />
@@ -176,6 +253,9 @@ function goToMissing(item: MissingData) {
         class="xl:col-span-2"
         :section="bidSection"
         :openable="Boolean(isLive)"
+        :project-id="projectId"
+        :bidders="bidderOptions"
+        :can-edit="canEditMaterials"
         @open="openFile"
       />
       <MaterialSectionPanel
@@ -183,6 +263,9 @@ function goToMissing(item: MissingData) {
         :key="section.role"
         :section="section"
         :openable="Boolean(isLive)"
+        :project-id="projectId"
+        :bidders="bidderOptions"
+        :can-edit="canEditMaterials"
         @open="openFile"
       />
     </div>
@@ -196,6 +279,7 @@ function goToMissing(item: MissingData) {
               <th scope="col" class="px-5 py-2 font-medium">投标人</th>
               <th scope="col" class="px-3 py-2 text-right font-medium">投标文件</th>
               <th scope="col" class="px-5 py-2 font-medium">就绪情况</th>
+              <th v-if="canEditMaterials" scope="col" class="w-24 px-5 py-2 text-right font-medium">操作</th>
             </tr>
           </thead>
           <tbody class="divide-y divide-border">
@@ -220,6 +304,12 @@ function goToMissing(item: MissingData) {
                   <span class="size-1.5 rounded-full bg-current" aria-hidden="true" />
                   没就绪：还没有上传投标文件
                 </span>
+              </td>
+              <td v-if="canEditMaterials" class="px-5 py-2.5 text-right whitespace-nowrap">
+                <Button variant="ghost" size="xs" class="text-muted-foreground" @click="editBidder(bidder)">改名</Button>
+                <Button variant="ghost" size="xs" class="text-muted-foreground hover:text-grade-high" @click="pendingBidderDelete = bidder">
+                  删除
+                </Button>
               </td>
             </tr>
           </tbody>
@@ -248,7 +338,48 @@ function goToMissing(item: MissingData) {
       class="scroll-mt-20"
     >
       <div id="upload-materials">
-        <MaterialUploadPanel :project-id="projectId" :bidders="bidders" />
+        <!-- 投标人改名 -->
+    <Dialog :open="Boolean(editingBidder)" @update:open="(value) => { if (!value) closeBidderEdit() }">
+      <DialogContent class="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>修改投标人名称</DialogTitle>
+          <DialogDescription>改名只影响名单与后续分析里的称谓，已出的结论不变。</DialogDescription>
+        </DialogHeader>
+        <div v-if="editingBidder" class="grid gap-1.5">
+          <Label for="bidder-name" class="text-[13px]">投标人名称</Label>
+          <Input id="bidder-name" v-model="bidderName" class="h-10" placeholder="与营业执照上的名称一致" />
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="closeBidderEdit">取消</Button>
+          <Button :disabled="!bidderName.trim() || renameBidder.isPending.value" @click="renameBidder.mutate()">
+            {{ renameBidder.isPending.value ? '正在保存…' : '保存' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <!-- 删除投标人 -->
+    <Dialog :open="Boolean(pendingBidderDelete)" @update:open="(value) => { if (!value) pendingBidderDelete = null }">
+      <DialogContent class="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>删除投标人</DialogTitle>
+          <DialogDescription>
+            将删除「{{ pendingBidderDelete?.name }}」及其名下的 {{ pendingBidderDelete?.document_count ?? 0 }} 份投标文件，不可撤销。
+          </DialogDescription>
+        </DialogHeader>
+        <p class="rounded-md bg-muted/60 px-3.5 py-3 text-[13px] leading-[1.7] text-muted-foreground">
+          已出的分析结论与报告不变；需要按现有名单重算时，在分析页点「重新分析」。
+        </p>
+        <DialogFooter>
+          <Button variant="outline" @click="pendingBidderDelete = null">取消</Button>
+          <Button variant="destructive" :disabled="removeBidder.isPending.value" @click="removeBidder.mutate()">
+            {{ removeBidder.isPending.value ? '正在删除…' : '删除' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+
+    <MaterialUploadPanel :project-id="projectId" :bidders="bidders" />
       </div>
     </Panel>
 

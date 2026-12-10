@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { FolderKanban, Plus, Search, X } from '@lucide/vue'
+import { useMutation, useQueryClient } from '@tanstack/vue-query'
+import { ArrowUpRight, FolderKanban, MessageCircleQuestion, MoreHorizontal, Plus, Search, Trash2, X } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
@@ -9,11 +10,31 @@ import GradeBadge from '@/components/common/GradeBadge.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
 import { Button } from '@/components/ui/button'
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Segmented, type SegmentOption } from '@/components/ui/segmented'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useAuth } from '@/composables/useAuth'
 import { useProjects } from '@/composables/useData'
+import { errorText } from '@/lib/api'
+import { openAssistant } from '@/lib/assistantBridge'
+import { projectsApi } from '@/lib/api/project'
+import { toast } from 'vue-sonner'
 import AppShell from '@/layouts/AppShell.vue'
 import { formatTime } from '@/lib/format'
 import { PROJECT_STATUS, gradeRank, gradeTone, industryName } from '@/lib/grades'
@@ -34,6 +55,44 @@ function parseStatus(raw: unknown): 'all' | ProjectStatus {
 
 const activeStatus = ref<'all' | ProjectStatus>(parseStatus(route.query.status))
 const keyword = ref(typeof route.query.q === 'string' ? route.query.q : '')
+
+const auth = useAuth()
+const canConfigure = computed(() => auth.has('project.configure'))
+const queryClient = useQueryClient()
+
+/** 问智能体：从列表直接带这个项目的上下文打开面板 */
+function askAgent(item: ProjectCard) {
+  openAssistant({ projectId: item.id })
+}
+
+/* ---------------- 删除项目：二次确认 ---------------- */
+const pendingDelete = ref<ProjectCard | null>(null)
+const confirmName = ref('')
+const canDelete = computed(
+  () => Boolean(pendingDelete.value) && confirmName.value.trim() === pendingDelete.value!.name.trim(),
+)
+function closeDelete() {
+  pendingDelete.value = null
+  confirmName.value = ''
+}
+
+const removeProject = useMutation({
+  mutationFn: () => projectsApi.remove(pendingDelete.value!.id),
+  onSuccess: () => {
+    const name = pendingDelete.value?.name ?? ''
+    const id = pendingDelete.value?.id ?? ''
+    closeDelete()
+    if (id) {
+      for (const key of ['project', 'materials', 'analysis', 'runs', 'progress', 'report', 'tender-check']) {
+        queryClient.removeQueries({ queryKey: [key, id] })
+      }
+    }
+    void queryClient.invalidateQueries({ queryKey: ['projects'] })
+    void queryClient.invalidateQueries({ queryKey: ['overview'] })
+    toast.success(`已删除「${name}」`, { description: '材料、投标人与历次分析记录已一并清除。' })
+  },
+  onError: (error) => toast.error('删除失败', { description: errorText(error) }),
+})
 
 watch(
   () => route.query.status,
@@ -228,7 +287,8 @@ function resetFilters() {
             <TableHead scope="col" class="w-40">风险等级</TableHead>
             <TableHead scope="col" class="w-16 text-right">线索</TableHead>
             <TableHead scope="col" class="w-36">最近分析</TableHead>
-            <TableHead scope="col" class="w-28 pr-5">状态</TableHead>
+            <TableHead scope="col" class="w-28">状态</TableHead>
+            <TableHead scope="col" class="w-20 pr-5 text-right">操作</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>
@@ -244,7 +304,7 @@ function resetFilters() {
               <TableCell><Skeleton class="h-5 w-24 rounded-full" /></TableCell>
               <TableCell class="text-right"><Skeleton class="ml-auto h-4 w-6" /></TableCell>
               <TableCell><Skeleton class="h-4 w-28" /></TableCell>
-              <TableCell class="pr-5"><Skeleton class="h-4 w-16" /></TableCell>
+              <TableCell class="pr-5"><Skeleton class="ml-auto h-4 w-12" /></TableCell>
             </TableRow>
           </template>
           <TableRow
@@ -290,15 +350,71 @@ function resetFilters() {
             <TableCell class="text-[13px] tabular-nums text-muted-foreground">
               {{ item.last_analysis_at ? formatTime(item.last_analysis_at) : '还没有分析' }}
             </TableCell>
-            <TableCell class="pr-5">
+            <TableCell>
               <span :class="['inline-flex items-center gap-1.5 text-[13px]', STATUS_TEXT[item.status]]">
                 <span :class="['size-1.5 shrink-0 rounded-full', STATUS_DOT[item.status]]" aria-hidden="true" />
                 {{ PROJECT_STATUS[item.status] }}
               </span>
             </TableCell>
+            <TableCell class="pr-5 text-right" @click.stop>
+              <DropdownMenu v-if="canConfigure">
+                <DropdownMenuTrigger as-child>
+                  <Button variant="ghost" size="xs" class="text-muted-foreground" :aria-label="`${item.name}的操作`">
+                    <MoreHorizontal :size="15" :stroke-width="1.75" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" class="w-44">
+                  <DropdownMenuItem class="gap-2" @click="openProject(item)">
+                    <ArrowUpRight :size="14" :stroke-width="1.75" />
+                    打开项目
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="gap-2" @click="askAgent(item)">
+                    <MessageCircleQuestion :size="14" :stroke-width="1.75" />
+                    问智能体
+                  </DropdownMenuItem>
+                  <DropdownMenuItem class="gap-2 text-grade-high focus:text-grade-high" @click="pendingDelete = item">
+                    <Trash2 :size="14" :stroke-width="1.75" />
+                    删除项目
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </TableCell>
           </TableRow>
         </TableBody>
       </Table>
     </Panel>
+
+    <!-- 删除项目：二次确认，要求输入项目名；写明删掉什么、保留什么 -->
+    <Dialog :open="Boolean(pendingDelete)" @update:open="(value) => { if (!value) closeDelete() }">
+      <DialogContent class="sm:max-w-[520px]">
+        <DialogHeader>
+          <DialogTitle>删除项目</DialogTitle>
+          <DialogDescription>这一步不可撤销。请先看清会删掉什么、保留什么。</DialogDescription>
+        </DialogHeader>
+        <div v-if="pendingDelete" class="flex flex-col gap-3">
+          <ul class="flex flex-col gap-2 rounded-md bg-muted/60 px-4 py-3 text-[13px] leading-[1.7] text-foreground">
+            <li>· 项目信息、投标人档案、材料记录与原文件（{{ pendingDelete.document_count }} 份）全部删除；</li>
+            <li>· 历次分析的线索、关联组、复核记录一并删除；</li>
+            <li>· 已导出到本地的报告不受影响；沉淀进知识库的材料不会自动删。</li>
+          </ul>
+          <div class="grid gap-1.5">
+            <Label for="confirm-project-delete" class="text-[13px]">
+              请输入项目名称确认：<span class="font-medium text-foreground">{{ pendingDelete.name }}</span>
+            </Label>
+            <Input id="confirm-project-delete" v-model="confirmName" class="h-10" placeholder="与项目名称完全一致" />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button variant="outline" @click="closeDelete">取消</Button>
+          <Button
+            variant="destructive"
+            :disabled="!canDelete || removeProject.isPending.value"
+            @click="removeProject.mutate()"
+          >
+            {{ removeProject.isPending.value ? '正在删除…' : '确认删除' }}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   </AppShell>
 </template>

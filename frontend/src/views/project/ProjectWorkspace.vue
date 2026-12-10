@@ -3,7 +3,7 @@
  * 项目工作台外壳。页签三个，与主线三步一一对应：材料 → 分析 → 报告。
  * 外壳只管项目信息条、页签与页签内容的装载；材料页是本组的，分析与报告由各自的页签组件实现。
  */
-import { FolderX, LoaderCircle, MessageCircleQuestion, Play, RefreshCw, Settings2 } from '@lucide/vue'
+import { Archive, FolderX, LoaderCircle, MessageCircleQuestion, Play, RefreshCw, Settings2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -49,7 +49,7 @@ const starting = ref(false)
 /** 项目设置的抽屉：从页头右上角打开；旧地址 ?settings=1 也直接打开 */
 const settingsOpen = ref(route.query.settings === '1')
 async function startAnalysis() {
-  if (running.value || starting.value) return
+  if (running.value || starting.value || project.data.value?.archived_at) return
   starting.value = true
   try {
     await start.mutateAsync()
@@ -131,6 +131,13 @@ watch(
               {{ PROJECT_STATUS[project.data.value.status] }}
             </span>
             <GradeBadge :grade="project.data.value.grade" />
+            <span
+              v-if="project.data.value.archived_at"
+              class="inline-flex items-center gap-1.5 rounded-full border border-grade-pending-border bg-grade-pending-bg px-2 py-0.5 text-xs font-medium text-grade-pending"
+            >
+              <Archive :size="11" :stroke-width="1.75" aria-hidden="true" />
+              已归档 · 只读
+            </span>
           </div>
         </div>
         <div class="flex shrink-0 flex-col items-end gap-2">
@@ -138,7 +145,7 @@ watch(
             <LoaderCircle :size="16" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
             分析中{{ progress.data.value ? ` · ${progress.data.value.step_name}` : '' }}
           </Button>
-          <Button v-else size="lg" :disabled="starting" @click="startAnalysis">
+          <Button v-else size="lg" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
             <component :is="everAnalyzed ? RefreshCw : Play" :size="16" :stroke-width="1.75" aria-hidden="true" />
             {{ starting ? '正在开始…' : everAnalyzed ? '重新分析' : '开始分析' }}
           </Button>
@@ -152,7 +159,7 @@ watch(
             </Button>
             <Button variant="ghost" size="sm" @click="settingsOpen = true">
               <Settings2 :size="14" :stroke-width="1.75" aria-hidden="true" />
-              项目设置
+              编辑与设置
             </Button>
           </div>
         </div>
@@ -186,12 +193,12 @@ watch(
 
     <!-- 项目设置：抽屉里改，改完即生效，不占页签 -->
     <Dialog v-model:open="settingsOpen">
-      <DialogContent class="max-h-[86vh] overflow-y-auto sm:max-w-[940px]">
+      <DialogContent class="max-h-[88vh] overflow-y-auto sm:max-w-[1080px]">
         <DialogHeader>
           <DialogTitle>项目设置</DialogTitle>
-          <DialogDescription>分析开关、项目信息与成员；改动自下一次分析起生效。</DialogDescription>
+          <DialogDescription>项目信息、分析开关，以及归档与删除；分析开关自下一次分析起生效。</DialogDescription>
         </DialogHeader>
-        <SettingsTab :project-id="projectId" />
+        <SettingsTab :project-id="projectId" @deleted="settingsOpen = false" />
       </DialogContent>
     </Dialog>
 

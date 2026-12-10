@@ -7,10 +7,17 @@ import { FileWarning, ScanSearch } from '@lucide/vue'
 
 import Panel from '@/components/common/Panel.vue'
 import type { MaterialItem, MaterialSection } from '@/lib/types/analysis'
+import type { Bidder } from '@/lib/types/project'
 
 import MaterialFileTable from './MaterialFileTable.vue'
 
-defineProps<{ section: MaterialSection; openable: boolean }>()
+defineProps<{
+  section: MaterialSection
+  openable: boolean
+  projectId: string
+  bidders?: Bidder[]
+  canEdit?: boolean
+}>()
 const emit = defineEmits<{ open: [item: MaterialItem]; tenderCheck: [] }>()
 </script>
 
@@ -50,6 +57,10 @@ const emit = defineEmits<{ open: [item: MaterialItem]; tenderCheck: [] }>()
       :items="section.items"
       :openable="openable"
       :show-bidder="section.role === 'bid'"
+      :project-id="projectId"
+      :role="section.role"
+      :bidders="bidders"
+      :can-edit="canEdit"
       @open="emit('open', $event)"
     />
   </Panel>

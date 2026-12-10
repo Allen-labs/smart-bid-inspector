@@ -799,6 +799,8 @@ export const liveSource: Pick<
       created_at: project.created_at,
       source: 'live',
       pack: 'baseline',
+      jurisdiction: project.jurisdiction ?? null,
+      archived_at: project.archived_at ?? null,
       model_judgement_enabled: (project as unknown as { model_judgement_enabled?: boolean }).model_judgement_enabled !== false,
       reviewed_group_count: groups.filter((group) => group.review.verdict !== 'pending').length,
       can_review: useAuth().has('finding.review'),

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from fastapi import APIRouter, Depends, File, Form, Request, Response, UploadFile
 from fastapi.responses import FileResponse
+from pydantic import BaseModel, Field
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -207,6 +208,62 @@ async def upload_document(
     session.add(document)
     await session.commit()
     response.status_code = 201
+    return (await _to_out(session, [document]))[0]
+
+
+class DocumentUpdate(BaseModel):
+    """改材料的归属与标题。文件本身不在这里改：换文件要重新上传一版。"""
+
+    title: str | None = Field(default=None, max_length=200)
+    bidder_id: str | None = None
+
+
+@router.patch("/projects/{project_id}/documents/{document_id}", response_model=DocumentOut)
+async def update_document(
+    body: DocumentUpdate,
+    request: Request,
+    project: Project = Depends(guard_project),
+    document: Document = Depends(guard_document),
+    session: AsyncSession = Depends(get_session),
+) -> DocumentOut:
+    """改材料的标题或归属投标人。
+
+    传销归属只在投标文件之间改：招标资料、平台导出表、评标资料不属于某一家。
+    改完把解析状态打回“待解析”，下一次分析重新读一遍，不会拿旧解析结果凑。
+    """
+    if document.project_id != project.id:
+        raise not_found("材料", document.id)
+    if body.title is None and body.bidder_id is None:
+        raise invalid("没有要修改的内容")
+
+    before = {"title": document.title, "bidder_id": document.bidder_id}
+    if body.title is not None:
+        title = body.title.strip()[:200]
+        if not title:
+            raise invalid("标题不能为空")
+        document.title = title
+    if body.bidder_id is not None:
+        if document.role != "bid":
+            raise invalid("只有投标文件能指定投标人", detail="招标资料、平台数据、评标资料不属于某一家")
+        if body.bidder_id:
+            bidder = await session.get(Bidder, body.bidder_id)
+            if bidder is None or bidder.project_id != project.id:
+                raise invalid("投标人不属于本项目")
+            document.bidder_id = bidder.id
+        else:
+            document.bidder_id = None
+    document.parse_status = "pending"
+    await record(
+        session,
+        _current_user(request),
+        "document.update",
+        "document",
+        document.id,
+        before=before,
+        after={"title": document.title, "bidder_id": document.bidder_id},
+        ip=request.client.host if request.client else None,
+    )
+    await session.commit()
     return (await _to_out(session, [document]))[0]
 
 
