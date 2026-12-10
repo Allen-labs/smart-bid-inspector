@@ -66,14 +66,15 @@ async def mark_interrupted() -> int:
 
 
 def _latest_versions(documents: list[Document]) -> list[Document]:
-    """同一份材料只留最新一版。
+    """同一份材料的多个版本只留最新一版；不同材料全部保留。
 
-    “同一份”按 角色 + 投标人 + 标题 认：重新上传的答疑版、更正版会带同一个标题；
-    没有同名的就是各自独立的材料，全部保留。
+    “同一份”不能只看 角色 + 投标人 + 标题：没传标题时后端会填一个默认名（如“评标资料”），
+    两份不同的评标表会撞成同一个标题。只有在**标题相同且文件名也相同**时，才认为是同一份材料的
+    不同版本——重新上传答疑版、更正版时标题与文件名本来就该一致；文件名不同就是两份材料。
     """
-    latest: dict[tuple[str, str, str], Document] = {}
+    latest: dict[tuple[str, str, str, str], Document] = {}
     for document in documents:
-        key = (document.role, document.bidder_id or "", document.title)
+        key = (document.role, document.bidder_id or "", document.title, document.file_name)
         current = latest.get(key)
         # 先比版本号，版本号相同再比上传时间：版本号是用户明确指定的“第几版”，
         # 上传时间可能因为补传、迁移而顺序错乱，不能拿它推翻版本号

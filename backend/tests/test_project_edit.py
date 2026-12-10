@@ -12,7 +12,9 @@ from app.inspection.engine import _latest_versions
 from app.models import Document
 
 
-def _doc(role: str, title: str, version: int, bidder_id: str | None = None, created: int = 0) -> Document:
+def _doc(
+    role: str, title: str, version: int, bidder_id: str | None = None, created: int = 0, file_name: str | None = None
+) -> Document:
     from datetime import UTC, datetime, timedelta
 
     return Document(
@@ -21,7 +23,7 @@ def _doc(role: str, title: str, version: int, bidder_id: str | None = None, crea
         bidder_id=bidder_id,
         role=role,
         title=title,
-        file_name=f"{title}.txt",
+        file_name=file_name or f"{title}.txt",
         storage_path="x",
         sha256="0" * 64,
         mime="text/plain",
@@ -39,12 +41,18 @@ def test_latest_versions_keeps_only_newest_per_material():
         _doc("tender", "采购需求", 1),
         _doc("bid", "技术标", 1, bidder_id="a"),
         _doc("bid", "技术标", 1, bidder_id="b"),
+        # 同一标题、但文件名不同的两份（没传标题时后端会填默认名）：各自保留，不当作同一份的两版
+        _doc("evaluation", "评标资料", 1, file_name="评分汇总.xlsx"),
+        _doc("evaluation", "评标资料", 1, file_name="专家打分表.xlsx"),
     ]
     kept = _latest_versions(documents)
     titles = sorted((item.role, item.title, item.version, item.bidder_id or "") for item in kept)
+    # 排序后按角色、标题、版本比对；评标资料两份标题相同、文件名不同，各保留一份
     assert titles == [
         ("bid", "技术标", 1, "a"),
         ("bid", "技术标", 1, "b"),
+        ("evaluation", "评标资料", 1, ""),
+        ("evaluation", "评标资料", 1, ""),
         ("tender", "招标文件", 3, ""),  # 版本号最高的一版，不看上传时间先后
         ("tender", "采购需求", 1, ""),
     ]
