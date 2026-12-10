@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import EvidenceView from '@/components/viz/EvidenceView.vue'
 import { useDocumentViewer } from '@/components/viewer/useDocumentViewer'
-import { CATEGORY_NAME, gradeRank } from '@/lib/grades'
+import { categoryLabel, gradeRank } from '@/lib/grades'
 import type { Clue, Evidence, ModelOpinion } from '@/lib/types/analysis'
 
 const props = withDefaults(
@@ -23,8 +23,10 @@ const props = withDefaults(
     /** 从图谱或时间线跳过来时短暂高亮 */
     highlight?: boolean
     reviewPending?: boolean
+    /** 第三段的标题：标中是“下一步核实什么”，标前是“修改建议” */
+    nextLabel?: string
   }>(),
-  { canReview: false, highlight: false, reviewPending: false },
+  { canReview: false, highlight: false, reviewPending: false, nextLabel: '下一步核实什么' },
 )
 const emit = defineEmits<{ review: [verdict: 'confirmed' | 'excluded' | 'to_verify', note: string] }>()
 
@@ -76,7 +78,7 @@ const toHuman = computed(() => !downgraded.value && props.clue.model_opinion ===
     <header class="flex flex-wrap items-start justify-between gap-x-3 gap-y-1.5">
       <div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
         <h4 class="text-sm font-semibold text-foreground">{{ clue.title }}</h4>
-        <span class="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{ CATEGORY_NAME[clue.category] }}</span>
+        <span class="inline-flex shrink-0 items-center rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">{{ categoryLabel(clue.category) }}</span>
         <span
           v-if="clue.weight === 'statutory'"
           class="inline-flex shrink-0 items-center gap-1 rounded-full border border-grade-high-border bg-grade-high-bg px-2 py-0.5 text-xs font-medium text-grade-high"
@@ -137,9 +139,9 @@ const toHuman = computed(() => !downgraded.value && props.clue.model_opinion ===
       </div>
     </section>
 
-    <!-- 第三段：下一步核实什么 -->
+    <!-- 第三段：下一步核实什么（标前是修改建议） -->
     <section class="mt-3">
-      <h5 class="text-xs font-medium text-muted-foreground">下一步核实什么</h5>
+      <h5 class="text-xs font-medium text-muted-foreground">{{ nextLabel }}</h5>
       <div class="mt-1.5 flex items-start gap-2">
         <span class="mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-primary" aria-hidden="true">
           <ArrowRight :size="12" :stroke-width="1.75" />

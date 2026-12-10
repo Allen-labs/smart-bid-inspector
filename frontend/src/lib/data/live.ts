@@ -62,6 +62,8 @@ const STATUTORY_BASIS = /(第三十七条|第四十条)/
 
 const B_KEYS = new Set<string>(CATEGORIES.map((item) => item.key))
 const TENDER_KEYS = new Set<string>(['A1', 'A2', 'A3', 'A4', 'A5', 'A6', 'A7'])
+/** 招标文件分析的三档结论 */
+const TENDER_GRADES = ['重点关注', '疑似风险', '未发现异常'] as const
 
 /* ---------------------------------- 小工具 ---------------------------------- */
 
@@ -187,9 +189,10 @@ function statusOf(runs: Run[], stage: string, pendingGroups: number): ProjectCar
 
 /* ---------------------------------- 线索 ---------------------------------- */
 
-/** 一条线索 = 一条 Finding 映射成三问。证据没有夹具那种页面内容，原文对照由页面用阅读器打开。 */
-function clueOf(finding: Finding): Clue | null {
-  if (!B_KEYS.has(finding.category)) return null
+/** 一条线索 = 一条 Finding 映射成三问。证据没有夹具那种页面内容，原文对照由页面用阅读器打开。
+ *  默认只收投标文件分析的类别；招标文件分析传自己的七个类别 */
+function clueOf(finding: Finding, categories: Set<string> = B_KEYS): Clue | null {
+  if (!categories.has(finding.category)) return null
   const grade = normalizeGrade(finding.grade) ?? '暂无法评级'
   return {
     id: finding.id,
@@ -244,8 +247,20 @@ function clueOf(finding: Finding): Clue | null {
 const prettyQuote = (text: string): string =>
   text.replace(/(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})(?::\d{2})?(?:\.\d+)?Z?/g, '$1 $2')
 
-function cluesOf(findings: Finding[]): Clue[] {
-  const clues = findings.map((item) => clueOf(item)).filter((item): item is Clue => Boolean(item))
+/** 证据上只写了投标人名称、没有编号的（平台导出表、企业信息快照里的证据），按名称对回投标人；
+ *  关联组、图谱与清单都按编号认人，不对回去会漏掉投标人 */
+function resolveBidderIds(clues: Clue[], bidders: Bidder[]): Clue[] {
+  const byName = new Map(bidders.map((bidder) => [bidder.name, bidder.id]))
+  for (const clue of clues) {
+    clue.evidence = clue.evidence.map((item) =>
+      item.bidder_id || !item.bidder_name || !byName.has(item.bidder_name) ? item : { ...item, bidder_id: byName.get(item.bidder_name) ?? null },
+    )
+  }
+  return clues
+}
+
+function cluesOf(findings: Finding[], categories: Set<string> = B_KEYS): Clue[] {
+  const clues = findings.map((item) => clueOf(item, categories)).filter((item): item is Clue => Boolean(item))
   let n = 0
   for (const clue of clues) {
     clue.evidence = clue.evidence.map((item) => {
@@ -546,7 +561,7 @@ async function projectCardOf(project: Project): Promise<ProjectCard> {
     biddersApi.list(project.id).catch(() => ({ items: [] as Bidder[], total: 0 })),
   ])
   const run = latestFinishedMid(runs)
-  const clues = run ? cluesOf(await finishedFindings(run.id).catch(() => [] as Finding[])) : []
+  const clues = run ? resolveBidderIds(cluesOf(await finishedFindings(run.id).catch(() => [] as Finding[])), biddersPage.items ?? []) : []
   const groups = buildGroups(clues, biddersPage.items ?? [])
   const pending = groups.filter((group) => group.review.verdict === 'pending').length
   return {
@@ -692,7 +707,7 @@ function synthesisOf(raw: unknown): ProjectJudgement | null {
 
 async function analysisOf(projectId: string, run: Run, bidders: Bidder[]): Promise<AnalysisResult> {
   const [findings, excluded, documents] = await Promise.all([finishedFindings(run.id), excludedOf(run.id), documentsOf(projectId)])
-  const clues = cluesOf(findings)
+  const clues = resolveBidderIds(cluesOf(findings), bidders)
   const groups = buildGroups(clues, bidders)
   const coverageRows = Array.isArray(run.summary?.coverage) ? (run.summary.coverage as CoverageItem[]) : null
   const missing = missingOf(projectId, documents, coverageRows)
@@ -761,7 +776,7 @@ export const liveSource: Pick<
     const [project, runs, members] = await Promise.all([projectsApi.get(id), runsApi.list(id), ownerOf(id)])
     const run = latestFinishedMid(runs)
     const bidders = await biddersOf(id)
-    const clues = run ? cluesOf(await finishedFindings(run.id).catch(() => [] as Finding[])) : []
+    const clues = run ? resolveBidderIds(cluesOf(await finishedFindings(run.id).catch(() => [] as Finding[])), bidders) : []
     const groups = buildGroups(clues, bidders)
     const pending = groups.filter((group) => group.review.verdict === 'pending').length
     return {
@@ -852,18 +867,29 @@ export const liveSource: Pick<
 
   async listRuns(projectId): Promise<AnalysisRun[]> {
     const runs = await runsApi.list(projectId)
+    const live = (run: Run) => run.status === 'queued' || run.status === 'running'
+    // 标前这一次的结论用招标文件分析自己的三档；不在三档里的不显示等级
+    const tenderGradeOf = (run: Run): TenderGrade | null =>
+      typeof run.summary?.rating === 'string' && (TENDER_GRADES as readonly string[]).includes(run.summary.rating)
+        ? (run.summary.rating as TenderGrade)
+        : null
     return Promise.all(
-      midRuns(runs).map(async (run) => ({
-        id: run.id,
-        started_at: run.started_at ?? run.created_at,
-        finished_at: run.finished_at,
-        status: run.status === 'succeeded' ? ('finished' as const) : run.status === 'queued' || run.status === 'running' ? ('running' as const) : ('failed' as const),
-        grade: projectGradeOf([run]),
-        group_count: run.status === 'succeeded' ? await groupCountOf(run.id) : 0,
-        step: ANALYSIS_STEPS.length,
-        step_count: ANALYSIS_STEPS.length,
-        step_name: run.status === 'succeeded' ? '已完成' : run.status === 'queued' || run.status === 'running' ? '进行中' : '未完成',
-      })),
+      runs.map(async (run) => {
+        const pre = run.stage === 'pre'
+        return {
+          id: run.id,
+          started_at: run.started_at ?? run.created_at,
+          finished_at: run.finished_at,
+          status: run.status === 'succeeded' ? ('finished' as const) : live(run) ? ('running' as const) : ('failed' as const),
+          grade: pre ? tenderGradeOf(run) : projectGradeOf([run]),
+          group_count: run.status === 'succeeded' && !pre ? await groupCountOf(run.id) : 0,
+          finding_count: run.status === 'succeeded' ? (await finishedFindings(run.id).catch(() => [] as Finding[])).length : 0,
+          step: ANALYSIS_STEPS.length,
+          step_count: ANALYSIS_STEPS.length,
+          step_name: run.status === 'succeeded' ? '已完成' : live(run) ? '进行中' : '未完成',
+          stage: pre ? ('pre' as const) : ('mid' as const),
+        }
+      }),
     )
   },
 
@@ -876,7 +902,7 @@ export const liveSource: Pick<
     const run = latestFinishedMid(runs)
     if (!run) throw new Error('还没有完成过的分析')
     const bidders = await biddersOf(projectId)
-    const group = buildGroups(cluesOf(await finishedFindings(run.id)), bidders).find((item) => item.id === groupId)
+    const group = buildGroups(resolveBidderIds(cluesOf(await finishedFindings(run.id)), bidders), bidders).find((item) => item.id === groupId)
     if (!group) throw new Error('没有这个关联组')
     const targets = input.clue_ids?.length ? group.clues.filter((clue) => input.clue_ids?.includes(clue.id)) : group.clues
     const note =
@@ -890,7 +916,7 @@ export const liveSource: Pick<
     for (const clue of targets) {
       await findingsApi.review(clue.id, action, input.verdict === 'to_verify' ? `${PENDING_NOTE}${note.replace(PENDING_NOTE, '')}` : note)
     }
-    const fresh = cluesOf(await refreshRun(run.id))
+    const fresh = resolveBidderIds(cluesOf(await refreshRun(run.id)), bidders)
     const updated = buildGroups(fresh, bidders).find((item) => item.id === groupId)
     if (!updated) throw new Error('复核后没有取到这个关联组')
     return updated
@@ -988,39 +1014,63 @@ export const liveSource: Pick<
     anchor.remove()
   },
 
-  async getTenderCheck(projectId): Promise<TenderCheckResult> {
+  async getTenderCheck(projectId, runId): Promise<TenderCheckResult> {
     const runs = await runsApi.list(projectId)
-    if (preRuns(runs).some((item) => item.status === 'queued' || item.status === 'running')) {
-      return { status: 'running', checked_at: null, requirement_count: 0, issues: [] }
-    }
-    const run = preRuns(runs).find((item) => item.status === 'succeeded')
+    const pre = preRuns(runs)
+    // 指定了某一次就看那一次；没有指定时取最近一次完成的
+    const active = pre.find((item) => item.status === 'queued' || item.status === 'running')
+    if (active && !runId) return { status: 'running', checked_at: null, requirement_count: 0, issues: [] }
+    const run = runId ? pre.find((item) => item.id === runId && item.status === 'succeeded') : pre.find((item) => item.status === 'succeeded')
     if (!run) return { status: 'never', checked_at: null, requirement_count: 0, issues: [] }
     const [requirements, findings] = await Promise.all([requirementCountOf(projectId), finishedFindings(run.id)])
-    // “提取的要求”优先用要求清单的条数；要求清单还没跑过时，用这次体检实际查过的条款数（summary.units），
+    // “提取的要求”优先用要求清单的条数；要求清单还没跑过时，用这次分析实际查过的条款数（summary.units），
     // 不拿 0 冒充“一条要求都没提取到”。
     const units = Number(run.summary?.units ?? 0)
     const clauses = Number(run.summary?.candidates ?? 0)
+    const raw = findings.filter((item) => TENDER_KEYS.has(item.category))
+    const clues = cluesOf(raw, TENDER_KEYS)
+    // 招标文件分析的线索等级用它自己的三档（重点关注、疑似风险），不换成标中的五档
+    const tenderGradeOf = (item: Finding): TenderGrade => (['重点关注', '疑似风险'].includes(item.grade) ? item.grade : '疑似风险') as TenderGrade
+    raw.forEach((item, index) => {
+      const clue = clues[index]
+      if (!clue) return
+      clue.grade = tenderGradeOf(item) as unknown as RiskGrade
+      clue.rule_grade = tenderGradeOf(item) as unknown as RiskGrade
+    })
+    const synthesis = synthesisOf(run.summary?.judgement)
+    const rating = run.summary?.rating
+    const grade: TenderGrade | null =
+      typeof rating === 'string' && (TENDER_GRADES as readonly string[]).includes(rating) ? (rating as TenderGrade) : null
+    const ratingReason = typeof run.summary?.rating_reason === 'string' ? run.summary.rating_reason : ''
     return {
       status: 'done',
       checked_at: run.finished_at,
       requirement_count: requirements || units || clauses,
-      issues: findings
-        .filter((item) => TENDER_KEYS.has(item.category))
-        .map(
-          (item): TenderIssue => ({
-            id: item.id,
-            category: item.category as TenderIssue['category'],
-            title: item.title,
-            grade: (['重点关注', '疑似风险'].includes(item.grade) ? item.grade : '疑似风险') as TenderGrade,
-            quote: item.fact || item.evidence[0]?.quote || item.title,
-            page_no: Math.max(0, ...item.evidence.map((evidence) => evidence.page_no)),
-            // 第一个带文件名的证据决定“点开原文”打开哪份招标文件、哪一页
-            document_id: item.evidence.find((evidence) => evidence.document_id)?.document_id ?? null,
-            file_name: item.evidence.find((evidence) => evidence.file_name)?.file_name ?? null,
-            suggestion: item.suggestion,
-            basis: item.basis,
-          }),
-        ),
+      run_id: run.id,
+      grade,
+      conclusion:
+        synthesis?.headline ||
+        ratingReason ||
+        (raw.length ? `已查 ${units || clauses} 条条款，命中 ${raw.length} 条线索。` : '已查条款中没有发现排他性线索。'),
+      rating_reason: ratingReason,
+      synthesis,
+      judgement: judgementOf(clues),
+      issues: raw.map(
+        (item, index): TenderIssue => ({
+          id: item.id,
+          category: item.category as TenderIssue['category'],
+          title: item.title,
+          grade: tenderGradeOf(item),
+          quote: item.fact || item.evidence[0]?.quote || item.title,
+          page_no: Math.max(0, ...item.evidence.map((evidence) => evidence.page_no)),
+          // 第一个带文件名的证据决定“点开原文”打开哪份招标文件、哪一页
+          document_id: item.evidence.find((evidence) => evidence.document_id)?.document_id ?? null,
+          file_name: item.evidence.find((evidence) => evidence.file_name)?.file_name ?? null,
+          suggestion: item.suggestion,
+          basis: item.basis,
+          clue: clues[index],
+        }),
+      ),
     }
   },
 

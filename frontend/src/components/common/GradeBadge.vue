@@ -19,7 +19,7 @@ const classes = computed(() => TONE[gradeTone(props.grade)])
 <template>
   <span
     :class="[
-      'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-medium',
+      'inline-flex shrink-0 items-center gap-1.5 rounded-full border font-medium whitespace-nowrap',
       size === 'md' ? 'px-2.5 py-1 text-sm' : 'px-2 py-0.5 text-xs',
       classes,
     ]"

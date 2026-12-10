@@ -229,6 +229,10 @@ async def execute_run(run_id: str) -> None:
                 run.summary = summary
                 run.finished_at = datetime.now(UTC)
             await session.commit()
+
+        # 材料沉淀：这次分析真正读过的招标、投标材料，写成知识库的项目文档。
+        # 失败不影响分析结论——分析已经落库，沉淀只是把材料留一份可检索的底稿。
+        await _ingest_materials(factory, project_id, documents, stage)
     except RunCancelled:
         # 用户取消：当前步骤标成跳过，这次运行记为已取消，不写线索
         if recorder is not None:
@@ -254,6 +258,28 @@ async def execute_run(run_id: str) -> None:
     finally:
         ACTIVE.discard(run_id)
         CANCELLED.discard(run_id)
+
+
+async def _ingest_materials(factory, project_id: str, documents: list[Document], stage: str) -> None:
+    """把这次分析读过的、解析成功的材料沉淀进知识库的项目文档。
+
+    限量的部分留给知识库页的“沉淀材料”补齐：一次分析最多补 12 份，材料多时先把最重要的补上。
+    幂等：同一份材料只沉淀一次；失败只记日志，不改变分析结论。
+    """
+    from app.knowledge import ingest as ingest_service
+    from app.models import Project
+
+    try:
+        async with factory() as session:
+            project = await session.get(Project, project_id)
+            if project is None:
+                return
+            report = await ingest_service.ingest_project(session, project, limit=12)
+            await session.commit()
+            if report["ingested"]:
+                log.info("材料沉淀：项目 %s 新增 %s 份", project_id, report["ingested"])
+    except Exception as exc:  # noqa: BLE001 - 沉淀失败不影响已完成的分析
+        log.warning("材料沉淀失败 project=%s：%s: %s", project_id, type(exc).__name__, str(exc)[:160])
 
 
 def _finding(run_id: str, project_id: str, stage: str, draft: Draft) -> Finding:

@@ -42,7 +42,8 @@ const ACCEPT = '.docx,.pdf,.md,.txt,.csv,.xlsx,.html,.htm,.json'
 /* ---------------- 新建条目 ---------------- */
 
 const KIND_OPTIONS = [
-  { value: 'technique', label: '手法', collection: 'rule', layer: 'domain' },
+  { value: 'policy', label: '内部制度', collection: 'policy', layer: 'shared' },
+  { value: 'company', label: '企业资料', collection: 'company', layer: 'shared' },
   { value: 'regulation', label: '法规', collection: 'regulation', layer: 'shared' },
   { value: 'standard', label: '标准', collection: 'standard', layer: 'shared' },
   { value: 'case', label: '案例', collection: 'case', layer: 'shared' },
@@ -51,7 +52,7 @@ const KIND_OPTIONS = [
 
 type KindValue = (typeof KIND_OPTIONS)[number]['value']
 
-const form = ref({ kind: 'technique' as KindValue, name: '', summary: '', body: '', source: '' })
+const form = ref({ kind: 'policy' as KindValue, name: '', summary: '', body: '', source: '' })
 const canSave = computed(() => form.value.name.trim().length > 0 && form.value.body.trim().length > 0)
 
 const saveItem = useMutation({
@@ -78,12 +79,13 @@ const saveItem = useMutation({
 /* ---------------- 从文件导入 ---------------- */
 
 const file = ref<File | null>(null)
-const collection = ref('regulation')
+const collection = ref('policy')
 const fileTitle = ref('')
 
 const COLLECTIONS = [
+  { value: 'policy', label: '内部制度' },
+  { value: 'company', label: '企业资料' },
   { value: 'regulation', label: '法规' },
-  { value: 'rule', label: '规则' },
   { value: 'standard', label: '标准' },
   { value: 'example', label: '范例' },
   { value: 'case', label: '案例' },
@@ -139,7 +141,7 @@ watch(
     <DialogContent class="sm:max-w-[640px]">
       <DialogHeader>
         <DialogTitle>导入知识</DialogTitle>
-        <DialogDescription>新条目先进草稿，提交复核、通过之后才进检索；法规与案例要写清出处。</DialogDescription>
+        <DialogDescription>内部制度、企业资料与法规都可以从这里进来；新条目先进草稿，通过复核后才进检索。</DialogDescription>
       </DialogHeader>
 
       <!-- 两种导入方式 -->
@@ -185,11 +187,11 @@ watch(
         </div>
         <div class="grid gap-1.5">
           <Label for="kb-name" class="text-[13px]">名称</Label>
-          <Input id="kb-name" v-model="form.name" class="h-10" :placeholder="form.kind === 'regulation' ? '如：《招标投标法实施条例》第四十条' : '如：同一把加密锁制作多家标书'" />
+          <Input id="kb-name" v-model="form.name" class="h-10" :placeholder="form.kind === 'regulation' ? '如：《招标投标法实施条例》第四十条' : '如：本单位采购文件复核口径（2026 版）'" />
         </div>
         <div class="grid gap-1.5">
           <Label for="kb-summary" class="text-[13px]">一句话说明</Label>
-          <Input id="kb-summary" v-model="form.summary" class="h-10" placeholder="这套手法怎么判断，一句话讲清" />
+          <Input id="kb-summary" v-model="form.summary" class="h-10" placeholder="这条知识解决什么问题，一句话讲清" />
         </div>
         <div class="grid gap-1.5">
           <Label for="kb-body" class="text-[13px]">正文</Label>

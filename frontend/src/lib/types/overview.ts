@@ -22,7 +22,7 @@ export interface OverviewGradeCount {
   count: number
 }
 
-/** 九类特征的命中情况：命中数与这一类还没分析的项目数 */
+/** 一个规则类别的命中情况：命中数与这一类还没分析的项目数。标中给九类，标前给七个类别 */
 export interface OverviewCategory {
   key: string
   name: string
@@ -75,7 +75,7 @@ export interface OverviewTodoItem {
   to: string
 }
 
-/** 项目全景里的一行：状态按“在跑 → 没分析过 → 有待复核 → 已完成”推 */
+/** 项目的一行：状态按“在跑 → 没分析过 → 有待复核 → 已完成”推 */
 export type OverviewProjectStatus = 'preparing' | 'running' | 'reviewing' | 'done'
 
 export interface OverviewProjectRow {
@@ -88,6 +88,7 @@ export interface OverviewProjectRow {
   group_name: string | null
   owner_id: string
   status: OverviewProjectStatus
+  /** 标中：投标文件分析的风险等级 */
   grade: string | null
   clue_count: number
   pending_count: number
@@ -97,6 +98,10 @@ export interface OverviewProjectRow {
   last_analysis_at: string | null
   bidder_count: number
   document_count: number
+  /** 标前：招标文件分析的结论（重点关注 / 疑似风险 / 未发现异常），没有分析过为 null */
+  pre_grade?: string | null
+  /** 标前：问题条款数 */
+  pre_finding_count?: number
 }
 
 /** 智能体近几天的活动量与两项真实能力状态 */
@@ -120,7 +125,10 @@ export interface OverviewSnapshot {
   generated_at: string
   metrics: OverviewMetric[]
   grades: OverviewGradeCount[]
+  /** 标中：九个规则类别的命中 */
   categories: OverviewCategory[]
+  /** 标前：七个类别的命中；没有做过招标文件分析时为空 */
+  pre_categories?: OverviewCategory[]
   top_rules: OverviewTopRule[]
   running: OverviewRunning[]
   recent: OverviewRecentRun[]

@@ -15,10 +15,10 @@ const props = defineProps<{ todo: OverviewTodoItem[] }>()
 const router = useRouter()
 
 const META: Record<string, { icon: typeof ListChecks; tone: string; hint: string }> = {
-  review: { icon: ScanSearch, tone: 'text-grade-suspect', hint: '确认、排除或转待核实' },
-  unanalysed: { icon: FilePlus2, tone: 'text-primary', hint: '材料已齐但还没跑分析' },
-  missing: { icon: CircleAlert, tone: 'text-muted-foreground', hint: '有一类线索缺数据，没有查' },
-  materials: { icon: FilePlus2, tone: 'text-muted-foreground', hint: '还没有上传材料' },
+  review: { icon: ScanSearch, tone: 'text-grade-suspect', hint: '逐条确认、排除或记为待核' },
+  unanalysed: { icon: FilePlus2, tone: 'text-primary', hint: '材料已齐，尚未分析' },
+  missing: { icon: CircleAlert, tone: 'text-muted-foreground', hint: '有特征因缺数据未分析' },
+  materials: { icon: FilePlus2, tone: 'text-muted-foreground', hint: '尚未上传材料' },
 }
 
 const rows = computed(() =>

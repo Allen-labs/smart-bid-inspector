@@ -3,7 +3,7 @@
  * 项目工作台外壳。页签三个，与主线三步一一对应：材料 → 分析 → 报告。
  * 外壳只管项目信息条、页签与页签内容的装载；材料页是本组的，分析与报告由各自的页签组件实现。
  */
-import { FolderX, LoaderCircle, Play, RefreshCw, Settings2 } from '@lucide/vue'
+import { FolderX, LoaderCircle, MessageCircleQuestion, Play, RefreshCw, Settings2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Skeleton } from '@/components/ui/skeleton'
 import AppShell from '@/layouts/AppShell.vue'
 import { isNotFound } from '@/lib/api'
+import { openAssistant } from '@/lib/assistantBridge'
 import { industryName, PROJECT_STATUS } from '@/lib/grades'
 import { PROJECT_TABS, type ProjectTab } from '@/nav'
 import { useProgress, useProject, useStartAnalysis } from '@/composables/useData'
@@ -62,6 +63,13 @@ async function startAnalysis() {
 }
 
 const everAnalyzed = computed(() => Boolean(project.data.value?.last_analysis_at))
+
+/** 问智能体：带上这个项目的上下文，右下角的面板打开，当前页不动 */
+function askAgent() {
+  if (running.value) return
+  openAssistant({ projectId: projectId.value })
+}
+
 watch(
   running,
   (value, before) => {
@@ -137,10 +145,16 @@ watch(
           <p class="text-xs text-muted-foreground tabular-nums">
             {{ everAnalyzed ? '已完成过分析，可重新分析' : '还没有分析过' }}
           </p>
-          <Button variant="ghost" size="sm" @click="settingsOpen = true">
-            <Settings2 :size="14" :stroke-width="1.75" aria-hidden="true" />
-            项目设置
-          </Button>
+          <div class="flex items-center gap-1">
+            <Button variant="ghost" size="sm" @click="askAgent">
+              <MessageCircleQuestion :size="14" :stroke-width="1.75" aria-hidden="true" />
+              问智能体
+            </Button>
+            <Button variant="ghost" size="sm" @click="settingsOpen = true">
+              <Settings2 :size="14" :stroke-width="1.75" aria-hidden="true" />
+              项目设置
+            </Button>
+          </div>
         </div>
       </header>
 

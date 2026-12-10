@@ -5,11 +5,12 @@
  * 记录来自 /api/assistant/judgements，统计数与筛选由上面的统计块带来。
  */
 import { ChevronDown, ChevronRight, Search, X } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 
 import GradeBadge from '@/components/common/GradeBadge.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Pagination } from '@/components/ui/pagination'
 import type { JudgementRecord, ModelOpinion } from '@/lib/types/agent'
 
 import type { OpinionFilter } from './JudgementStats.vue'
@@ -52,6 +53,13 @@ const filtered = computed(() => {
       return true
     })
     .sort((a, b) => b.at.localeCompare(a.at))
+})
+
+const PAGE_SIZE = 12
+const page = ref(1)
+const paged = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+watch([() => props.filter, keyword], () => {
+  page.value = 1
 })
 
 const hasActiveFilters = computed(() => props.filter !== 'all' || keyword.value.trim() !== '')
@@ -124,7 +132,7 @@ const confidenceLabel = (item: JudgementRecord): string =>
 
     <!-- 记录列表 -->
     <ul v-else class="divide-y divide-border">
-      <li v-for="item in filtered" :key="item.id">
+      <li v-for="item in paged" :key="item.id">
         <button
           type="button"
           class="w-full px-4 py-3 text-left transition-colors"
@@ -205,5 +213,8 @@ const confidenceLabel = (item: JudgementRecord): string =>
         </div>
       </li>
     </ul>
+    <div v-if="filtered.length > PAGE_SIZE" class="border-t border-border px-4 py-3">
+      <Pagination :page="page" :page-size="PAGE_SIZE" :total="filtered.length" class="text-xs" @change="(value) => (page = value)" />
+    </div>
   </div>
 </template>

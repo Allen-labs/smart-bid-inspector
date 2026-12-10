@@ -5,10 +5,11 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { MessagesSquare, Trash2 } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { Skeleton } from '@/components/ui/skeleton'
 import { errorText } from '@/lib/api'
 import { assistantConfigApi, type ConversationSummary } from '@/lib/api/assistantConfig'
@@ -17,13 +18,20 @@ import { plainText } from '@/lib/chatText'
 
 const queryClient = useQueryClient()
 
+const PAGE_SIZE = 12
+const page = ref(1)
+
 const listQuery = useQuery({
-  queryKey: ['assistant', 'conversations'],
-  queryFn: () => assistantConfigApi.conversations(),
+  queryKey: computed(() => ['assistant', 'conversations', page.value]),
+  queryFn: () => assistantConfigApi.conversations(page.value, PAGE_SIZE),
   retry: false,
 })
 
-const list = computed<ConversationSummary[]>(() => listQuery.data.value ?? [])
+const list = computed<ConversationSummary[]>(() => listQuery.data.value?.items ?? [])
+const total = computed(() => listQuery.data.value?.total ?? 0)
+watch(page, () => {
+  selected.value = null
+})
 const selected = ref<string | null>(null)
 const activeId = computed(() => selected.value ?? list.value[0]?.id ?? null)
 
@@ -57,7 +65,7 @@ const shortTime = (iso: string | null) => {
   <div class="grid gap-4 lg:grid-cols-[280px_minmax(0,1fr)]">
     <!-- 会话列表 -->
     <div class="min-w-0">
-      <p class="text-xs font-medium text-muted-foreground">会话记录 <span class="num">{{ list.length }}</span> 段</p>
+      <p class="text-xs font-medium text-muted-foreground">会话记录 <span class="num">{{ total }}</span> 段</p>
       <div v-if="listQuery.isPending.value" class="mt-2 space-y-2">
         <Skeleton v-for="index in 4" :key="index" class="h-12 w-full" />
       </div>
@@ -87,8 +95,9 @@ const shortTime = (iso: string | null) => {
       </ul>
       <div v-else class="mt-2 rounded-md border border-dashed border-border px-4 py-6 text-center">
         <MessagesSquare :size="18" :stroke-width="1.6" class="mx-auto text-muted-foreground" aria-hidden="true" />
-        <p class="mt-2 text-[13px] text-muted-foreground">暂无会话记录。在右下角助手或智能体页提问后，记录会显示在这里。</p>
+        <p class="mt-2 text-[13px] text-muted-foreground">暂无会话记录。点右下角的助手提问后，记录会显示在这里。</p>
       </div>
+      <Pagination v-if="total > PAGE_SIZE" :page="page" :page-size="PAGE_SIZE" :total="total" class="mt-3 text-xs" @change="(value) => (page = value)" />
     </div>
 
     <!-- 对话内容 -->
@@ -96,7 +105,7 @@ const shortTime = (iso: string | null) => {
       <!-- 一段会话都没有：右边只说一句去哪提问，不挂永远转不完的骨架 -->
       <div v-if="!listQuery.isPending.value && !list.length" class="flex h-full min-h-[220px] items-center justify-center rounded-md border border-dashed border-border px-6 text-center">
         <p class="max-w-[360px] text-[13px] leading-[1.7] text-muted-foreground">
-          会话只保存提问与回答的原文，可在右下角助手或智能体页发起提问。
+          会话只保存提问与回答的原文，点右下角的助手即可发起提问。
         </p>
       </div>
       <div v-else-if="messagesQuery.isPending.value" class="space-y-2">

@@ -23,8 +23,9 @@ const props = withDefaults(
 <template>
   <section :class="cn('panel', props.fill && 'flex h-full flex-col', props.class)">
     <header v-if="title || $slots.actions" class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3.5">
-      <div class="flex min-w-0 items-baseline gap-3">
-        <h2 class="text-[15px] leading-[1.35] font-semibold tracking-[0.01em] text-foreground">{{ title }}</h2>
+      <div class="flex min-w-0 flex-1 items-baseline gap-3">
+        <!-- 标题不折行：窄面板里让旁边的一句话说明先截断 -->
+        <h2 class="shrink-0 whitespace-nowrap text-[15px] leading-[1.35] font-semibold tracking-[0.01em] text-foreground">{{ title }}</h2>
         <p v-if="description" class="truncate text-xs text-muted-foreground">{{ description }}</p>
       </div>
       <div v-if="$slots.actions" class="flex shrink-0 flex-wrap items-center gap-2">

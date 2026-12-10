@@ -1,0 +1,24 @@
+slug: 04-repair-clean
+name: 某中学教学楼维修改造工程
+industry: construction
+procurement_mode: 公开招标
+jurisdiction: construction
+summary: 四家投标文件作者、设备、地址、报价均不同，正文各自编写、联系方式互不相同，只有照录招标文件的公共条款相似。用来验证系统不制造假阳性。
+bidders:
+- 上海建工装饰工程有限公司
+- 上海明筑建筑工程有限公司
+- 上海同泰建设发展有限公司
+- 上海华宇建筑安装有限公司
+files:
+  tender: 招标文件.docx
+  bids:
+    上海建工装饰工程有限公司: 投标文件-上海建工装饰工程有限公司.docx
+    上海明筑建筑工程有限公司: 投标文件-上海明筑建筑工程有限公司.docx
+    上海同泰建设发展有限公司: 投标文件-上海同泰建设发展有限公司.docx
+    上海华宇建筑安装有限公司: 投标文件-上海华宇建筑安装有限公司.docx
+  platform: 开标一览表.xlsx
+  evaluation: 评标打分表.xlsx
+expect:
+  mid_grade: 未发现异常
+  must_not_hit: 不得把照录招标文件的公共条款算成相似线索；四家之间不得出现联系人或联系方式一致的线索
+  point: 干净对照：系统的价值也在于敢说“没问题”

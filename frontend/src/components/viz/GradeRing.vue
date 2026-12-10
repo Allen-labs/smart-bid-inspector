@@ -3,16 +3,17 @@
  * 风险等级环：一只刻度盘。环色、弧长两重编码，不只靠颜色。
  * 环走四分之三圈、留一个缺口，弧长表示等级轻重，不是百分比。
  * 未发现异常是整圈的绿环；暂无法评级是一圈虚线。
+ * 标中的五档与标前的三档（重点关注、疑似风险、未发现异常）都认，轻重相同的弧长相同。
  * 小尺寸只当表盘用，环里不放文字——等级名由旁边的标签写，环内放字会压到弧线。
  */
 import { computed } from 'vue'
 
-import { gradeColorVar, gradeTone } from '@/lib/grades'
-import type { RiskGrade } from '@/lib/types/analysis'
+import { TENDER_GRADE_TONE, gradeTone } from '@/lib/grades'
+import type { RiskGrade, TenderGrade } from '@/lib/types/analysis'
 
 const props = withDefaults(
   defineProps<{
-    grade: RiskGrade | null
+    grade: RiskGrade | TenderGrade | null
     size?: number
     /** 中间的小字；给了就显示在等级上方 */
     caption?: string
@@ -23,12 +24,23 @@ const props = withDefaults(
 )
 
 /** 弧长占整圈的比例 */
-const SWEEP: Record<RiskGrade, number> = { 重点核查: 0.75, 疑似异常: 0.56, 一般关注: 0.38, 暂无法评级: 0, 未发现异常: 1 }
+const SWEEP: Record<string, number> = {
+  重点核查: 0.75,
+  重点关注: 0.75,
+  疑似异常: 0.56,
+  疑似风险: 0.56,
+  一般关注: 0.38,
+  暂无法评级: 0,
+  未发现异常: 1,
+}
 const STROKE = computed(() => Math.max(4, Math.round(props.size / 9)))
 
+const tone = computed(() =>
+  props.grade && props.grade in TENDER_GRADE_TONE ? TENDER_GRADE_TONE[props.grade as TenderGrade] : gradeTone(props.grade),
+)
 const sweep = computed(() => (props.grade ? (SWEEP[props.grade] ?? 0) : 0))
 const dashed = computed(() => props.grade === '暂无法评级' || !props.grade)
-const color = computed(() => (props.onDark ? `var(--scope-${gradeTone(props.grade)})` : gradeColorVar(props.grade)))
+const color = computed(() => (props.onDark ? `var(--scope-${tone.value})` : `var(--tone-${tone.value})`))
 const track = computed(() => (props.onDark ? 'var(--ink-border)' : 'var(--secondary)'))
 const c = computed(() => props.size / 2)
 const r = computed(() => c.value - STROKE.value / 2 - (props.size >= 60 ? 5 : 0))

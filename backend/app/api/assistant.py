@@ -35,7 +35,7 @@ from app.auth.access import ensure_project_access
 from app.core import db
 from app.core.errors import AppError, invalid, not_found
 from app.inspection import policy as policy_service
-from app.models import AnalysisPolicy, Bidder, Document, Finding, Project, Run
+from app.models import AnalysisPolicy, AssistantConversation, AssistantMessage, Bidder, Document, Finding, Project, Run
 from app.schemas.inspection import STAGE_LABEL
 from app.security.secret import decrypt
 
@@ -48,6 +48,7 @@ policy_router = APIRouter(prefix="/analysis", tags=["analysis"])
 MAX_MESSAGE_CHARS = 2000  # 超过就拒绝：一次提问不该是一篇作文
 MAX_HISTORY_ENTRIES = 8  # 只带最近几轮，上下文太长既慢又贵
 MAX_HISTORY_CHARS = 800  # 单轮历史截断，防止把长报告原样塞回模型
+MAX_MEMORY_TURNS = 12  # 从库里补的会话记忆：最近六轮问答，换个页面接着聊也接得上
 MAX_FINDINGS_IN_CONTEXT = 12  # 项目简况里最多带多少条线索标题
 CHAT_TIMEOUT_S = 60.0
 CHAT_MAX_TOKENS = 800
@@ -266,6 +267,14 @@ async def _prepare_chat(body: ChatIn, request: Request, session: AsyncSession) -
         project = await ensure_project_access(session, current, body.project_id)
         if project is None:
             raise not_found("项目", body.project_id)
+    elif body.conversation_id:
+        # 续写一段已有会话且这次没带项目：按会话记住的项目继续，不必让前端每次都传
+        stored = await session.get(AssistantConversation, body.conversation_id)
+        stored_project = getattr(stored, "project_id", None) if stored is not None else None
+        if stored_project:
+            project = await ensure_project_access(session, current, stored_project)
+            if project is None:
+                raise not_found("项目", stored_project)
 
     # 项目简况：进系统提示词，模型不必每条事实都查一次
     context = ""
@@ -274,6 +283,11 @@ async def _prepare_chat(body: ChatIn, request: Request, session: AsyncSession) -
     skill_prompt = await assistant_settings.enabled_prompt(session)
     if context:
         skill_prompt = f"{context}\n\n{skill_prompt}" if skill_prompt else context
+
+    # 会话记忆：前端这次只带最近几轮；更早的都从库里补，换了页面、刷新、重新登录也接得上。
+    # 与前端带来的历史按时间接在一起：库里的是已经落盘的，前端的是这一屏里还没落盘的（几乎没有）
+    memory = await _conversation_memory(session, body.conversation_id, exclude=body.history)
+    history = memory + _history_messages(body.history)
 
     # MCP 服务：把启用的服务挂成 toolset，助手就能调用它们提供的工具
     toolsets = await _mcp_toolsets(session)
@@ -293,10 +307,50 @@ async def _prepare_chat(body: ChatIn, request: Request, session: AsyncSession) -
         project=project,
         agent=agent,
         deps=deps,
-        history=_history_messages(body.history),
+        history=history,
         conversation_id=body.conversation_id,
         ip=request.client.host if request.client else None,
     )
+
+
+async def _conversation_memory(
+    session: AsyncSession,
+    conversation_id: str | None,
+    *,
+    exclude: list[ChatTurn],
+    limit: int = MAX_MEMORY_TURNS,
+) -> list[Any]:
+    """会话的长期记忆：这一会话前几轮已经落盘的问答，按时间正序取最近 limit 条。
+
+    以前只把前端递过来的最近 8 轮交给模型，换页面、刷新之后上下文就断了。
+    这里从库里补：同一段会话不管从哪个页面接着聊，模型都知道前面说过什么。
+    exclude 里是前端这一屏里还没落盘的那几轮，避免重复。
+    """
+    if not conversation_id:
+        return []
+    rows = list(
+        (
+            await session.execute(
+                select(AssistantMessage)
+                .where(AssistantMessage.conversation_id == conversation_id)
+                .order_by(AssistantMessage.id.desc())
+                .limit(limit * 2)
+            )
+        ).scalars()
+    )
+    rows.reverse()
+    stored = [{"role": row.role, "text": _clip(row.text, MAX_HISTORY_CHARS)} for row in rows if row.text.strip()]
+    # 去掉尾部与前端带来的一样的几条（同一轮还没提交时可能出现）
+    tail = [(item.role, item.text.strip()) for item in exclude if item.text.strip()]
+    while stored and tail and (stored[-1]["role"], stored[-1]["text"].strip()) == tail[-1]:
+        stored.pop()
+        tail.pop()
+    return _history_messages([ChatTurn(**item) for item in stored[-limit * 2 :]])
+
+
+def _clip(text: str, limit: int) -> str:
+    text = (text or "").strip()
+    return text if len(text) <= limit else f"{text[:limit]}…"
 
 
 async def _persist_turn(
@@ -679,11 +733,25 @@ class McpIn(BaseModel):
 
 
 @router.get("/conversations")
-async def list_conversations(request: Request, session: AsyncSession = Depends(db.get_session)) -> dict:
-    """当前用户的助手会话列表，按最近一次更新倒序。"""
+async def list_conversations(
+    request: Request,
+    page: int = 1,
+    page_size: int = 20,
+    session: AsyncSession = Depends(db.get_session),
+) -> dict:
+    """当前用户的助手会话列表，按最近一次更新倒序；分页，会话多了页面也不会被拖长。"""
     user = _current_user(request)
-    rows = await assistant_settings.list_conversations(session, getattr(user, "id", None))
-    return {"items": rows}
+    user_id = getattr(user, "id", None)
+    size = max(1, min(100, page_size))
+    rows = await assistant_settings.list_conversations(session, user_id, limit=size, offset=(max(1, page) - 1) * size)
+    total = (
+        await session.execute(
+            select(func.count()).select_from(AssistantConversation).where(
+                *(AssistantConversation.user_id == user_id,) if user_id else ()
+            )
+        )
+    ).scalar_one()
+    return {"items": rows, "total": int(total), "page": max(1, page), "page_size": size}
 
 
 @router.get("/conversations/{conversation_id}")

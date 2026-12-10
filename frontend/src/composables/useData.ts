@@ -8,6 +8,7 @@ import { computed, toValue } from 'vue'
 
 import { useOverviewData } from '@/composables/useOverviewData'
 import { analysisSource } from '@/lib/data'
+import { findingsApi } from '@/lib/api/inspection'
 import type { ReviewInput } from '@/lib/types/analysis'
 
 const idOf = (id: MaybeRefOrGetter<string>) => computed(() => toValue(id))
@@ -34,9 +35,15 @@ export function useMaterials(id: MaybeRefOrGetter<string>) {
   return useQuery({ queryKey: computed(() => ['materials', projectId.value]), queryFn: () => analysisSource.getMaterials(projectId.value), enabled: Boolean(projectId.value) })
 }
 
-export function useAnalysis(id: MaybeRefOrGetter<string>) {
+/** 投标文件分析（标中）的结果：不给运行编号就是最近一次完成的 */
+export function useAnalysis(id: MaybeRefOrGetter<string>, runId?: MaybeRefOrGetter<string | undefined>) {
   const projectId = idOf(id)
-  return useQuery({ queryKey: computed(() => ['analysis', projectId.value]), queryFn: () => analysisSource.getAnalysis(projectId.value), enabled: Boolean(projectId.value) })
+  const run = computed(() => (runId ? toValue(runId) : undefined))
+  return useQuery({
+    queryKey: computed(() => (run.value ? ['analysis', projectId.value, run.value] : ['analysis', projectId.value])),
+    queryFn: () => analysisSource.getAnalysis(projectId.value, run.value || undefined),
+    enabled: Boolean(projectId.value),
+  })
 }
 
 export function useProgress(id: MaybeRefOrGetter<string>) {
@@ -59,13 +66,38 @@ export function useReport(id: MaybeRefOrGetter<string>) {
   return useQuery({ queryKey: computed(() => ['report', projectId.value]), queryFn: () => analysisSource.getReport(projectId.value), enabled: Boolean(projectId.value) })
 }
 
-export function useTenderCheck(id: MaybeRefOrGetter<string>) {
+/** 招标文件分析（标前）的结果：不给运行编号就是最近一次完成的 */
+export function useTenderCheck(id: MaybeRefOrGetter<string>, runId?: MaybeRefOrGetter<string | undefined>) {
   const projectId = idOf(id)
+  const run = computed(() => (runId ? toValue(runId) : undefined))
   return useQuery({
-    queryKey: computed(() => ['tender-check', projectId.value]),
-    queryFn: () => analysisSource.getTenderCheck(projectId.value),
+    queryKey: computed(() => (run.value ? ['tender-check', projectId.value, run.value] : ['tender-check', projectId.value])),
+    queryFn: () => analysisSource.getTenderCheck(projectId.value, run.value || undefined),
     enabled: Boolean(projectId.value),
     refetchInterval: (query) => (query.state.data?.status === 'running' ? 1200 : false),
+  })
+}
+
+/**
+ * 复核招标文件分析的一条线索。与标中一样走线索复核接口，确认、排除、待核三种结论；
+ * 复核后让这一项目的招标文件分析结果、项目与总览重新取。
+ */
+export function useReviewTenderIssue(id: MaybeRefOrGetter<string>) {
+  const projectId = idOf(id)
+  const refresh = useProjectRefresh()
+  return useMutation({
+    mutationFn: (input: { issueId: string } & ReviewInput) => {
+      const note =
+        input.note.trim() ||
+        (input.verdict === 'excluded'
+          ? '排除：条款有合理依据，不计入问题清单'
+          : input.verdict === 'to_verify'
+            ? '【待核】依据还不够，需向采购人核实'
+            : '确认：条款成立，写入风险分析报告')
+      const action = input.verdict === 'excluded' ? 'reject' : 'accept'
+      return findingsApi.review(input.issueId, action, input.verdict === 'to_verify' ? `【待核】${note.replace('【待核】', '')}` : note)
+    },
+    onSuccess: () => refresh(projectId.value),
   })
 }
 
@@ -73,7 +105,7 @@ export function useTenderCheck(id: MaybeRefOrGetter<string>) {
 function useProjectRefresh() {
   const queryClient = useQueryClient()
   return (projectId: string) => {
-    for (const key of ['project', 'analysis', 'progress', 'runs', 'report', 'materials']) void queryClient.invalidateQueries({ queryKey: [key, projectId] })
+    for (const key of ['project', 'analysis', 'progress', 'runs', 'report', 'materials', 'tender-check']) void queryClient.invalidateQueries({ queryKey: [key, projectId] })
     void queryClient.invalidateQueries({ queryKey: ['projects'] })
     void queryClient.invalidateQueries({ queryKey: ['overview'] })
   }

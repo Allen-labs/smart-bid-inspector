@@ -24,16 +24,18 @@ export const TENDER_GRADE_TONE: Record<TenderGrade, Tone> = {
   未发现异常: 'ok',
 }
 
-export const gradeTone = (grade: string | null | undefined): Tone =>
-  grade && grade in GRADE_INFO ? GRADE_INFO[grade as RiskGrade].tone : 'pending'
+/** 等级的语气色：标中五档与标前三档（重点关注、疑似风险、未发现异常）都认 */
+export const gradeTone = (grade: string | null | undefined): Tone => {
+  if (!grade) return 'pending'
+  if (grade in TENDER_GRADE_TONE) return TENDER_GRADE_TONE[grade as TenderGrade]
+  return grade in GRADE_INFO ? GRADE_INFO[grade as RiskGrade].tone : 'pending'
+}
 
-/** 文字、圆点、描边用的颜色变量 */
-export const gradeColorVar = (grade: string | null | undefined): string => `var(--tone-${gradeTone(grade)})`
-
-/** 由重到轻的序号，用来排序；没有等级的排最后 */
-export const gradeRank = (grade: RiskGrade | null | undefined): number => {
-  const index = grade ? GRADES.indexOf(grade) : -1
-  return index === -1 ? GRADES.length : index
+/** 由重到轻的序号，用来排序；重点核查与重点关注同重；没有等级的排最后 */
+const GRADE_ORDER_ALL: readonly string[] = ['重点核查', '重点关注', '疑似异常', '疑似风险', '一般关注', '暂无法评级', '未发现异常']
+export const gradeRank = (grade: string | null | undefined): number => {
+  const index = grade ? GRADE_ORDER_ALL.indexOf(grade) : -1
+  return index === -1 ? GRADE_ORDER_ALL.length : index
 }
 
 /** 线索等级对应的线宽档位 */
@@ -70,6 +72,10 @@ export const CATEGORY_NAME: Record<CategoryKey, string> = Object.fromEntries(
 
 export const categoryMeta = (key: CategoryKey): CategoryMeta =>
   CATEGORIES.find((item) => item.key === key) ?? CATEGORIES[0]!
+
+/** 一个规则类别的显示名：标中的九类与标前的七个类别都认；都不在就原样返回 */
+export const categoryLabel = (key: string): string =>
+  key in CATEGORY_NAME ? CATEGORY_NAME[key as CategoryKey] : (TENDER_CATEGORIES.find((item) => item.key === key)?.name ?? key)
 
 /** 招标文件体检的七类情形 */
 export const TENDER_CATEGORIES: ReadonlyArray<{ key: TenderCategoryKey; name: string }> = [

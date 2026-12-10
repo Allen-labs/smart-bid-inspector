@@ -1,8 +1,10 @@
 /**
  * 围标串标风险分析的数据契约。页面只认这里的类型，不直接碰接口返回的原始结构。
- * 现在由假数据夹具提供（src/fixtures），分析内核落地后由接口客户端提供，页面不用改。
  * 用词按《产品用语表》：分析、复核、线索、关联组、风险等级、线索等级、未分析、投标人、风险分析报告。
  */
+import type { AnalysisStage } from '@/lib/traits'
+
+export type { AnalysisStage }
 
 /* ---------------------------------- 风险等级 ---------------------------------- */
 
@@ -388,11 +390,16 @@ export interface AnalysisRun {
   started_at: string
   finished_at: string | null
   status: 'running' | 'finished' | 'failed'
-  grade: RiskGrade | null
+  /** 标中是风险等级五档，标前是招标文件分析的三档 */
+  grade: RiskGrade | TenderGrade | null
   group_count: number
   step: number
   step_count: number
   step_name: string
+  /** 这一次属于哪个阶段；早期数据与内置项目没有这一项时按标中处理 */
+  stage?: AnalysisStage
+  /** 线索数：标中是线索，标前是问题条款 */
+  finding_count?: number
 }
 
 /* ---------------------------------- 材料 ---------------------------------- */
@@ -440,21 +447,24 @@ export interface MaterialBoard {
   ready: boolean
 }
 
-/* ---------------------------------- 招标文件体检 ---------------------------------- */
+/* ---------------------------------- 招标文件分析（标前） ---------------------------------- */
 
 export interface TenderIssue {
   id: string
   category: TenderCategoryKey
   title: string
   grade: TenderGrade
+  /** 原文摘录 */
   quote: string
   page_no: number
   /** 真实项目才有：招标文件材料 id 与文件名，用来在阅读器里打开这一页 */
   document_id?: string | null
   file_name?: string | null
-  /** 改法 */
+  /** 修改建议 */
   suggestion: string
   basis: string
+  /** 真实项目才有：与标中线索同一套结构的详情——证据、事实、推断、下一步、模型意见、复核 */
+  clue?: Clue
 }
 
 export interface TenderCheckResult {
@@ -462,6 +472,13 @@ export interface TenderCheckResult {
   checked_at: string | null
   requirement_count: number
   issues: TenderIssue[]
+  /** 以下真实项目才有：这一次分析的运行编号、结论等级、一句话结论与项目级智能研判 */
+  run_id?: string | null
+  grade?: TenderGrade | null
+  conclusion?: string
+  rating_reason?: string
+  synthesis?: ProjectJudgement | null
+  judgement?: JudgementCount | null
 }
 
 /* ---------------------------------- 风险分析报告 ---------------------------------- */
@@ -540,6 +557,6 @@ export interface DataSource {
   reviewGroup(projectId: string, groupId: string, input: ReviewInput): Promise<RelationGroup>
   getReport(projectId: string, runId?: string): Promise<AnalysisReport>
   exportReport(projectId: string, runId: string | undefined, format: ReportFormat): Promise<void>
-  getTenderCheck(projectId: string): Promise<TenderCheckResult>
+  getTenderCheck(projectId: string, runId?: string): Promise<TenderCheckResult>
   runTenderCheck(projectId: string): Promise<TenderCheckResult>
 }

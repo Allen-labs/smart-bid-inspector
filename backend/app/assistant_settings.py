@@ -171,8 +171,15 @@ async def append_message(
     return row
 
 
-async def list_conversations(session: AsyncSession, user_id: str | None, limit: int = 30) -> list[dict]:
-    stmt = select(AssistantConversation).order_by(AssistantConversation.updated_at.desc()).limit(limit)
+async def list_conversations(
+    session: AsyncSession, user_id: str | None, limit: int = 30, offset: int = 0
+) -> list[dict]:
+    stmt = (
+        select(AssistantConversation)
+        .order_by(AssistantConversation.updated_at.desc())
+        .offset(max(0, offset))
+        .limit(limit)
+    )
     if user_id:
         stmt = stmt.where(AssistantConversation.user_id == user_id)
     rows = list((await session.execute(stmt)).scalars())

@@ -51,7 +51,7 @@ export const analysisSource: DataSource = {
   getReport: (projectId, runId) => (isFixture(projectId) ? fixtureSource.getReport(projectId, runId) : liveSource.getReport(projectId, runId)),
   exportReport: (projectId, runId, format) =>
     isFixture(projectId) ? fixtureSource.exportReport(projectId, runId, format) : liveSource.exportReport(projectId, runId, format),
-  getTenderCheck: (projectId) => (isFixture(projectId) ? fixtureSource.getTenderCheck(projectId) : liveSource.getTenderCheck(projectId)),
+  getTenderCheck: (projectId, runId) => (isFixture(projectId) ? fixtureSource.getTenderCheck(projectId) : liveSource.getTenderCheck(projectId, runId)),
   runTenderCheck: (projectId) => (isFixture(projectId) ? fixtureSource.runTenderCheck(projectId) : liveSource.runTenderCheck(projectId)),
 }
 

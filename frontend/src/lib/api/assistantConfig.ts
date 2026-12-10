@@ -50,6 +50,13 @@ export interface ConversationMessage {
   at: string | null
 }
 
+export interface ConversationPage {
+  items: ConversationSummary[]
+  total: number
+  page: number
+  page_size: number
+}
+
 export const assistantConfigApi = {
   skills: async () => (await api<{ items: AssistantSkill[] }>('/assistant/skills')).items,
   updateSkill: (
@@ -67,7 +74,8 @@ export const assistantConfigApi = {
       { method: 'POST' },
     ),
 
-  conversations: async () => (await api<{ items: ConversationSummary[] }>('/assistant/conversations')).items,
+  conversations: (page = 1, pageSize = 20) =>
+    api<ConversationPage>(`/assistant/conversations?page=${page}&page_size=${pageSize}`),
   conversation: async (id: string) =>
     (await api<{ id: string; messages: ConversationMessage[] }>(`/assistant/conversations/${encodeURIComponent(id)}`)).messages,
   removeConversation: (id: string) => api<void>(`/assistant/conversations/${encodeURIComponent(id)}`, { method: 'DELETE' }),

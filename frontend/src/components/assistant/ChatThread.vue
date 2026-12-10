@@ -135,7 +135,12 @@ function ask(text: string) {
   void send(text)
 }
 
-defineExpose({ beginConversation, newConversation, ask, sending, messages })
+/** 给父级用：把消息区滚到底 */
+function scrollToLatest() {
+  void nextTick(() => listEl.value?.scrollTo({ top: listEl.value.scrollHeight, behavior: 'smooth' }))
+}
+
+defineExpose({ beginConversation, newConversation, ask, sending, messages, scrollToLatest })
 
 const hasUserTurn = computed(() => messages.value.some((item) => item.role === 'user'))
 </script>
@@ -229,7 +234,7 @@ const EvidenceText = defineComponent({
       <!-- 首屏：招呼语 + 快捷提问。问过之后不再出现 -->
       <div v-if="!hasUserTurn" class="space-y-4">
         <div v-if="intro" class="flex items-start gap-3">
-          <AgentMark :size="30" :bare="dark" :animate="sending ? 'working' : 'never'" class="mt-0.5 shrink-0" />
+          <AgentMark :size="30" :bare="dark" :thinking="sending" class="mt-0.5 shrink-0" />
           <p class="max-w-[85%] text-[13px] leading-[1.7]" :class="dark ? 'text-ink-text' : 'text-foreground'">{{ intro }}</p>
         </div>
         <div v-if="prompts.length" class="flex flex-wrap gap-1.5 pl-[42px]">

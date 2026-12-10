@@ -1,10 +1,12 @@
 /**
- * 知识库：三层（公用知识、领域知识、项目知识）与六个集合。
+ * 知识库：三层（公用知识、领域知识、项目知识）与九个集合。
+ * 前三个集合（项目文档、企业资料、内部制度）是本单位持续沉淀的内部知识；
+ * 后六个（法规、规则、标准、范例、案例、术语）是随系统发布的依据与做法。
  * 字段按《接口与数据契约》3.6，并与后端 app/knowledge/models.py 的实际列对齐；
  * 后端没有的字段一律标为可选，界面按“未标注”显示，不凭空补齐。
  */
 
-export type KnowledgeCollection = 'regulation' | 'rule' | 'standard' | 'example' | 'case' | 'term'
+export type KnowledgeCollection = 'document' | 'company' | 'policy' | 'regulation' | 'rule' | 'standard' | 'example' | 'case' | 'term'
 export type KnowledgeLayer = 'shared' | 'domain' | 'project'
 export type KnowledgeStatus = 'draft' | 'pending' | 'published' | 'deprecated' | 'replaced'
 
@@ -24,7 +26,7 @@ export interface KnowledgeCollectionInfo {
   label: string
   /** 各层级的条目数；后端没给时前端按“未标注”显示，不写死。 */
   layers: Partial<Record<KnowledgeLayer, number>>
-  /** 六个集合合计条数 */
+  /** 九个集合合计条数 */
   count?: number
   /** 其中已发布的条数 */
   published?: number

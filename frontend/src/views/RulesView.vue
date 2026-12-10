@@ -7,7 +7,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { BookOpen, ChevronDown, ChevronRight, Gavel, Lock, RotateCcw, Search, SlidersHorizontal, Upload } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
@@ -20,6 +20,7 @@ import RuleDetailRow from '@/components/rules/RuleDetailRow.vue'
 import RulePackImportDialog from '@/components/rules/RulePackImportDialog.vue'
 import { ruleGradeClasses, sanitizeRuleText, STAGE_LABEL, STRENGTH_LABEL } from '@/components/rules/ruleLabels'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { Input } from '@/components/ui/input'
 import { Segmented, type SegmentOption } from '@/components/ui/segmented'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -105,6 +106,13 @@ const filteredRules = computed<Rule[]>(() => {
     }
     return true
   })
+})
+
+const PAGE_SIZE = 20
+const page = ref(1)
+const pagedRules = computed(() => filteredRules.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
+watch([stageFilter, selectedCategory, keyword, onlyDisabled, onlyStatutory], () => {
+  page.value = 1
 })
 
 const hasActiveFilters = computed(
@@ -229,7 +237,7 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
             <div class="flex min-w-0 flex-1 items-start gap-2.5">
               <SlidersHorizontal :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
               <div class="min-w-0">
-                <p class="text-[13px] font-semibold text-foreground">规则库：如何判定</p>
+                <p class="text-[13px] font-semibold text-foreground">规则库的判定口径</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
                   每条规则都是可执行的比对项：编号、所属特征、等级、判定信号与法规依据。分析时逐条执行，命中即产出一条线索。
                   此处调整的是判定与强度，停用与强度自下一次分析起生效；已出的结论与报告不受影响。
@@ -239,7 +247,7 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
             <div class="flex min-w-0 flex-1 items-start gap-2.5">
               <BookOpen :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div class="min-w-0">
-                <p class="text-[13px] font-semibold text-foreground">知识库：判断依据</p>
+                <p class="text-[13px] font-semibold text-foreground">知识库的依据来源</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
                   法规、案例、手法与术语等供人阅读的材料：规则为何如此设定、依据哪一条法规、类似情形通常如何发现。
                   规则引用这些材料，但规则本身不在知识库中维护。
@@ -356,7 +364,7 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
                     </tr>
                   </thead>
                   <tbody>
-                    <template v-for="rule in filteredRules" :key="rule.code">
+                    <template v-for="rule in pagedRules" :key="rule.code">
                       <tr
                         :data-rule-id="rule.code"
                         tabindex="0"
@@ -436,6 +444,9 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
                     </template>
                   </tbody>
                 </table>
+                <div class="border-t border-border px-4 py-3">
+                  <Pagination :page="page" :page-size="PAGE_SIZE" :total="filteredRules.length" class="text-xs" @change="(value) => (page = value)" />
+                </div>
               </div>
             </Panel>
           </div>

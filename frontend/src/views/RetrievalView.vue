@@ -7,7 +7,7 @@
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { Database, FileText, Lock, Plus, Search, TriangleAlert, X } from '@lucide/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { toast } from 'vue-sonner'
 
 import { ApiError } from '@/lib/api'
@@ -23,6 +23,7 @@ import SourceCard from '@/components/retrieval/SourceCard.vue'
 import SourceEditDialog from '@/components/retrieval/SourceEditDialog.vue'
 import WebSearchPanel from '@/components/retrieval/WebSearchPanel.vue'
 import { Button } from '@/components/ui/button'
+import { Pagination } from '@/components/ui/pagination'
 import { Input } from '@/components/ui/input'
 import { Segmented, type SegmentOption } from '@/components/ui/segmented'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
@@ -161,6 +162,15 @@ const filteredRecords = computed(() => {
       return true
     })
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
+})
+
+const RECORD_PAGE_SIZE = 15
+const recordPage = ref(1)
+const pagedRecords = computed(() =>
+  filteredRecords.value.slice((recordPage.value - 1) * RECORD_PAGE_SIZE, recordPage.value * RECORD_PAGE_SIZE),
+)
+watch([recordProject, recordCompany], () => {
+  recordPage.value = 1
 })
 
 const recordFiltersActive = computed(() => recordProject.value !== 'all' || recordCompany.value.trim().length > 0)
@@ -443,7 +453,7 @@ const updateMutation = useMutation({
               </TableRow>
             </TableHeader>
             <TableBody>
-              <TableRow v-for="record in filteredRecords" :key="record.id" class="h-14 align-top transition-colors duration-150 hover:bg-muted/60">
+              <TableRow v-for="record in pagedRecords" :key="record.id" class="h-14 align-top transition-colors duration-150 hover:bg-muted/60">
                 <TableCell class="pl-5 text-[13px] whitespace-nowrap text-muted-foreground tabular-nums">
                   {{ formatTime(record.at) }}
                 </TableCell>
@@ -474,6 +484,9 @@ const updateMutation = useMutation({
               </TableRow>
             </TableBody>
           </Table>
+          <div class="border-t border-border px-5 py-3">
+            <Pagination :page="recordPage" :page-size="RECORD_PAGE_SIZE" :total="filteredRecords.length" class="text-xs" @change="(value) => (recordPage = value)" />
+          </div>
         </Panel>
       </template>
     </div>

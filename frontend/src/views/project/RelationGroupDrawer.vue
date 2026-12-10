@@ -11,11 +11,13 @@ import ClueCard from '@/components/analysis/ClueCard.vue'
 import ReviewBar from '@/components/analysis/ReviewBar.vue'
 import TextCompare from '@/components/analysis/TextCompare.vue'
 import GradeBadge from '@/components/common/GradeBadge.vue'
+import { Button } from '@/components/ui/button'
 import Drawer from '@/components/ui/drawer/Drawer.vue'
 import { Segmented } from '@/components/ui/segmented'
 import { useAnalysis, useReviewGroup } from '@/composables/useData'
 import { shortNames } from '@/lib/names'
 import { CATEGORIES, REVIEW_LABEL } from '@/lib/grades'
+import { openAssistant } from '@/lib/assistantBridge'
 import type { RelationGroup, ReviewVerdictValue } from '@/lib/types/analysis'
 
 const props = withDefaults(
@@ -83,6 +85,17 @@ function submitReview(verdict: 'confirmed' | 'excluded' | 'to_verify', note: str
   )
 }
 
+/** 向智能体提问：带上这一组的上下文，面板在右下角打开，抽屉保持不动 */
+function askAgent() {
+  const current = group.value
+  if (!current) return
+  openAssistant({
+    projectId: props.projectId,
+    context: { kind: 'group', id: current.id, label: shortTitle.value },
+    question: `这${current.bidder_names.length}家投标人之间的关联线索，哪一条最硬？下一步先核实什么？`,
+  })
+}
+
 /* ---------------- 从图谱跳来时定位到那条线索 ---------------- */
 
 const clueEls = new Map<string, HTMLElement>()
@@ -115,7 +128,7 @@ watch(
 <template>
   <Drawer :open="open" :title="shortTitle" :description="fullTitle" class="max-w-[960px]" @update:open="emit('update:open', $event)">
     <div v-if="group" class="flex flex-col gap-4">
-      <!-- 头部：等级、复核状态、法定情形 -->
+      <!-- 头部：等级、复核状态、法定情形，以及向智能体提问 -->
       <div class="flex flex-wrap items-center gap-2">
         <GradeBadge :grade="group.grade" size="md" />
         <span :class="['inline-flex shrink-0 items-center gap-1.5 rounded-full border px-2 py-0.5 text-xs font-medium', TONE[group.review.verdict]]">
@@ -123,6 +136,9 @@ watch(
           {{ REVIEW_LABEL[group.review.verdict] }}
         </span>
         <span v-if="group.statutory" class="text-xs font-medium text-grade-high">含法定情形</span>
+        <Button variant="outline" size="xs" class="ml-auto border-gold-border text-gold-strong hover:bg-gold-soft hover:text-gold-strong" @click="askAgent">
+          向智能体提问
+        </Button>
       </div>
 
       <!-- 模型综合这一组的结论 -->

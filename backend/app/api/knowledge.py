@@ -922,6 +922,70 @@ async def project_knowledge(
     return result
 
 
+@project_router.post("/projects/{project_id}/knowledge/ingest", status_code=201)
+async def ingest_project_knowledge(
+    request: Request,
+    project: Project = Depends(guard_project),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """把这个项目里还没沉淀的招标、投标、评标、平台材料沉淀进知识库。
+
+    幂等：同一份材料只沉淀一次，重跑不会堆重复条目。沉淀出来的是这个项目的项目知识，
+    只在所属项目的检索里出现；要变成通用做法，走“项目知识晋升”由人审。
+    """
+    from app.knowledge import ingest as ingest_service
+
+    report = await ingest_service.ingest_project(session, project, user=current_user(request))
+    await session.commit()
+    return report
+
+
+@project_router.get("/knowledge/documents")
+async def list_documents(
+    request: Request,
+    q: str | None = None,
+    project_id: str | None = None,
+    page: int = Query(1, ge=1),
+    page_size: int = Query(20, ge=1, le=200),
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """项目文档集合：各项目沉淀进来的招标、投标等材料，按标题检索、分页返回。
+
+    项目知识按项目的数据范围过滤：看不到的项目，它的文档也不出现在这里。
+    """
+    from sqlalchemy import func
+
+    from app.auth.access import project_ids_for
+
+    visible = await project_ids_for(session, getattr(request.state, "user", None))
+    conditions = [
+        KnowledgeItem.collection == "document",
+        KnowledgeItem.layer == "project",
+        KnowledgeItem.status == "published",
+    ]
+    if visible is not None:
+        conditions.append(KnowledgeItem.project_id.in_(visible or [""]))
+    if project_id:
+        conditions.append(KnowledgeItem.project_id == project_id)
+    if q:
+        conditions.append(KnowledgeItem.title.ilike(f"%{q.strip()}%"))
+    total = int(
+        (await session.execute(select(func.count()).select_from(KnowledgeItem).where(*conditions))).scalar_one()
+    )
+    rows = list(
+        (
+            await session.execute(
+                select(KnowledgeItem)
+                .where(*conditions)
+                .order_by(KnowledgeItem.updated_at.desc())
+                .offset((page - 1) * page_size)
+                .limit(page_size)
+            )
+        ).scalars()
+    )
+    return {"items": await _item_payloads(session, rows), "total": total, "page": page, "page_size": page_size}
+
+
 # ---------- 规则包导入 ----------
 
 

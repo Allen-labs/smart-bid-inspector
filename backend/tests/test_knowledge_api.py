@@ -80,7 +80,18 @@ async def _publish(client, login_as, **fields):
 
 async def test_collections_and_state_machine(kb, login_as):
     collections = (await kb.get("/api/knowledge/collections")).json()
-    assert [row["key"] for row in collections] == ["regulation", "rule", "standard", "example", "case", "term"]
+    # 九个集合：前三类是本单位持续沉淀的内部知识，后六类是随系统发布的依据与做法
+    assert [row["key"] for row in collections] == [
+        "document",
+        "company",
+        "policy",
+        "regulation",
+        "rule",
+        "standard",
+        "example",
+        "case",
+        "term",
+    ]
     assert all("layers" in row and "published" in row for row in collections)
     assert all(row["count"] == 0 for row in collections)
 

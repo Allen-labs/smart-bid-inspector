@@ -26,6 +26,16 @@ from app.models import Bidder, Document, Finding, Project, Run, RunStep
 router = APIRouter(tags=["workbench"])
 
 GRADES = ("重点核查", "疑似异常", "一般关注", "暂无法评级", "未发现异常")
+# 标前七项特征，与招标文件规则的七个类别一一对应
+PRE_CATEGORIES = {
+    "A1": "设置市场壁垒",
+    "A2": "限定行业范围",
+    "A3": "排斥中小企业",
+    "A4": "限定企业形式",
+    "A5": "指定特定对象",
+    "A6": "无关评审标准",
+    "A7": "其他不合理限制",
+}
 OPINIONS = ("支持", "推翻", "存疑")
 STAGE_NAME = {"pre": "招标文件体检", "mid": "投标文件分析"}
 ACTIVE = ("queued", "running")
@@ -111,7 +121,7 @@ def _synthesised_run(summary: dict) -> bool:
 
 @router.get("/overview")
 async def overview(request: Request, session: AsyncSession = Depends(db.get_session)) -> dict:
-    """总览指挥台：项目全景、风险分布、哪几类线索最多、正在分析什么、智能体最近做了什么。"""
+    """总览：风险分布、标前与标中的特征命中、正在分析什么、还有什么待办。"""
     visible = await project_ids_for(session, getattr(request.state, "user", None))
     scope = () if visible is None else (Project.id.in_(visible or [""]),)
     run_scope = () if visible is None else (Run.project_id.in_(visible or [""]),)
@@ -123,6 +133,10 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
     latest = await _latest_runs(session, visible)
     latest_by_project = {run.project_id: run for run in latest}
     by_run = await _run_findings(session, [run.id for run in latest])
+    # 标前：每个项目最近一次招标文件分析
+    pre_latest = await _latest_runs(session, visible, "pre")
+    pre_by_project = {run.project_id: run for run in pre_latest}
+    pre_by_run = await _run_findings(session, [run.id for run in pre_latest])
     active = list((await session.execute(select(Run).where(Run.status.in_(ACTIVE), *run_scope).order_by(Run.created_at))).scalars())
 
     # 项目一行：状态按“在跑 → 没分析过 → 有待复核 → 已完成”推
@@ -131,6 +145,7 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
     for project in projects:
         run = latest_by_project.get(project.id)
         findings = by_run.get(run.id, []) if run else []
+        pre_run = pre_by_project.get(project.id)
         pending = sum(1 for finding in findings if finding.review_status == "pending")
         gaps = [str(item.get("name") or item.get("category")) for item in _coverage(run) if item.get("status") != "已核"] if run else []
         if project.id in active_by_project:
@@ -157,6 +172,9 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
                 "last_analysis_at": (run.finished_at or run.created_at).isoformat() if run else None,
                 "bidder_count": bidders.get(project.id, 0),
                 "document_count": documents.get(project.id, 0),
+                # 标前：招标文件分析的结论与问题条款数
+                "pre_grade": _rating(pre_run) if pre_run else None,
+                "pre_finding_count": len(pre_by_run.get(pre_run.id, [])) if pre_run else 0,
             }
         )
     if rows:
@@ -183,18 +201,27 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
             hits[key] += int(item.get("findings") or 0)
             if item.get("status") != "已核":
                 unchecked[key] += 1
+    # 还没有做过投标文件分析的项目，每一类都算没分析
+    not_analysed = len(projects) - len(latest)
     categories = sorted(
         (
             {
                 "key": key,
                 "name": next((str(item.get("name")) for run in latest for item in _coverage(run) if item.get("category") == key), key),
                 "hits": count,
-                "unanalysed_projects": unchecked[key],
+                "unanalysed_projects": unchecked[key] + not_analysed,
             }
             for key, count in hits.items()
         ),
         key=lambda item: (-item["hits"], item["key"]),
     )
+
+    # 标前七项特征：按每个项目最近一次招标文件分析的问题条款汇总
+    pre_hits = Counter(finding.category for findings in pre_by_run.values() for finding in findings)
+    pre_categories = [
+        {"key": key, "name": name, "hits": pre_hits[key], "unanalysed_projects": len(projects) - len(pre_latest)}
+        for key, name in PRE_CATEGORIES.items()
+    ]
 
     rules = Counter(finding.rule_id for findings in by_run.values() for finding in findings)
     titles = {finding.rule_id: finding.title for findings in by_run.values() for finding in findings}
@@ -260,9 +287,9 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
     missing = sum(1 for row in rows if row["gaps"])
     todo = [
         {"key": "review", "label": "待复核线索", "value": pending_total, "to": "/projects?status=reviewing"},
-        {"key": "unanalysed", "label": "还没分析的项目", "value": unanalysed, "to": "/projects?status=preparing"},
+        {"key": "unanalysed", "label": "未分析的项目", "value": unanalysed, "to": "/projects?status=preparing"},
         {"key": "missing", "label": "有待补数据的项目", "value": missing, "to": "/retrieval"},
-        {"key": "materials", "label": "还没上传材料的项目", "value": no_materials, "to": "/projects?status=preparing"},
+        {"key": "materials", "label": "未上传材料的项目", "value": no_materials, "to": "/projects?status=preparing"},
     ]
     todo = [item for item in todo if item["value"]]
 
@@ -279,7 +306,7 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
     return {
         "generated_at": now.isoformat(),
         "metrics": [
-            {"key": "projects", "label": "项目", "value": len(rows), "how": "你能看到的全部项目", "to": "/projects"},
+            {"key": "projects", "label": "项目", "value": len(rows), "how": "当前账号可见的全部项目", "to": "/projects"},
             {"key": "analysed", "label": "已分析", "value": len(latest), "how": "完成过投标文件分析的项目", "to": "/projects"},
             {"key": "clues", "label": "线索", "value": sum(row["clue_count"] for row in rows), "how": "各项目最近一次分析的线索，不含已排除", "to": None},
             {"key": "pending", "label": "待复核", "value": pending_total, "how": "还没有复核结论的线索", "to": "/projects?status=reviewing"},
@@ -287,6 +314,7 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
         ],
         "grades": [{"grade": grade, "count": grades[grade]} for grade in GRADES],
         "categories": categories,
+        "pre_categories": pre_categories,
         "top_rules": top_rules,
         "running": running,
         "recent": recent,

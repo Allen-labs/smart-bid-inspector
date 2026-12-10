@@ -149,6 +149,8 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("GET", "/api/knowledge/promotions", RULE_MAINTAIN),
     ("POST", "/api/knowledge/promotions/{promotion_id}/review", RULE_MAINTAIN),
     ("GET", "/api/projects/{project_id}/knowledge", FINDING_VIEW),
+    ("POST", "/api/projects/{project_id}/knowledge/ingest", RUN_START),
+    ("GET", "/api/knowledge/documents", None),
     ("GET", "/api/knowledge/rules", None),
     ("POST", "/api/knowledge/rules/import", RULE_MAINTAIN),
     ("GET", "/api/knowledge/rules/{rule_id}", None),
