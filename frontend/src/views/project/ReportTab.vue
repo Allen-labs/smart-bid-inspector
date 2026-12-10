@@ -84,8 +84,8 @@ function printReport() {
     <EmptyState
       v-else-if="notReady && !running"
       :icon="ScanSearch"
-      title="还没有可以成稿的分析"
-      description="报告跟着最近一次完成的分析走。先去分析页完成一次分析，这里会把它成稿为风险分析报告，可导出 Word 与 Excel。"
+      title="暂无可成稿的分析"
+      description="报告取自最近一次完成的分析；完成分析后，此处自动成稿为风险分析报告，可导出 Word 与 Excel。"
     >
       <Button as-child>
         <RouterLink :to="`/projects/${props.projectId}/analysis`">去分析</RouterLink>
@@ -98,7 +98,7 @@ function printReport() {
         <LoaderCircle :size="20" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
       </div>
       <p class="mt-3.5 text-[15px] font-medium">分析进行中，完成后出报告</p>
-      <p class="mt-1.5 text-sm leading-[1.65] text-muted-foreground">七步分析跑完，这里会自动成稿；过程与结论可以先在分析页看。</p>
+      <p class="mt-1.5 text-sm leading-[1.65] text-muted-foreground">七步分析完成后，这里自动成稿；分析过程与结论可先在分析页查看。</p>
       <Button variant="outline" size="sm" as-child class="mt-5">
         <RouterLink :to="`/projects/${props.projectId}/analysis`">前往分析页</RouterLink>
       </Button>

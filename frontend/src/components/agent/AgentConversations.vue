@@ -39,7 +39,7 @@ const removeMutation = useMutation({
   onSuccess: () => {
     void queryClient.invalidateQueries({ queryKey: ['assistant', 'conversations'] })
     selected.value = null
-    toast.success('已删除这段会话')
+    toast.success('已删除该会话')
   },
   onError: (error) => toast.error('删除失败', { description: errorText(error) }),
 })
