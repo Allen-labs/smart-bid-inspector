@@ -1,18 +1,26 @@
 <script setup lang="ts">
 /**
- * 正在分析：有在跑的分析就列出项目、阶段、当前步骤与已用时长。
- * 时长从接口给的开始时间现算，每秒走一格，不依赖两秒一次的刷新；
- * 没有就给一句安静的空态。
+ * 正在分析：有在跑的分析就列出项目、阶段、当前步骤与已用时长（每秒走一格）；
+ * 没有在跑的时候不留一块空白——改成“最近一条已完成”的信息位，
+ * 让这一栏在任何时候都有内容，也顺手回答“上次分析是什么时候”。
  */
 import { CircleDashed } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
 
-import type { OverviewRunning } from '@/lib/types/overview'
+import { formatTime } from '@/lib/format'
+import GradeBadge from '@/components/common/GradeBadge.vue'
+import type { OverviewRecentRun, OverviewRunning } from '@/lib/types/overview'
 
-const props = defineProps<{ running: OverviewRunning[] }>()
+const props = defineProps<{
+  running: OverviewRunning[]
+  recent?: OverviewRecentRun[]
+  /** 风险最高、线索最多的一个项目：空闲时这一栏也有最值得看的东西 */
+  focus?: { id: string; name: string; grade: string | null; clue_count: number; industry_name?: string | null } | null
+}>()
 
 const runningCount = computed(() => props.running.length)
+const lastDone = computed(() => props.recent?.[0] ?? null)
 
 /** 已用秒数每秒在走：与后端同一口径，从开始时间推算 */
 const nowTick = ref(Date.now())
@@ -76,9 +84,40 @@ const elapsedText = (seconds: number): string => {
     </RouterLink>
   </div>
 
-  <!-- 没有在跑的分析：一句安静的话，不占地方 -->
-  <div v-else class="flex flex-col items-center gap-2 py-8 text-center" data-running-empty>
-    <CircleDashed class="size-5 text-line-strong" :stroke-width="1.75" aria-hidden="true" />
-    <p class="text-sm text-muted-foreground">现在没有正在进行的分析</p>
+  <!-- 没有在跑：说清“现在空闲”，并给最近一条已完成，不留空块 -->
+  <div v-else class="flex flex-col gap-3" data-running-empty>
+    <div class="flex items-center gap-2 rounded-sm bg-muted/60 px-3 py-2.5 text-xs leading-[1.5] text-muted-foreground">
+      <CircleDashed class="size-4 shrink-0 text-line-strong" :stroke-width="1.75" aria-hidden="true" />
+      <span>现在没有正在进行的分析</span>
+    </div>
+    <RouterLink
+      v-if="lastDone"
+      :to="`/projects/${lastDone.project_id}/analysis`"
+      class="group flex flex-col gap-1 rounded-sm border border-border px-3.5 py-3 transition-colors duration-150 hover:bg-muted/60"
+    >
+      <span class="text-xs text-foreground-3">最近完成</span>
+      <span class="line-clamp-2 text-sm leading-[1.4] font-medium text-foreground group-hover:text-primary" :title="lastDone.project_name">
+        {{ lastDone.project_name }}
+      </span>
+      <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
+        <span class="shrink-0">{{ lastDone.stage_name }}</span>
+        <span class="num shrink-0">{{ formatTime(lastDone.finished_at) }}</span>
+        <span class="shrink-0"><span class="num font-medium text-foreground">{{ lastDone.clue_count }}</span> 条线索</span>
+      </span>
+    </RouterLink>
+    <RouterLink
+      v-if="focus"
+      :to="`/projects/${focus.id}/analysis`"
+      class="group mt-auto flex flex-col gap-1.5 rounded-sm border border-border px-3.5 py-3 transition-colors duration-150 hover:bg-muted/60"
+    >
+      <span class="text-xs text-foreground-3">最需要看的项目</span>
+      <span class="line-clamp-2 text-sm leading-[1.4] font-medium text-foreground group-hover:text-primary" :title="focus.name">
+        {{ focus.name }}
+      </span>
+      <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
+        <GradeBadge :grade="focus.grade" />
+        <span class="text-xs text-muted-foreground"><span class="num font-medium text-foreground">{{ focus.clue_count }}</span> 条线索</span>
+      </span>
+    </RouterLink>
   </div>
 </template>

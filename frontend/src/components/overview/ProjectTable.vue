@@ -18,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { JURISDICTIONS, formatTime } from '@/lib/format'
-import { PROJECT_STATUS } from '@/lib/grades'
+import { PROJECT_STATUS, gradeTone } from '@/lib/grades'
 import type { Jurisdiction } from '@/lib/types/project'
 import type { OverviewProjectRow, OverviewProjectStatus } from '@/lib/types/overview'
 
@@ -54,6 +54,16 @@ const STATUS_TEXT: Record<OverviewProjectStatus, string> = {
   done: 'text-grade-ok',
   preparing: 'text-muted-foreground',
 }
+
+/** 行首引导条的颜色：按最终等级；已完成的干净项目用绿 */
+const EDGE: Record<string, string> = {
+  high: 'bg-grade-high-solid',
+  suspect: 'bg-grade-suspect-solid',
+  watch: 'bg-grade-watch-solid',
+  ok: 'bg-grade-ok-solid',
+  pending: 'bg-grade-pending-solid',
+}
+const gradeEdge = (grade: string | null): string => EDGE[gradeTone(grade)] ?? EDGE.pending
 
 /** 按最近分析时间从近到远；没分析过的排最后 */
 const sorted = computed(() =>
@@ -104,18 +114,20 @@ const gapsText = (row: OverviewProjectRow): string => {
       <TableHeader>
         <TableRow class="bg-muted/50 hover:bg-muted/50">
           <TableHead scope="col" class="pl-5">项目</TableHead>
-          <TableHead scope="col" class="w-28">状态</TableHead>
-          <TableHead scope="col" class="w-36">风险等级</TableHead>
-          <TableHead scope="col" class="w-20 text-right">线索</TableHead>
-          <TableHead scope="col" class="w-20 text-right">待复核</TableHead>
-          <TableHead scope="col" class="w-56">待补数据</TableHead>
-          <TableHead scope="col" class="w-36">最近分析</TableHead>
-          <TableHead scope="col" class="w-24 pr-5 text-right">操作</TableHead>
+          <TableHead scope="col" class="w-24">状态</TableHead>
+          <TableHead scope="col" class="w-32">风险等级</TableHead>
+          <TableHead scope="col" class="w-16 text-right">线索</TableHead>
+          <TableHead scope="col" class="w-16 text-right">待复核</TableHead>
+          <TableHead scope="col" class="w-52">待补数据</TableHead>
+          <TableHead scope="col" class="w-28">最近分析</TableHead>
+          <TableHead scope="col" class="w-20 pr-5 text-right">操作</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         <TableRow v-for="row in visible" :key="row.id" class="group h-14 transition-colors duration-150 hover:bg-muted/60">
-          <TableCell class="max-w-0 pl-5">
+          <TableCell class="relative max-w-0 pl-5">
+            <!-- 行首的风险色引导条：让“哪几行最要紧”在扫视时先跳出来 -->
+            <span class="absolute inset-y-2 left-0 w-[3px] rounded-full" :class="EDGE[row.status === 'done' ? 'ok' : gradeEdge(row.grade)]" aria-hidden="true" />
             <RouterLink
               :to="`/projects/${row.id}/analysis`"
               class="block truncate font-medium text-foreground transition-colors duration-150 group-hover:text-primary"
@@ -142,7 +154,7 @@ const gapsText = (row: OverviewProjectRow): string => {
           </TableCell>
           <TableCell class="text-[13px]">
             <span v-if="gapsText(row)" class="block truncate text-muted-foreground" :title="row.gaps.join('、')">{{ gapsText(row) }}</span>
-            <span v-else class="text-muted-foreground">—</span>
+            <span v-else class="inline-flex items-center rounded-full bg-grade-ok-bg px-2 py-px text-xs font-medium text-grade-ok">已查全</span>
           </TableCell>
           <TableCell class="text-[13px] tabular-nums text-muted-foreground">
             {{ row.last_analysis_at ? formatTime(row.last_analysis_at) : '还没分析' }}

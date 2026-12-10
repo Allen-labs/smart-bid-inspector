@@ -34,6 +34,25 @@ const projects = computed(() => snapshot.value?.projects ?? [])
 /** 一个项目都没有：给体面的空态，不摆一排 0 */
 const isEmpty = computed(() => !isPending.value && !error.value && projects.value.length === 0)
 
+/** 最需要看的一个项目：等级最重、线索最多；只随本地的“只读不写”判断，不额外请求 */
+const GRADE_ORDER = ['重点核查', '疑似异常', '一般关注', '暂无法评级', '未发现异常']
+const focusProject = computed(() => {
+  const ranked = [...projects.value].sort((a, b) => {
+    const gradeDiff = GRADE_ORDER.indexOf(a.grade ?? '') - GRADE_ORDER.indexOf(b.grade ?? '')
+    if (gradeDiff !== 0) return gradeDiff
+    return b.clue_count - a.clue_count
+  })
+  const first = ranked[0]
+  if (!first || !first.grade || first.grade === '未发现异常') return null
+  return {
+    id: first.id,
+    name: first.name,
+    grade: first.grade,
+    clue_count: first.clue_count,
+    industry_name: first.industry_name ?? null,
+  }
+})
+
 /** 风险等级分布点选的筛选：点同一档取消，点别的换档；筛选时把项目全景带到眼前 */
 const gradeFilter = ref<string | null>(null)
 const tableAnchor = ref<HTMLElement | null>(null)
@@ -109,14 +128,15 @@ function toggleGrade(grade: string) {
     </EmptyState>
 
     <div v-else class="flex flex-col gap-4">
-      <!-- 一、五个指标卡 -->
+      <!-- 一、指标带：左主（需要优先处理）右辅（规模与工作量） -->
       <div class="rise">
-        <MetricBand :metrics="snapshot?.metrics ?? []" />
+        <MetricBand :metrics="snapshot?.metrics ?? []" :grades="snapshot?.grades ?? []" />
       </div>
 
-      <!-- 二、风险分布 · 九类命中 · 正在分析 -->
-      <div class="rise grid grid-cols-1 items-start gap-4 xl:grid-cols-12" style="animation-delay: 60ms">
+      <!-- 二、风险分布 · 九类命中 · 正在分析：三栏等高，底部对齐 -->
+      <div class="rise grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12" style="animation-delay: 60ms">
         <Panel
+          fill
           class="xl:col-span-4"
           title="风险等级分布"
           description="每个项目按最近一次分析的风险等级计一次"
@@ -124,14 +144,15 @@ function toggleGrade(grade: string) {
           <GradeDistribution :grades="snapshot?.grades ?? []" :selected="gradeFilter" @select="toggleGrade" />
         </Panel>
         <Panel
+          fill
           class="xl:col-span-5"
           title="九类特征命中"
           description="各项目最近一次分析命中的线索数"
         >
           <CategoryHits :categories="snapshot?.categories ?? []" :top-rules="snapshot?.top_rules ?? []" />
         </Panel>
-        <Panel class="xl:col-span-3" title="正在分析" description="有分析在跑时每两秒自动刷新">
-          <RunningAnalyses :running="snapshot?.running ?? []" />
+        <Panel fill class="xl:col-span-3" title="正在分析" description="有分析在跑时每两秒自动刷新">
+          <RunningAnalyses :running="snapshot?.running ?? []" :recent="snapshot?.recent ?? []" :focus="focusProject" />
         </Panel>
       </div>
 
@@ -142,11 +163,11 @@ function toggleGrade(grade: string) {
       </div>
 
       <!-- 四、待办 · 最近完成 -->
-      <div class="rise grid grid-cols-1 items-start gap-4 xl:grid-cols-12" style="animation-delay: 180ms">
-        <Panel class="xl:col-span-4" title="待办" description="只列不为 0 的项">
+      <div class="rise grid grid-cols-1 items-stretch gap-4 xl:grid-cols-12" style="animation-delay: 180ms">
+        <Panel fill class="xl:col-span-4" title="待办" description="只列不为 0 的项">
           <TodoList :todo="snapshot?.todo ?? []" />
         </Panel>
-        <Panel class="xl:col-span-8" title="最近完成" description="点一条回到那个项目的分析">
+        <Panel fill class="xl:col-span-8" title="最近完成" description="同一项目只列最新一次；点一条回到那个项目的分析">
           <RecentRuns :recent="snapshot?.recent ?? []" />
         </Panel>
       </div>
