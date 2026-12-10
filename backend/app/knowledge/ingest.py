@@ -108,8 +108,10 @@ async def ingest_project(
     user: Any = None,
     limit: int | None = None,
 ) -> dict:
-    """把项目里还没沉淀的已解析材料沉淀进知识库。
+    """把项目里还没沉淀的材料沉淀进知识库。
 
+    不按解析状态筛：解析状态说的是“这一次分析读没读过它”，与“这份材料能不能进知识库”是两回事。
+    能不能沉淀由 ingest_document 自己解析一遍决定：解析不了就跳过，解析得了就入库。
     返回 {ingested, skipped, total}：ingested 这次新增的份数，skipped 之前已沉淀或解析不了的份数。
     limit 给自动沉淀用：一次最多补几份，避免一次分析收尾时写入过多。
     """
@@ -124,9 +126,6 @@ async def ingest_project(
     skipped = 0
     for document in documents:
         if document.id in done:
-            skipped += 1
-            continue
-        if document.parse_status != "parsed":
             skipped += 1
             continue
         if limit is not None and ingested >= limit:
