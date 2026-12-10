@@ -87,11 +87,26 @@ const topGradeOf = (grades: RiskGrade[]): RiskGrade | null =>
     : null
 
 /** 后端模型给的 stance：支持 / 削弱 / 不足以判断，对应页面的 支持 / 推翻 / 存疑 */
+/**
+ * 模型意见的统一说法。
+ *
+ * 两个阶段模型的输出不是一回事：标中说的是“支持 / 削弱 / 不足以判断”（对线索的态度），
+ * 标前说的是等级（“重点关注 / 疑似风险 / 不构成风险”）。以前只按标中映射，
+ * 标前的等级一律被兜成“存疑”，页面上七条条款全显示存疑，看起来像模型没表态。
+ */
 const modelOpinionOf = (finding: Finding): ModelOpinion | null => {
   const stance = finding.model?.grade
   if (!stance) return null
+  // 标中：态度
   if (stance === '支持') return '支持'
   if (stance === '削弱') return '推翻'
+  if (stance === '不足以判断') return '存疑'
+  // 标前：模型给的等级。与规则等级一致或更重 → 支持；判为不构成风险 → 推翻；其余 → 存疑
+  if (finding.stage === 'pre') {
+    if (stance === '重点关注' || stance === '疑似风险') return '支持'
+    if (stance === '不构成风险' || stance === '未发现异常') return '推翻'
+    return '存疑'
+  }
   return '存疑'
 }
 
