@@ -8,9 +8,10 @@ import { RouterLink } from 'vue-router'
 import { computed } from 'vue'
 
 import CountUp from '@/components/viz/CountUp.vue'
+import { traitsOf } from '@/lib/traits'
 import type { AnalysisReport } from '@/lib/types/analysis'
 
-const props = defineProps<{ summary: AnalysisReport['summary']; projectId: string }>()
+const props = defineProps<{ summary: AnalysisReport['summary']; unanalysed?: AnalysisReport['unanalysed']; projectId: string }>()
 
 interface Figure {
   value: number
@@ -25,6 +26,15 @@ interface Figure {
   /** 跳到纸上的另一节 */
   anchor?: string
 }
+
+/** 这次没有分析到的类别落在哪几项特征上：一项特征下所有类别都分析了才算分析过 */
+/** 这次没有分析到的类别落在哪几项特征上：一项特征下所有类别都分析了才算分析过 */
+const analysedTraits = computed(() => {
+  const gaps = new Set((props.unanalysed ?? []).map((item) => item.category as string))
+  // 报告里没带未分析事项（老运行）时，按摘要里的已分析类别数折算，不编一个数
+  if (!props.unanalysed) return Math.min(8, Math.round((props.summary.analysed / 9) * 8))
+  return traitsOf('mid').filter((trait) => !trait.categories.some((key) => gaps.has(key))).length
+})
 
 const figures = computed<Figure[]>(() => [
   {
@@ -63,11 +73,11 @@ const figures = computed<Figure[]>(() => [
     to: `/projects/${props.projectId}/analysis`,
   },
   {
-    value: props.summary.analysed,
-    of: 9,
-    unit: '类',
+    value: analysedTraits.value,
+    of: 8,
+    unit: '项',
     label: '已分析特征',
-    title: `八项特征里这次分析了 ${props.summary.analysed} 类，没有分析到的见第四节`,
+    title: `八项特征里这次分析了 ${analysedTraits.value} 项，没有分析到的见第四节`,
     anchor: 'report-unanalysed',
   },
 ])

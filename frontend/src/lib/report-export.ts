@@ -4,7 +4,14 @@
  * Word 是成稿的风险分析报告；Excel 是线索清单，逐条线索一行，方便筛选与分派核实。
  */
 import { CATEGORY_NAME } from '@/lib/grades'
+import { traitsOf } from '@/lib/traits'
 import type { AnalysisReport, ReportFormat } from '@/lib/types/analysis'
+
+/** 八项特征里分析了几项：某项特征下的所有类别都分析了，这一项才算分析过 */
+function reportTraits(report: AnalysisReport): number {
+  const gaps = new Set(report.unanalysed.map((item) => item.category as string))
+  return traitsOf('mid').filter((trait) => !trait.categories.some((key) => gaps.has(key))).length
+}
 
 const DISCLAIMER = '本报告只提示风险并建议人工复核。是否构成围标串标，由招标人与监管部门认定。'
 
@@ -185,7 +192,7 @@ async function xlsx(report: AnalysisReport): Promise<void> {
     ['关联组', report.summary.group_count],
     ['线索', report.summary.clue_count],
     ['已排除的相似', report.summary.excluded_count],
-    ['已分析特征', `${report.summary.analysed}/9 类`],
+    ['已分析特征', `${reportTraits(report)}/8 项`],
     ['经办人', report.record.operator],
     ['复核人', report.record.reviewer ?? ''],
     ['日期', report.record.date ? report.record.date.slice(0, 10) : ''],

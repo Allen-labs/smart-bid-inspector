@@ -34,7 +34,7 @@ defineProps<{ report: AnalysisReport }>()
           <ReportRecordSheet :record="report.record" :summary="report.summary" :grade="report.grade" />
 
           <ReportSection title="一、分析摘要">
-            <ReportSummary :summary="report.summary" :project-id="report.project.id" />
+            <ReportSummary :summary="report.summary" :unanalysed="report.unanalysed" :project-id="report.project.id" />
           </ReportSection>
 
           <ReportSection title="二、线索清单" anchor="report-issues">
