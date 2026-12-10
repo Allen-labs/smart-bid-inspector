@@ -196,11 +196,39 @@ const pathOf = (edge: RelationGraphEdge): string => {
   return `M${a.x} ${a.y}Q${mx + (dx / length) * 60} ${my + (dy / length) * 60} ${b.x} ${b.y}`
 }
 
+/**
+ * 连线计数标签的位置：同一条弧线的中点会重合（同一对投标人之间每类特征一条线，中点完全一样），
+ * 三条线叠在一起就只剩一个数字。这里把落在同一处的标签沿垂直方向错开，每个都能看见、能点。
+ */
+const labelOffsets = computed(() => {
+  const groups = new Map<string, string[]>()
+  for (const edge of props.graph.edges) {
+    const a = nodeAt(edge.source)
+    const b = nodeAt(edge.target)
+    if (!a || !b) continue
+    const key = `${Math.round((a.x + b.x) / 2)}:${Math.round((a.y + b.y) / 2)}`
+    const list = groups.get(key) ?? []
+    list.push(edge.id)
+    groups.set(key, list)
+  }
+  const offsets = new Map<string, { dx: number; dy: number }>()
+  for (const [, ids] of groups) {
+    ids.forEach((id, index) => {
+      // 以组中心为基准上下排开，单个标签不动
+      const step = 22
+      const shift = (index - (ids.length - 1) / 2) * step
+      offsets.set(id, { dx: 0, dy: shift })
+    })
+  }
+  return offsets
+})
+
 const midpointOf = (edge: RelationGraphEdge) => {
   const a = nodeAt(edge.source)
   const b = nodeAt(edge.target)
   if (!a || !b) return { x: 0, y: 0 }
-  return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }
+  const offset = labelOffsets.value.get(edge.id) ?? { dx: 0, dy: 0 }
+  return { x: (a.x + b.x) / 2 + offset.dx, y: (a.y + b.y) / 2 + offset.dy }
 }
 
 /* ---------------- 点亮与联动 ---------------- */

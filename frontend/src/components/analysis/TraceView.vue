@@ -178,29 +178,31 @@ function jump(key: TraceLink['key']) {
           <section id="trace-materials" class="panel scroll-mt-20">
             <h2 class="text-[15px] font-semibold tracking-[0.01em] text-foreground">材料与解析</h2>
             <p class="mt-1 text-xs text-muted-foreground">解析成功的材料才参与后面的比对；平台导出表由各自的读取器直接读，不走统一解析。</p>
-            <table class="mt-4 w-full text-[13px]">
-              <thead>
-                <tr class="border-b border-border text-left text-xs text-muted-foreground">
-                  <th class="pb-2 font-medium">材料</th>
-                  <th class="pb-2 font-medium">角色</th>
-                  <th class="pb-2 text-right font-medium">解析</th>
-                  <th class="pb-2 text-right font-medium">页数</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr v-for="item in data.materials" :key="item.id" class="border-b border-border/60 last:border-0">
-                  <td class="max-w-[320px] truncate py-2 text-foreground">{{ item.file_name }}</td>
-                  <td class="py-2 text-muted-foreground">{{ item.role_name }}</td>
-                  <td class="py-2 text-right">
-                    <span class="inline-flex items-center gap-1.5" :class="item.parse_status === 'parsed' || item.role === 'platform' ? 'text-foreground' : 'text-grade-high'">
-                      <span class="size-1.5 rounded-full" :class="item.parse_status === 'parsed' || item.role === 'platform' ? 'bg-emerald-500' : 'bg-red-500'" aria-hidden="true" />
-                      {{ item.role === 'platform' ? '直接读取' : item.parse_status === 'parsed' ? '解析成功' : '解析失败' }}
-                    </span>
-                  </td>
-                  <td class="num py-2 text-right text-muted-foreground">{{ item.page_count || '—' }}</td>
-                </tr>
-              </tbody>
-            </table>
+            <!-- 材料表：左栏只有六七百像素，三列就够；页数并在状态后面，不再单占一列被裁掉 -->
+            <div class="mt-3 overflow-x-auto">
+              <table class="w-full min-w-[420px] text-[13px]">
+                <thead>
+                  <tr class="border-b border-border text-left text-xs text-muted-foreground">
+                    <th class="pb-2 pr-3 font-medium">材料</th>
+                    <th class="w-[88px] pb-2 pr-3 font-medium">角色</th>
+                    <th class="w-[132px] pb-2 text-right font-medium">解析与页数</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="item in data.materials" :key="item.id" class="border-b border-border/60 last:border-0">
+                    <td class="max-w-0 truncate py-2 pr-3 text-foreground" :title="item.file_name">{{ item.file_name }}</td>
+                    <td class="py-2 pr-3 whitespace-nowrap text-muted-foreground">{{ item.role_name }}</td>
+                    <td class="py-2 text-right whitespace-nowrap">
+                      <span class="inline-flex items-center gap-1.5" :class="item.parse_status === 'parsed' || item.role === 'platform' ? 'text-foreground' : 'text-grade-high'">
+                        <span class="size-1.5 rounded-full" :class="item.parse_status === 'parsed' || item.role === 'platform' ? 'bg-emerald-500' : 'bg-red-500'" aria-hidden="true" />
+                        {{ item.role === 'platform' ? '直接读取' : item.parse_status === 'parsed' ? '解析成功' : '解析失败' }}
+                      </span>
+                      <span v-if="item.page_count" class="num ml-2 text-xs text-muted-foreground">{{ item.page_count }} 页</span>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
           </section>
 
           <!-- 步骤 -->

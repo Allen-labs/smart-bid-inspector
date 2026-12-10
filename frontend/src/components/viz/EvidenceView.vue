@@ -12,6 +12,8 @@ const props = defineProps<{ evidence: Evidence }>()
 
 const page = computed(() => props.evidence.page)
 const title = computed(() => (props.evidence.kind === 'text' ? '正文' : props.evidence.kind === 'meta' ? '文档属性' : '平台导出表'))
+/** 位点与形态同名时只写一次：文档属性证据的位点本来就是“文档属性”，不写成“文档属性 · 文档属性” */
+const place = computed(() => (props.evidence.locator === title.value ? title.value : `${props.evidence.locator} · ${title.value}`))
 </script>
 
 <template>
@@ -20,7 +22,7 @@ const title = computed(() => (props.evidence.kind === 'text' ? '正文' : props.
       <span class="font-medium tracking-[0.06em] text-foreground">{{ evidence.id }}</span>
       <span class="truncate text-foreground">{{ evidence.file_name }}</span>
       <span v-if="evidence.bidder_name" class="truncate">{{ evidence.bidder_name }}</span>
-      <span class="ml-auto shrink-0">{{ evidence.locator }} · {{ title }}</span>
+      <span class="ml-auto shrink-0">{{ place }}</span>
     </figcaption>
 
     <!-- 正文：一页纸 -->

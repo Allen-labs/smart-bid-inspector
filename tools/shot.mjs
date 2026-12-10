@@ -33,6 +33,7 @@ for (let index = 0; index < argv.length; index += 1) {
   else if (item === '--dark') option.dark = true
   else if (item === '--settled') option.settled = true
   else if (item === '--no-login') option.noLogin = true
+  else if (item === '--audit') option.audit = true
   else if (item === '--help' || item === '-h') option.help = true
   else if (item.startsWith('--')) {
     console.error(`不认识的参数：${item}`)
@@ -232,6 +233,43 @@ try {
       })
       const info = JSON.parse(layout.result.value)
       if (info.overflow > 1) problems.push(`横向溢出 ${info.overflow}px`)
+      if (option.audit) {
+        // 溢出审计：横向溢出、文字被裁、元素越出视口右边界。逐个元素量，不看截图
+        const probe = await cdp.send('Runtime.evaluate', {
+          expression: `(() => {
+            const out = [];
+            const main = document.querySelector('main') || document.body;
+            if (main.scrollWidth > main.clientWidth + 2) out.push('page-hscroll ' + main.scrollWidth + '>' + main.clientWidth);
+            for (const el of document.querySelectorAll('main *')) {
+              const style = getComputedStyle(el);
+              if (style.display === 'none' || style.visibility === 'hidden') continue;
+              if (el.closest('[class*="overflow-x-auto"]')) continue;
+              const rect = el.getBoundingClientRect();
+              if (rect.width < 4 || rect.height < 4) continue;
+              const text = (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 36);
+              if (!text) continue;
+              if (style.textOverflow === 'ellipsis' || style.overflowX === 'auto' || style.overflowX === 'scroll') continue;
+              if (el.scrollWidth > el.clientWidth + 3) {
+                out.push('clipped ' + el.tagName + ' ' + el.scrollWidth + '>' + el.clientWidth + ' :: ' + text);
+              }
+              if (rect.right > window.innerWidth + 2) {
+                out.push('off-right right=' + Math.round(rect.right) + ' ' + el.tagName + ' :: ' + text);
+              }
+            }
+            return JSON.stringify(out.slice(0, 20));
+          })()`,
+        })
+        const found = JSON.parse(probe.result.value || '[]')
+        if (found.length) {
+          const unique = [...new Set(found)]
+          console.log(`${name}  ${info.landed}  问题 ${unique.length}`)
+          for (const line of unique) console.log('   ', line)
+          failure = true
+        } else {
+          console.log(`${name}  ${info.landed}  无溢出`)
+        }
+        continue
+      }
       const full = option.full
       if (full) {
         // 页面是“外壳固定高、内容区内部滚动”。先把内容区解开，再把视口撑高到内容高度

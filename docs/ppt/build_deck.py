@@ -20,7 +20,7 @@ from pptx.util import Emu, Inches, Pt
 sys.stdout.reconfigure(encoding="utf-8")
 
 ROOT = Path(__file__).resolve().parents[2]
-SHOTS = ROOT / "data" / "tmp" / "deck"
+SHOTS = ROOT / "data" / "tmp" / "deck2"
 NL = chr(10)
 OUT = ROOT / "docs" / "慧眼识标-产品介绍.pptx"
 
@@ -192,11 +192,11 @@ def contents(deck, page, total):
     header(slide, "六个部分看懂慧眼识标", "导读")
     items = [
         ("01  为什么", "围标串标难在证据与解释：算个分容易，说清“为什么”难", "04"),
-        ("02  是什么", "一条从六份材料到一组可复核线索的链路", "05–06"),
-        ("03  看什么", "总览、智能研判、证据回原文、全链路、规则库、知识库、智能体、全网检索", "07–14"),
-        ("04  比什么", "与国内外同类做法的逐维对比", "15"),
-        ("05  实测", "四组真实文档项目的结果", "16"),
-        ("06  边界与路线", "系统不做什么、下一步补什么", "17"),
+        ("02  是什么", "两个阶段（标前看条款、标中看线索）、一套链路、55 条规则", "05–07"),
+        ("03  看什么", "总览、智能研判、证据回原文、全链路、规则库、知识库、智能体、全网检索", "08–15"),
+        ("04  比什么", "与国内外同类做法的逐维对比", "16"),
+        ("05  实测", "四组真实文档项目的结果", "17"),
+        ("06  边界与路线", "系统不做什么、下一步补什么", "18"),
     ]
     y = Inches(1.62)
     for index, (title, detail, page_no) in enumerate(items):
@@ -327,9 +327,9 @@ def evidence(deck, page, total):
         "模型给出的摘录必须是原文的子串；空白差异不算差异，其他任何改动都退回规则摘录。",
         size=9.5, color=GRAY, line_spacing=1.3)
 
-    screenshot(slide, SHOTS / "analysis-1920x1080.png", Inches(5.3), Inches(1.88), Inches(7.42), Inches(4.3))
+    screenshot(slide, SHOTS / "evidence-drawer-1920x1080.png", Inches(5.3), Inches(1.88), Inches(7.42), Inches(4.3))
     caption(slide, Inches(5.3), Inches(6.28), Inches(7.4),
-            "截图：一份照明养护项目的智能研判面板；每条推理末尾的方框数字，就是它引用的线索。")
+            "截图：照明养护项目的一条线索；三段结构、事实与推断分开写、证据编号可打开原文，右侧是复核。")
     footer(slide, page, total)
     return slide
 
@@ -377,48 +377,58 @@ def why(deck, page, total):
 
 
 def what(deck, page, total):
+    """是什么：不是九个零散功能，而是两个阶段、一套链路。标前看采购文件，标中看投标文件。"""
     slide = blank(deck)
-    header(slide, "三库一体 + 智能体：各自管什么", "02  是什么", subtitle="规则库管“有没有”，知识库管“依据是什么”，实体图谱管“谁和谁有关系”，智能体把这些串起来")
-    # 四个能力块
-    blocks = [
-        ("规则库", "55 条规则", "标前 35 条、标中 20 条；启停与强度真实参与分析", NAVY),
-        ("知识库", "19 部法规 · 115 条", "逐条取自官方页面，检索到条文就知道出自哪一条", CYAN),
-        ("实体图谱", "关系与关联组", "从企业登记与历史投标里连出“谁和谁是一伙”", TEAL),
-        ("智能体", "流式问答 + 工具", "查项目线索、规则、法规、实体关系，全程留痕", GOLD),
+    header(slide, "两个阶段，一套链路", "02  是什么",
+           subtitle="标前看采购文件排他性，标中看投标文件围标串标；两个阶段的结论、特征、线索与研判都在同一页看完")
+
+    stages = [
+        ("标前", "采购文件排他性", "7 项特征 · 35 条规则", NAVY,
+         "资格条件、采购需求、技术参数、评审规则里有没有隐性排他",
+         ["设置市场壁垒", "限定行业范围", "排斥中小企业", "限定企业形式", "指定特定对象", "无关评审标准", "其他不合理限制"]),
+        ("标中", "投标文件围标串标", "8 项特征 · 20 条规则", GOLD,
+         "多家投标人之间有没有异常关联、协同行为或陪标特征",
+         ["同人编制", "联系人一致", "文件异常一致", "文件相互混装", "约定特定中标", "陪标恶意串通", "专家与投标人串通", "投标人关联关系"]),
     ]
     x = Inches(0.62)
-    for name, headline, detail, color in blocks:
-        rect(slide, x, Inches(2.02), Inches(2.9), Inches(1.72), fill=LIGHT)
-        rect(slide, x, Inches(2.02), Inches(2.9), Inches(0.05), fill=color)
-        box(slide, x + Inches(0.22), Inches(2.2), Inches(2.4), Inches(0.3), name, size=11, bold=True, color=color)
-        box(slide, x + Inches(0.22), Inches(2.54), Inches(2.5), Inches(0.36), headline, size=16, bold=True, color=INK)
-        box(slide, x + Inches(0.22), Inches(2.98), Inches(2.46), Inches(0.66), detail, size=9.5, color=GRAY, line_spacing=1.3)
-        x += Inches(3.07)
-    # 流程带
-    box(slide, Inches(0.62), Inches(4.02), Inches(5), Inches(0.3), "一次分析里，这四样东西这样配合", size=12, bold=True, color=INK)
-    steps = ["材料与解析", "规则比对", "企业关联", "智能研判", "知识检索", "人工复核"]
-    x = Inches(0.62)
-    for index, step in enumerate(steps):
-        width = Inches(1.86)
-        color = GOLD if step == "智能研判" else NAVY
-        rect(slide, x, Inches(4.42), width, Inches(0.62), fill=color if step == "智能研判" else LIGHT2)
-        box(slide, x, Inches(4.56), width, Inches(0.34), step, size=11.5, bold=True,
-            color=WHITE if step == "智能研判" else INK, align=PP_ALIGN.CENTER)
-        if index < len(steps) - 1:
-            box(slide, x + width, Inches(4.56), Inches(0.16), Inches(0.3), "›", size=16, color=GRAY, align=PP_ALIGN.CENTER)
-        x += width + Inches(0.16)
-    # 底部三条边界
-    line(slide, Inches(0.62), Inches(5.32), Inches(12.1), LINE, 1)
-    box(slide, Inches(0.62), Inches(5.5), Inches(3.9), Inches(0.32), "系统输出的是线索，不是认定结论", size=11.5, bold=True, color=INK)
-    box(slide, Inches(0.62), Inches(5.84), Inches(3.9), Inches(0.9), "是否构成串通，由招标人、评标委员会或行政监督部门依法认定。", size=10, color=GRAY, line_spacing=1.3)
-    box(slide, Inches(4.72), Inches(5.5), Inches(3.9), Inches(0.32), "模型不替人判断，等级由判定表算", size=11.5, bold=True, color=INK)
-    box(slide, Inches(4.72), Inches(5.84), Inches(3.9), Inches(0.9), "模型先对每条线索给意见，再在项目层面研判；引用不到线索的推理被丢弃。", size=10, color=GRAY, line_spacing=1.3)
-    box(slide, Inches(8.82), Inches(5.5), Inches(3.9), Inches(0.32), "没查的地方如实写“未核”", size=11.5, bold=True, color=INK)
-    box(slide, Inches(8.82), Inches(5.84), Inches(3.9), Inches(0.9), "缺平台导出表时，上传 IP、机器码、加密锁号标为未核，不当作没问题。", size=10, color=GRAY, line_spacing=1.3)
+    # 两块等高：取特征点多的那一侧算高度，8 项 → 4 行
+    rows_max = (max(len(item[5]) for item in stages) + 1) // 2
+    block_h = Inches(1.62) + Inches(0.46) * rows_max + Inches(0.2)
+    for short, name, meta, color, question, traits in stages:
+        width = Inches(6.0)
+        rect(slide, x, Inches(1.9), width, block_h, fill=LIGHT if color == NAVY else RGBColor(0xFD, 0xF6, 0xE6))
+        rect(slide, x, Inches(1.9), width, Inches(0.06), fill=color)
+        box(slide, x + Inches(0.28), Inches(2.06), Inches(1.0), Inches(0.3), short, size=11, bold=True, color=color)
+        box(slide, x + Inches(1.24), Inches(2.04), Inches(4.4), Inches(0.34), name, size=15, bold=True, color=INK)
+        box(slide, x + Inches(0.28), Inches(2.44), Inches(5.4), Inches(0.28), meta, size=10, color=GRAY)
+        box(slide, x + Inches(0.28), Inches(2.8), Inches(5.44), Inches(0.6), question, size=11.5, color=INK, line_spacing=1.35)
+        # 特征点两列排开：块高按格数算，左右两块底部对齐
+        rows_count = (len(traits) + 1) // 2
+        top = Inches(3.42)
+        cell = Inches(0.46)
+        for index, trait in enumerate(traits):
+            col, row = index % 2, index // 2
+            # 奇数个时最后一项独占一行，不留半格空白
+            last_alone = len(traits) % 2 == 1 and index == len(traits) - 1
+            bx = x + Inches(0.28) + (Inches(0) if last_alone else Inches(2.72) * col)
+            by = top + cell * row
+            bw = Inches(5.28) if last_alone else Inches(2.56)
+            rect(slide, bx, by, bw, Inches(0.38), fill=WHITE, line=LINE)
+            box(slide, bx + Inches(0.12), by + Inches(0.05), bw - Inches(0.24), Inches(0.28), trait, size=10, color=INK)
+        # 块高 = 头部 1.52 英寸 + 格数 × 格高 + 底部留白
+        block_h = Inches(1.62) + cell * rows_count + Inches(0.18)
+        x += Inches(6.24)
+
+    rule_y = Inches(1.9) + block_h + Inches(0.16)
+    line(slide, Inches(0.62), rule_y, Inches(12.1), LINE, 1)
+    box(slide, Inches(0.62), rule_y + Inches(0.1), Inches(12.1), Inches(0.3),
+        "两个阶段的规则合起来 55 条：标前 35 条、标中 20 条；同一套判定表、同一套全链路留痕。",
+        size=10.5, color=GRAY)
     footer(slide, page, total)
     return slide
 
 
+# ---------------------------------------------------------------- 阶段切换（截图）
 
 # ---------------------------------------------------------------- 总览（领导第一眼）
 
@@ -426,7 +436,7 @@ def what(deck, page, total):
 def overview(deck, page, total):
     """总览：领导打开系统第一眼看的页。讲清这一屏怎么读，以及数字从哪来。"""
     slide = blank(deck)
-    header(slide, "总览：最先要看的几件事", "03  看什么 · 总览", subtitle="需要优先处理几个、风险怎么分布、哪几类线索最多、还有什么待办")
+    header(slide, "总览：最先要看的几件事", "03  看什么 · 总览", subtitle="需要优先处理几个、风险怎么分布、标前与标中哪几项特征命中最多、还有什么待办")
 
     screenshot(slide, SHOTS / "overview-1920x1080.png", Inches(0.62), Inches(1.86), Inches(8.55), Inches(4.28))
     caption(slide, Inches(0.62), Inches(6.28), Inches(8.55),
@@ -437,7 +447,7 @@ def overview(deck, page, total):
     for index, (title, detail) in enumerate([
         ("先看左上角", "需要优先处理的项目数；有重点核查时用红色，并标出其中几个。"),
         ("再看环图", "风险是否集中在最高档一目了然；点选一档可筛选下方项目。"),
-        ("最后看九类命中", "哪几类问题出得最多；条形上方有一句现成的结论。"),
+        ("最后看特征命中", "左边标前七项、右边标中八项并排；哪几项出得最多一眼看出。"),
     ]):
         top = Inches(2.32) + Inches(1.0) * index
         box(slide, x, top, Inches(0.34), Inches(0.3), f"{index + 1}", size=12, bold=True, color=GOLD)
@@ -449,6 +459,37 @@ def overview(deck, page, total):
     box(slide, x + Inches(0.18), Inches(5.7), Inches(3.0), Inches(0.8),
         "每张卡、每根条都来自接口；没有数据的项目显示“未分析”，不拿估算值凑数。",
         size=9.5, color=GRAY, line_spacing=1.3)
+    footer(slide, page, total)
+    return slide
+
+
+# ---------------------------------------------------------------- 两个阶段的实景（截图对照）
+
+
+def two_stages(deck, page, total):
+    """两个阶段各自看到什么：左标前、右标中，两张实景截图并排；下面写清各自的结论与清单长什么样。"""
+    slide = blank(deck)
+    header(slide, "同一页里切换：标前看条款，标中看线索", "03  看什么 · 两阶段",
+           subtitle="两个阶段的结论卡、特征命中、清单与智能研判结构一致；切一下就知道要改哪条、要查哪几家")
+
+    shots = [
+        ("标前", "采购文件排他性", SHOTS / "pre-1920x1080.png", NAVY,
+         "结论是重点关注 / 疑似风险 / 未发现异常；清单是问题条款，每条带页码、修改建议与法规依据。"),
+        ("标中", "投标文件围标串标", SHOTS / "analysis-1920x1080.png", GOLD,
+         "结论是重点核查 / 疑似异常等五档；清单是线索，每条带原文证据、模型意见与复核状态。"),
+    ]
+    x = Inches(0.62)
+    for short, name, image, color, detail in shots:
+        rect(slide, x, Inches(1.86), Inches(5.95), Inches(0.5), fill=color)
+        box(slide, x + Inches(0.18), Inches(1.94), Inches(1.0), Inches(0.3), short, size=12, bold=True, color=WHITE)
+        box(slide, x + Inches(0.9), Inches(1.94), Inches(4.8), Inches(0.3), name, size=12, bold=True, color=WHITE)
+        screenshot(slide, image, x, Inches(2.44), Inches(5.95), Inches(3.2))
+        box(slide, x, Inches(5.78), Inches(5.95), Inches(0.9), detail, size=9.5, color=GRAY, line_spacing=1.35)
+        x += Inches(6.18)
+
+    line(slide, Inches(0.62), Inches(6.86), Inches(12.1), LINE, 1)
+    box(slide, Inches(0.62), Inches(6.94), Inches(12.1), Inches(0.28),
+        "两个阶段的规则、判定表与全链路留痕是同一套；差别只在看什么材料、比什么特征。", size=9.5, color=GRAY)
     footer(slide, page, total)
     return slide
 
@@ -497,8 +538,8 @@ def judgement(deck, page, total):
     x = Inches(9.42)
     box(slide, x, Inches(1.9), Inches(3.3), Inches(0.3), "这一屏回答三件事", size=12, bold=True, color=INK)
     for index, (title, detail) in enumerate([
-        ("风险等级怎么定的", "判定表按关联组数“独立事实”，等级旁写明理由"),
-        ("推理与依据", "每条推理编号，末尾方框是引用的线索序号"),
+        ("定级依据", "判定表按关联组数“独立事实”，等级旁直接写明理由"),
+        ("推理与依据", "推理要点、关联推理、下一步核实、建议检索分四页看"),
         ("下一步核实什么", "按关联组给出要调取的材料、要问清的事实"),
     ]):
         top = Inches(2.32) + Inches(1.0) * index
@@ -552,7 +593,7 @@ def rules(deck, page, total):
     screenshot(slide, image, Inches(0.62), Inches(1.86), Inches(8.55), Inches(4.28))
     x = Inches(9.42)
     for index, (headline, detail, color) in enumerate([
-        ("55 条", "标前 35 条（7 类）、标中 20 条（9 类），逐条带依据、判定信号、强度", NAVY),
+        ("55 条", "标前 35 条对应 7 项特征、标中 20 条对应 8 项特征，逐条带依据、判定信号、强度", NAVY),
         ("逐条校验", "每条规则引用的法规与条文，都到法规种子里找原文；对不上测试失败", CYAN),
         ("真实生效", "停用“报价呈规律性差异”后重跑，线索里没有它，追踪记下“本次停用”", GOLD),
     ]):
@@ -567,25 +608,35 @@ def rules(deck, page, total):
 
 
 def knowledge(deck, page, total):
+    """知识库：不是法规目录，而是本单位的知识底子；项目材料会持续沉淀进来。"""
     slide = blank(deck)
-    header(slide, "知识库：19 部法规、115 条条文，逐条可检索", "03  看什么 · 知识库", subtitle="条文取自官方页面，带来源链接；一条太长就切段，每段带着条号")
+    header(slide, "知识库：本单位的知识底子，越用越厚", "03  看什么 · 知识库",
+           subtitle="项目文档、企业资料、内部制度持续沉淀；法规原文作为判断依据，逐条带来源与生效时间")
     image = SHOTS / "knowledge-1920x1080.png"
     screenshot(slide, image, Inches(0.62), Inches(1.86), Inches(8.55), Inches(4.28))
+    caption(slide, Inches(0.62), Inches(6.28), Inches(8.55),
+            "截图：知识库页；项目文档按项目筛选、按标题检索，点“打开原文”回到原件逐字核对。")
+
     x = Inches(9.42)
-    box(slide, x, Inches(1.98), Inches(3.3), Inches(0.3), "检索出来的每条都带出处", size=12, bold=True, color=INK)
-    sample = rect(slide, x, Inches(2.38), Inches(3.3), Inches(1.72), fill=LIGHT)
-    box(slide, x + Inches(0.18), Inches(2.52), Inches(2.96), Inches(0.28), "《招标投标法实施条例》", size=10, bold=True, color=INK)
-    box(slide, x + Inches(0.18), Inches(2.82), Inches(2.96), Inches(0.28), "第四十条（视为串通）", size=10, color=NAVY)
-    box(slide, x + Inches(0.18), Inches(3.12), Inches(2.96), Inches(0.86),
-        "不同投标人的投标保证金从同一单位或者个人的账户转出……", size=9, color=GRAY, line_spacing=1.3)
-    for index, (headline, detail) in enumerate([
-        ("按行为发生时有效", "生效期过滤；已届满的旧规定标为已废止，查得到但不作现行依据"),
-        ("检索到就知道哪一条", "长条文切段后，后续段落以“条号（续）”开头"),
-        ("已被哪些规则引用", "法规详情里列出引用它的规则，改条文就知道影响谁"),
-    ]):
-        top = Inches(4.3) + Inches(0.78) * index
-        box(slide, x, top, Inches(3.3), Inches(0.28), headline, size=10.5, bold=True, color=INK)
-        box(slide, x, top + Inches(0.26), Inches(3.3), Inches(0.46), detail, size=9, color=GRAY, line_spacing=1.25)
+    box(slide, x, Inches(1.9), Inches(3.3), Inches(0.3), "四类内容，一个入口", size=12, bold=True, color=INK)
+    rows = [
+        ("项目文档", "招标、投标、评标、平台材料", NAVY),
+        ("企业资料", "投标人与关联企业的工商资料", TEAL),
+        ("内部制度", "本单位采购办法与复核口径", NAVY),
+        ("法规", "19 部法规，逐条带来源", CYAN),
+    ]
+    y = Inches(2.3)
+    for name, detail, color in rows:
+        rect(slide, x, y, Inches(3.3), Inches(0.66), fill=LIGHT)
+        rect(slide, x, y, Inches(0.05), Inches(0.66), fill=color)
+        box(slide, x + Inches(0.2), y + Inches(0.08), Inches(2.9), Inches(0.26), name, size=10.5, bold=True, color=INK)
+        box(slide, x + Inches(0.2), y + Inches(0.34), Inches(2.9), Inches(0.26), detail, size=8.5, color=GRAY)
+        y += Inches(0.78)
+
+    rect(slide, x, Inches(5.6), Inches(3.3), Inches(1.1), fill=RGBColor(0xFD, 0xF6, 0xE6))
+    box(slide, x + Inches(0.18), Inches(5.7), Inches(3.0), Inches(0.28), "分析跑完，材料自动进库", size=10, bold=True, color=RGBColor(0x6B, 0x48, 0x0C))
+    box(slide, x + Inches(0.18), Inches(5.98), Inches(3.0), Inches(0.62),
+        "同一份材料只沉淀一次；补传的材料在页面上选项目一键补齐。", size=8.5, color=GRAY, line_spacing=1.3)
     footer(slide, page, total)
     return slide
 
@@ -594,22 +645,27 @@ def knowledge(deck, page, total):
 
 
 def agent(deck, page, total):
+    """智能体：右下角一只眼睛，全站唯一入口；项目里自动带上下文，会话按项目隔离、落库可续。"""
     slide = blank(deck)
-    header(slide, "智能体：每一步在查什么", "03  看什么 · 智能体", subtitle="流式回答 + 工具轨迹：查了项目线索、规则、法规还是实体关系，逐条显示")
+    header(slide, "智能体：一只眼睛，任何页面一点就开", "03  看什么 · 智能体",
+           subtitle="在项目里打开自动带上这个项目；看到某条线索、某个关联组，点“向智能体提问”把它一并带过去")
     image = SHOTS / "agent-1920x1080.png"
-    # 完整界面按比例放进框内；右侧再配一块放大后的回答，讲清它回答了什么
     screenshot(slide, image, Inches(0.62), Inches(1.86), Inches(8.55), Inches(4.28))
+    caption(slide, Inches(0.62), Inches(6.28), Inches(8.55),
+            "截图：智能体页；对话入口只有一个，就是每一页右下角那只眼睛。这一页看它做过什么、按什么边界做事。")
+
     x = Inches(9.42)
     for index, (headline, detail) in enumerate([
-        ("逐字输出", "回答一边生成一边显示，可随时停止"),
-        ("工具轨迹", "每次调用写明查了什么、拿到几条"),
-        ("依据可点", "回答里的线索编号、法条能跳到对应位置"),
-        ("会话可续", "历史会话保存，刷新后接着问"),
+        ("在哪都能问", "右下角常驻，不打断当前页；条线与条款抽屉里也能直接提问"),
+        ("认得当前项目", "项目里打开自动带上项目；线索、关联组、条款可随问题带过去"),
+        ("会话按项目隔离", "每个项目一段会话，切换项目互不干扰"),
+        ("换页刷新接着聊", "会话与消息落库；模型也拿得到这段会话的前几轮"),
+        ("查了什么写得清", "工具轨迹逐条显示；回答里的编号可点回线索"),
     ]):
-        top = Inches(1.98) + Inches(1.05) * index
-        rect(slide, x, top + Inches(0.08), Inches(0.08), Inches(0.08), fill=GOLD)
-        box(slide, x + Inches(0.22), top, Inches(3.1), Inches(0.28), headline, size=11, bold=True, color=INK)
-        box(slide, x + Inches(0.22), top + Inches(0.3), Inches(3.1), Inches(0.5), detail, size=9.5, color=GRAY, line_spacing=1.3)
+        top = Inches(1.92) + Inches(0.86) * index
+        rect(slide, x, top + Inches(0.09), Inches(0.08), Inches(0.08), fill=GOLD)
+        box(slide, x + Inches(0.22), top, Inches(3.1), Inches(0.28), headline, size=10.5, bold=True, color=INK)
+        box(slide, x + Inches(0.22), top + Inches(0.28), Inches(3.1), Inches(0.46), detail, size=8.5, color=GRAY, line_spacing=1.3)
     footer(slide, page, total)
     return slide
 
@@ -717,9 +773,9 @@ def measured(deck, page, total):
     header(slide, "四组真实文档项目，跑出四种结论", "05  实测", subtitle="不是“能跑通”，而是该报的报出来、不该报的不报、边界写清楚")
 
     cards = [
-        ("照明设施养护", "重点核查", RED, 21, "主体关联 2 项、行为线索 13 项，含法定“视为串通”强证据；报价与保证金同源。"),
+        ("照明设施养护", "重点核查", RED, 15, "主体关联 2 项、行为线索 11 项，含法定“视为串通”强证据；报价与保证金同源。"),
         ("办公终端设备", "疑似异常", AMBER, 4, "文档层面没有异常；股东、电话、地址交叉，主体关联 3 项。"),
-        ("产业园区物业", "疑似异常", AMBER, 4, "同 IP 上传、报价等差、跨项目反复共同参投；统计筛查另给提示。"),
+        ("产业园区物业", "疑似异常", AMBER, 5, "同 IP 上传、报价等差、跨项目反复共同参投；统计筛查另给提示。"),
         ("教学楼维修", "未发现异常", GREEN, 0, "四家作者、设备、地址、报价均不同；照录招标文件的公共条款被正确排除。"),
     ]
     x = Inches(0.62)
@@ -733,7 +789,7 @@ def measured(deck, page, total):
         box(slide, x + Inches(1.3), Inches(3.12), Inches(1.3), Inches(0.26), "条线索", size=10, color=GRAY)
         rect(slide, x + Inches(0.2), Inches(3.52), Inches(2.52), Inches(0.06), fill=RGBColor(0xE9, 0xED, 0xF4))
         if clues:
-            rect(slide, x + Inches(0.2), Inches(3.52), Inches(max(0.25, 2.52 * min(1, clues / 21))), Inches(0.06), fill=color)
+            rect(slide, x + Inches(0.2), Inches(3.52), Inches(max(0.25, 2.52 * min(1, clues / 15))), Inches(0.06), fill=color)
         box(slide, x + Inches(0.2), Inches(3.72), Inches(2.54), Inches(1.0), detail, size=9, color=GRAY, line_spacing=1.35)
         x += Inches(3.07)
 
@@ -741,7 +797,7 @@ def measured(deck, page, total):
     rect(slide, Inches(0.62), Inches(5.02), Inches(12.1), Inches(0.92), fill=LIGHT)
     box(slide, Inches(0.86), Inches(5.16), Inches(2.6), Inches(0.3), "同一项目的招标文件分析", size=10.5, bold=True, color=NAVY)
     box(slide, Inches(3.3), Inches(5.14), Inches(9.2), Inches(0.68),
-        "重点关注：7 条线索（本地备案、注册资本、保证金形式、指定品牌、唯一授权、主观分区间等）；政策扶持条款没有被误报。",
+        "照明养护重点关注（7 条问题条款 / 已查 53 条）、办公终端与园区物业均为重点关注（各 3 条）；教学楼维修未发现异常。政策扶持条款没有被误报。",
         size=10.5, color=INK, line_spacing=1.25)
 
     # 一句结论 + 边界
@@ -810,24 +866,25 @@ def closing(deck):
 
 def main() -> None:
     deck = new_deck()
-    total = 17
+    total = 18
     cover(deck)
     hero(deck, 2, total)
     contents(deck, 3, total)
     why(deck, 4, total)
     chain(deck, 5, total)
     what(deck, 6, total)
-    overview(deck, 7, total)
-    judgement(deck, 8, total)
-    evidence(deck, 9, total)
-    trace(deck, 10, total)
-    rules(deck, 11, total)
-    knowledge(deck, 12, total)
-    agent(deck, 13, total)
-    retrieval(deck, 14, total)
-    compare(deck, 15, total)
-    measured(deck, 16, total)
-    boundary(deck, 17, total)
+    two_stages(deck, 7, total)
+    overview(deck, 8, total)
+    judgement(deck, 9, total)
+    evidence(deck, 10, total)
+    trace(deck, 11, total)
+    rules(deck, 12, total)
+    knowledge(deck, 13, total)
+    agent(deck, 14, total)
+    retrieval(deck, 15, total)
+    compare(deck, 16, total)
+    measured(deck, 17, total)
+    boundary(deck, 18, total)
     OUT.parent.mkdir(parents=True, exist_ok=True)
     deck.save(OUT)
     print("saved", OUT, "slides", len(deck.slides))

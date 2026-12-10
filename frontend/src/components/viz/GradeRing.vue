@@ -33,7 +33,7 @@ const SWEEP: Record<string, number> = {
   暂无法评级: 0,
   未发现异常: 1,
 }
-const STROKE = computed(() => Math.max(4, Math.round(props.size / 9)))
+const STROKE = computed(() => Math.max(4, Math.round(props.size / 12)))
 
 const tone = computed(() =>
   props.grade && props.grade in TENDER_GRADE_TONE ? TENDER_GRADE_TONE[props.grade as TenderGrade] : gradeTone(props.grade),
@@ -56,8 +56,16 @@ const ticks = computed(() => {
   })
 })
 
-const large = computed(() => props.size >= 104)
+/** 环内的等级字：按内圈净宽与字数定字号，四到五个字也放得下，不会压到弧线 */
+const large = computed(() => props.size >= 100)
 const short = computed(() => props.grade ?? '未分析')
+const gradeSize = computed(() => {
+  if (!large.value) return 0
+  // 内圈净宽 = 内圆直径 - 描边 - 两侧留白（各 14px）：五个字也放得下，且离弧线有余量
+  const inner = 2 * (r.value - STROKE.value / 2) - 28
+  const chars = [...short.value].length || 1
+  return Math.max(9, Math.min(16, Math.floor(inner / chars)))
+})
 </script>
 
 <template>
@@ -98,10 +106,10 @@ const short = computed(() => props.grade ?? '未分析')
         />
       </g>
     </svg>
-    <div class="relative flex flex-col items-center text-center leading-none" :class="onDark ? 'text-ink-text' : 'text-foreground'">
-      <span v-if="caption" class="text-xs" :class="onDark ? 'text-ink-text-dim' : 'text-muted-foreground'">{{ caption }}</span>
+    <div class="relative flex max-w-full flex-col items-center gap-1 text-center leading-none" :class="onDark ? 'text-ink-text' : 'text-foreground'">
+      <span v-if="caption" class="whitespace-nowrap text-[11px] leading-tight" :class="onDark ? 'text-ink-text-dim' : 'text-muted-foreground'">{{ caption }}</span>
       <template v-if="large">
-        <span class="mt-1 text-xl font-semibold" :style="{ color }">{{ short }}</span>
+        <span class="font-semibold whitespace-nowrap" :style="{ color, fontSize: `${gradeSize}px` }">{{ short }}</span>
       </template>
       <!-- 小尺寸只放插槽内容（或什么都不放）：4–5 个字的等级名放不进小环，会压弧线 -->
       <slot v-else />

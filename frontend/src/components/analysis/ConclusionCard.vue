@@ -45,7 +45,11 @@ const seconds = computed(() => {
     <span class="gold-thread" aria-hidden="true" />
 
     <div class="flex flex-col gap-x-8 gap-y-5 px-6 py-5 lg:flex-row lg:items-center">
-      <GradeRing :grade="grade" :size="116" :caption="caption" class="mx-auto shrink-0 lg:mx-0" />
+      <!-- 等级盘：环里只放等级名；说明写在环下方，环内不塞两行字，任何档位都不会压到描边 -->
+      <div class="flex shrink-0 flex-col items-center gap-2">
+        <GradeRing :grade="grade" :size="132" />
+        <p class="text-xs text-muted-foreground">{{ caption }}</p>
+      </div>
 
       <div class="min-w-0 flex-1">
         <h2 class="text-pretty text-[20px] leading-[1.5] font-semibold tracking-[-0.005em] text-foreground">{{ headline }}</h2>

@@ -20,7 +20,7 @@ defineEmits<{ edit: [source: RetrievalSource]; credential: [source: RetrievalSou
 <template>
   <article class="flex min-w-0 flex-col rounded-md border border-border bg-card p-4 transition-shadow duration-200 hover:shadow-card">
     <header class="flex items-start justify-between gap-2">
-      <h4 class="min-w-0 text-sm leading-[1.4] font-medium text-foreground" :title="source.name">{{ source.name }}</h4>
+      <h4 class="min-w-0 text-sm leading-[1.4] font-medium break-words text-foreground [overflow-wrap:anywhere]" :title="source.name">{{ source.name }}</h4>
       <SourceStatus :status="source.status" />
     </header>
 
