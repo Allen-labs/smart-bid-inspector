@@ -101,8 +101,10 @@ onBeforeUnmount(() => unsubscribe?.())
       :label="`上传${ROLES[role].label}：点选或拖入文件`"
     />
 
-    <div class="border-t border-border pt-4">
-      <p class="mb-2 text-[13px] font-medium text-foreground">各家投标文件整文件夹拖入</p>
+    <!-- 只在选“投标文件”时出现：拖进来的文件一律挂在某一家投标人名下，
+         选招标资料或平台导出表时摆一块“各家投标文件”的上传区只会让人误操作 -->
+    <div v-if="role === 'bid'" class="border-t border-border pt-4">
+      <p class="mb-2 text-[13px] font-medium text-foreground">各家投标文件批量上传</p>
       <FolderDropZone :project-id="projectId" />
     </div>
   </div>

@@ -141,3 +141,35 @@ async def test_new_version_is_kept_next_to_the_old_one(client):
     assert listed["total"] == 2
     assert sorted(item["version"] for item in listed["items"]) == [1, 2]
     await client.delete(f"/api/projects/{project}")
+
+
+async def test_batch_bidder_creation_dedupes_by_name(client):
+    """整文件夹拖入走的批量建档：同名不重复建，已存在的原样返回；请求体字段名是 bidders。"""
+    project = (await _new_project(client, "批量建档")).get("id")
+
+    first = await client.post(
+        f"/api/projects/{project}/bidders/batch",
+        json={"bidders": [{"name": "甲公司"}, {"name": "乙公司"}, {"name": "甲公司"}]},
+    )
+    assert first.status_code == 201, first.text
+    body = first.json()
+    assert [item["name"] for item in body["created"]] == ["甲公司", "乙公司"]
+    assert body["existing"] == []
+
+    again = await client.post(
+        f"/api/projects/{project}/bidders/batch",
+        json={"bidders": [{"name": "甲公司"}, {"name": "丙公司"}]},
+    )
+    assert again.status_code == 201
+    body = again.json()
+    assert [item["name"] for item in body["created"]] == ["丙公司"]
+    assert [item["name"] for item in body["existing"]] == ["甲公司"]
+
+    listed = (await client.get(f"/api/projects/{project}/bidders")).json()
+    assert sorted(item["name"] for item in listed["items"]) == ["丙公司", "乙公司", "甲公司"]
+
+    # 空批次要被拒，不能静默返回空（项目还在的时候请求）
+    empty = await client.post(f"/api/projects/{project}/bidders/batch", json={"bidders": []})
+    assert empty.status_code == 422
+
+    await client.delete(f"/api/projects/{project}")

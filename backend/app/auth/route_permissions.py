@@ -91,6 +91,7 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     # ---- 投标人（现有） ----
     ("GET", "/api/projects/{project_id}/bidders", None),
     ("POST", "/api/projects/{project_id}/bidders", MATERIAL_UPLOAD),
+    ("POST", "/api/projects/{project_id}/bidders/batch", MATERIAL_UPLOAD),
     ("PUT", "/api/bidders/{bidder_id}", MATERIAL_UPLOAD),
     ("DELETE", "/api/bidders/{bidder_id}", MATERIAL_UPLOAD),
     # ---- 材料（现有） ----
