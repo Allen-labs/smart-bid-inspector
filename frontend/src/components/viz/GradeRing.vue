@@ -101,8 +101,6 @@ const gradeSize = computed(() => {
           :stroke-width="STROKE"
           stroke-linecap="round"
           :stroke-dasharray="`${circ * sweep} ${circ}`"
-          class="ring-draw"
-          :style="{ '--ring-circ': `${circ}` }"
         />
       </g>
     </svg>
@@ -118,20 +116,6 @@ const gradeSize = computed(() => {
 </template>
 
 <style scoped>
-.ring-draw {
-  animation: ring-draw 700ms var(--ease-out) both;
-}
-@keyframes ring-draw {
-  from {
-    stroke-dashoffset: var(--ring-circ);
-  }
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .ring-draw {
-    animation: none;
-  }
-}
+/* 等级盘不做入场动画：弧线只在挂载时画一次，截图、投屏、打印随时截到的都是完整的一圈，
+   不会出现“只剩一小段弧”的半截画面。变化由数字与文字承担。 */
 </style>
