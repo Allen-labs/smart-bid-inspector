@@ -181,8 +181,10 @@ def _links(
         {
             "key": "retrieval",
             "name": LINK_NAME["retrieval"],
+            # 没有检索不等于检索不可用：规则给每条线索都带了法规依据，模型判断时不必再查。
+            # 写清“按需检索、本次没用到”，别让人以为这一环失效了。
             "status": "done" if retrieval else "skipped",
-            "summary": f"检索 {len(retrieval)} 次" if retrieval else "研判中没有调用知识库",
+            "summary": f"检索 {len(retrieval)} 次" if retrieval else "规则依据已足够，本次没有触发知识检索",
             "count": len(retrieval),
         },
         {

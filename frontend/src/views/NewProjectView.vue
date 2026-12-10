@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
 import { ArrowLeft, ArrowRight, CheckCircle2, ClipboardCheck, ExternalLink, FileSpreadsheet, FileText, Files, Play, Plus, Table2, Users } from '@lucide/vue'
-import { computed, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onMounted, ref } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 import Panel from '@/components/common/Panel.vue'
@@ -39,6 +39,7 @@ const STEPS = [
 ]
 
 const router = useRouter()
+const route = useRoute()
 const queryClient = useQueryClient()
 
 const step = ref(0)
@@ -55,6 +56,19 @@ const startError = ref('')
 const bidderDialogOpen = ref(false)
 
 const projectId = computed(() => project.value?.id ?? '')
+
+// 刷新或从别的页面回到 /projects/new?project=<编号>：把那个项目接着打开，停在上传这一步
+onMounted(async () => {
+  const wanted = typeof route.query.project === 'string' ? route.query.project : ''
+  if (!wanted || project.value) return
+  try {
+    project.value = await projectsApi.get(wanted)
+    step.value = 1
+  } catch {
+    // 项目不在了（已删除或无权访问）：留在第一步，不弹错
+    void router.replace({ path: '/projects/new' })
+  }
+})
 const backendStarting = computed(() => isBackendStarting(createError.value))
 
 const { mutate: createProject, isPending: creating } = useMutation({
@@ -76,6 +90,9 @@ const { mutate: createProject, isPending: creating } = useMutation({
       void router.push(`/projects/${created.id}/materials`)
     } else {
       step.value = 1
+      // 把项目编号写进地址：刷新或分享这一步的链接都还在同一个项目上。
+      // 以前建完仍是 /projects/new，刷新一下就找不到刚建的项目，只能去列表里翻。
+      void router.replace({ path: '/projects/new', query: { project: created.id, step: 'upload' } })
       toast.success('项目已创建，现在可以上传材料了。')
     }
   },
