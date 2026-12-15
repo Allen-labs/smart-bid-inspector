@@ -12,6 +12,7 @@ import { toast } from 'vue-sonner'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import Panel from '@/components/common/Panel.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import MaterialSectionPanel from '@/components/materials/MaterialSectionPanel.vue'
 import MaterialUploadPanel from '@/components/materials/MaterialUploadPanel.vue'
 import { Button } from '@/components/ui/button'
@@ -64,6 +65,21 @@ const bidderOptions = computed<Bidder[]>(() =>
     document_count: bidder.document_count,
   })),
 )
+const materialStats = computed<StatBandItem[]>(() => {
+  const sections = board.value?.sections ?? []
+  const all = sections.flatMap((section) => section.items)
+  const parsed = all.filter((item) => item.parse_status === 'parsed').length
+  const failed = all.filter((item) => item.parse_status === 'failed').length
+  return [
+    { label: '材料总数', value: all.length, unit: '份', tone: 'primary' },
+    { label: '已读取', value: parsed, unit: '份', tone: parsed === all.length && all.length ? 'ok' : 'default' },
+    { label: '读取失败', value: failed, unit: '份', tone: failed ? 'high' : 'muted' },
+    { label: '投标人', value: bidders.value.length, unit: '家' },
+    { label: '投标人就绪', value: readyBidders.value.length, unit: '家', tone: readyBidders.value.length === bidders.value.length && bidders.value.length ? 'ok' : 'default' },
+    { label: '待补材料', value: missing.value.length, unit: '项', tone: missing.value.length ? 'suspect' : 'muted' },
+  ]
+})
+
 const readyBidders = computed(() => bidders.value.filter((bidder) => bidder.ready))
 const starting = ref(false)
 const checkOpen = ref(false)
@@ -184,7 +200,8 @@ function goToMissing(item: MissingData) {
     <Skeleton class="h-44 w-full" />
   </div>
 
-  <div v-else-if="board" class="space-y-5">
+  <div v-else-if="board" class="flex flex-col gap-4">
+    <StatBand :items="materialStats" />
     <!-- 还缺什么：一行一条，每条都能点 -->
     <Panel v-if="missing.length" title="还缺什么" description="补上就能多分析几类特征；每条都能点，直接到要补的地方">
       <ul class="divide-y divide-border">

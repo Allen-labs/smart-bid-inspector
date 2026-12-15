@@ -276,7 +276,7 @@ const EvidenceText = defineComponent({
                     :class="dark ? 'bg-ink-2 text-ink-text' : 'bg-muted text-foreground'"
                   >
                     <span
-                      class="mr-1.5 text-[11px] font-medium tracking-[0.06em] whitespace-nowrap"
+                      class="mr-1.5 text-[12px] font-medium tracking-[0.06em] whitespace-nowrap"
                       :class="dark ? 'text-ink-text-dim' : 'text-muted-foreground'"
                     >事实</span><span class="whitespace-pre-wrap"><EvidenceText :text="section.text" :project-id="evidenceOf(index)" :on-dark="dark" @go="goAnalysis" /></span>
                   </p>
@@ -286,14 +286,14 @@ const EvidenceText = defineComponent({
                     :class="dark ? 'bg-signal-soft text-ink-text' : 'bg-primary-soft text-foreground'"
                   >
                     <span
-                      class="mr-1.5 text-[11px] font-semibold tracking-[0.06em] whitespace-nowrap"
+                      class="mr-1.5 text-[12px] font-semibold tracking-[0.06em] whitespace-nowrap"
                       :class="dark ? 'text-signal' : 'text-primary'"
                     >推断</span><span class="whitespace-pre-wrap"><EvidenceText :text="section.text" :project-id="evidenceOf(index)" :on-dark="dark" @go="goAnalysis" /></span>
                   </p>
                   <p v-else class="px-1 py-1 text-[13px] leading-[1.7]" :class="dark ? 'text-ink-text' : 'text-foreground'">
                     <span
                       v-if="section.kind !== 'plain'"
-                      :class="['mr-1.5 text-[11px] font-medium tracking-[0.06em] whitespace-nowrap', section.kind === '结论' ? (dark ? 'text-gold-bright' : 'text-primary') : dark ? 'text-ink-text-dim' : 'text-muted-foreground']"
+                      :class="['mr-1.5 text-[12px] font-medium tracking-[0.06em] whitespace-nowrap', section.kind === '结论' ? (dark ? 'text-gold-bright' : 'text-primary') : dark ? 'text-ink-text-dim' : 'text-muted-foreground']"
                     >{{ section.kind }}</span><span class="whitespace-pre-wrap"><EvidenceText :text="section.text" :project-id="evidenceOf(index)" :on-dark="dark" @go="goAnalysis" /></span>
                   </p>
                 </div>

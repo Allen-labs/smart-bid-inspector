@@ -4,7 +4,7 @@
  * 居中一张公文纸，按四段结构排（检查摘要、问题清单、关联图谱、未分析事项），另附记录单与复核记录；
  * 操作条上导出 Word（成稿）与 Excel（线索清单）、打印。还有关联组没有复核时，提示先去分析页复核。
  */
-import { CircleAlert, ChevronRight, FileSpreadsheet, FileText, LoaderCircle, Printer, ScanSearch } from '@lucide/vue'
+import { ChevronLeft, FileSpreadsheet, FileText, LoaderCircle, Printer, ScanSearch } from '@lucide/vue'
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -37,12 +37,22 @@ const running = computed(() => Boolean(progress.data.value))
 const pendingCount = computed(() => (report.data.value?.issues ?? []).filter((issue) => issue.review_status === 'pending').length)
 
 const exporting = computed(() => exportReport.isPending.value)
+const TOC = [
+  { href: '#rp-summary', label: '分析摘要' },
+  { href: '#rp-clues', label: '线索清单' },
+  { href: '#rp-relations', label: '关联图谱' },
+  { href: '#rp-unanalysed', label: '未分析事项' },
+  { href: '#review', label: '复核记录' },
+]
 
-function exportAs(format: 'docx' | 'xlsx') {
+function exportAs(format: 'docx' | 'xlsx' | 'pdf') {
   exportReport.mutate(
     { runId: report.data.value?.run_id, format },
     {
-      onSuccess: () => toast.success(format === 'docx' ? '已导出 Word：风险分析报告' : '已导出 Excel：线索清单'),
+      onSuccess: () =>
+        toast.success(
+          format === 'docx' ? '已导出 Word：风险分析报告' : format === 'xlsx' ? '已导出 Excel：线索清单' : '已导出 PDF：风险分析报告',
+        ),
       onError: (reason) => toast.error(errorText(reason)),
     },
   )
@@ -57,7 +67,7 @@ function printReport() {
 <template>
   <div class="report-stage">
     <!-- 骨架：按纸的样子占位 -->
-    <div v-if="report.isPending.value" class="mx-auto w-full max-w-[900px]">
+    <div v-if="report.isPending.value" class="mx-auto w-full max-w-[1080px]">
       <div class="panel px-6 py-9 sm:px-14 sm:py-12">
         <div class="space-y-8">
           <div class="space-y-3 text-center">
@@ -109,18 +119,22 @@ function printReport() {
 
     <template v-else-if="report.data.value">
       <!-- 操作条：纸的上方，打印时整条不留 -->
-      <div class="no-print mx-auto flex w-full max-w-[900px] flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="no-print mx-auto flex w-full max-w-[1080px] flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <RouterLink
-          v-if="pendingCount > 0"
           :to="`/projects/${props.projectId}/analysis`"
-          class="inline-flex items-center gap-1.5 rounded-full border border-grade-suspect-border bg-grade-suspect-bg px-3 py-1.5 text-[13px] text-grade-suspect transition-colors duration-150 hover:border-grade-suspect"
+          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-card px-3 py-1.5 text-[13px] font-medium text-foreground transition-colors duration-150 hover:border-primary hover:text-primary"
         >
-          <CircleAlert :size="14" :stroke-width="1.75" aria-hidden="true" />
-          还有 {{ pendingCount }} 个关联组没有复核，复核后再签发
-          <ChevronRight :size="14" :stroke-width="1.75" aria-hidden="true" />
+          <ChevronLeft :size="14" :stroke-width="1.75" aria-hidden="true" />
+          返回分析
         </RouterLink>
-        <span v-else class="text-xs text-muted-foreground">按这份成稿导出、打印或存档</span>
+        <span class="text-xs text-muted-foreground">
+          <template v-if="pendingCount > 0">还有 {{ pendingCount }} 条线索待复核，复核后再签发</template>
+          <template v-else>按这份成稿导出、打印或存档</template>
+        </span>
 
+        <nav class="hidden items-center gap-1 xl:flex" aria-label="报告目录">
+          <a v-for="item in TOC" :key="item.href" :href="item.href" class="rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-muted hover:text-foreground">{{ item.label }}</a>
+        </nav>
         <div class="ml-auto flex flex-wrap items-center gap-2">
           <Button size="sm" :disabled="exporting" @click="exportAs('docx')">
             <LoaderCircle v-if="exporting" :size="15" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
@@ -131,6 +145,10 @@ function printReport() {
             <FileSpreadsheet :size="15" :stroke-width="1.75" aria-hidden="true" />
             导出 Excel
           </Button>
+          <Button variant="outline" size="sm" :disabled="exporting" @click="exportAs('pdf')">
+            <FileText :size="15" :stroke-width="1.75" aria-hidden="true" />
+            导出 PDF
+          </Button>
           <Button variant="outline" size="sm" @click="printReport">
             <Printer :size="15" :stroke-width="1.75" aria-hidden="true" />
             打印
@@ -139,14 +157,14 @@ function printReport() {
       </div>
 
       <!-- 重新分析进行中：上一回的成稿照常显示 -->
-      <Alert v-if="running" tone="info" class="no-print mx-auto mt-3 w-full max-w-[900px]">
+      <Alert v-if="running" tone="info" class="no-print mx-auto mt-3 w-full max-w-[1080px]">
         <span class="inline-flex items-center gap-2">
           <LoaderCircle :size="15" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
           分析进行中，完成后出报告。现在看到的是最近一次完成的分析。
         </span>
       </Alert>
 
-      <div class="mt-4">
+      <div>
         <ReportPaper :report="report.data.value" />
       </div>
     </template>

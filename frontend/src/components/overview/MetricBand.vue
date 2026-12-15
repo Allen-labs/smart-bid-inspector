@@ -43,11 +43,6 @@ const HERO_TEXT: Record<string, string> = {
   suspect: 'text-grade-suspect',
   ok: 'text-grade-ok',
 }
-const HERO_DOT: Record<string, string> = {
-  high: 'bg-grade-high-solid',
-  suspect: 'bg-grade-suspect-solid',
-  ok: 'bg-grade-ok-solid',
-}
 </script>
 
 <template>
@@ -57,7 +52,6 @@ const HERO_DOT: Record<string, string> = {
       to="/projects"
       class="panel group relative flex flex-col justify-between gap-4 overflow-hidden px-6 py-5 transition-colors duration-150 hover:bg-muted/40"
     >
-      <span class="absolute inset-y-0 left-0 w-[3px]" :class="HERO_DOT[heroTone]" aria-hidden="true" />
       <div class="flex items-start justify-between gap-3">
         <div>
           <p class="text-xs font-medium text-muted-foreground">需要优先处理</p>

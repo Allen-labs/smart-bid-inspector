@@ -229,7 +229,7 @@ const TASK_LABEL: Record<string, string> = {
               v-for="profile in data?.profiles ?? []"
               :key="profile.name"
               type="button"
-              class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[12.5px] transition-colors"
+              class="inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[13px] transition-colors"
               :class="profile.active
                 ? 'border-primary bg-primary-soft font-medium text-primary'
                 : 'border-border bg-card text-muted-foreground hover:border-line-strong hover:text-foreground'"

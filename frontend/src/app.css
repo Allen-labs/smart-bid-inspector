@@ -1,5 +1,5 @@
 /* Hallmark · shape: app screen · genre: precision instrument · theme: custom
- * paper: #ffffff on #f3f4f7 · accent: #16306e · signal: #38d6f5 (scope screens only) · display/body: IBM Plex Sans + Noto Sans SC
+ * paper: #ffffff on #f5f6f8 · accent: #2f5bd8 · signal: #38d6f5 (brand mark only) · display/body: IBM Plex Sans + Noto Sans SC
  * nav: left sidebar, collapsible, seven items in three groups · signature: the dark scope screen carrying the relationship network
  * states: hover, disabled, loading, error, empty */
 @import "tailwindcss";
@@ -107,27 +107,16 @@
         border-color: var(--line-strong);
     }
 
-    /* 示波屏：深夜蓝的屏，用一层纵向渐变做出纵深、两束极淡的光做出方向，不画格线。
-       格线在大屏上会碎成工程底稿，反而把内容压碎；用光与渐变，屏幕才有整块感。
-       关系图谱、智能体对话与登录页左栏都用这一层 */
+    /* 深色工作面：只用在一块平坦的墨蓝底上，不加渐变、光晕与网格。
+       关系图谱与深色工作区共用这一层。 */
     .scope {
         position: relative;
         isolation: isolate;
         overflow: hidden;
-        background: linear-gradient(168deg, #1a2f60 0%, var(--ink) 46%, #0e1c3f 100%);
+        background: var(--ink);
         border: 1px solid var(--ink-border);
         border-radius: var(--radius-screen);
         color: var(--ink-text);
-    }
-    .scope::before {
-        content: "";
-        position: absolute;
-        inset: 0;
-        z-index: -1;
-        background:
-            radial-gradient(120% 85% at 88% 0%, rgba(56, 214, 245, 0.07), transparent 62%),
-            radial-gradient(95% 80% at 0% 100%, rgba(84, 124, 235, 0.10), transparent 58%);
-        pointer-events: none;
     }
 
     /* 关键数字：等宽、收紧字距 */
@@ -140,6 +129,31 @@
 /* 长文本的阅读行宽不超过 72 个字符 */
 .measure {
     max-width: 72ch;
+}
+
+/* 标志的进行态：只在智能体确实在跑时扫一道线，用完即止 */
+.brand-working .brand-scan {
+    animation: brand-scan 1.5s var(--ease-out) infinite;
+}
+
+@keyframes brand-scan {
+    from {
+        transform: translateY(0);
+        opacity: 0;
+    }
+    20% {
+        opacity: 0.9;
+    }
+    to {
+        transform: translateY(22px);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .brand-working .brand-scan {
+        animation: none;
+    }
 }
 
 /* 页面进场：180 毫秒淡入上移，只此一处全局动效 */

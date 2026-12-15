@@ -60,7 +60,8 @@ export function useProgress(id: MaybeRefOrGetter<string>) {
     queryKey: computed(() => ['progress', projectId.value]),
     queryFn: () => analysisSource.getProgress(projectId.value),
     enabled: Boolean(projectId.value),
-    refetchInterval: PROGRESS_INTERVAL,
+    // 只有确实有分析在跑时才每两秒轮询；空闲时不再空转请求，靠分析启动/完成后的失效刷新
+    refetchInterval: (query: { state: { data?: unknown } }) => (query.state.data ? PROGRESS_INTERVAL : false),
     // 项目页关了（例如项目被删除后跳走）就别再轮询：离开后还在查一个已删的编号，只会在控制台留一条 404
     refetchIntervalInBackground: false,
   })
@@ -151,6 +152,6 @@ export function useRunTenderCheck(id: MaybeRefOrGetter<string>) {
 export function useExportReport(id: MaybeRefOrGetter<string>) {
   const projectId = idOf(id)
   return useMutation({
-    mutationFn: (input: { runId: string | undefined; format: 'docx' | 'xlsx' }) => analysisSource.exportReport(projectId.value, input.runId, input.format),
+    mutationFn: (input: { runId: string | undefined; format: 'docx' | 'xlsx' | 'pdf' }) => analysisSource.exportReport(projectId.value, input.runId, input.format),
   })
 }

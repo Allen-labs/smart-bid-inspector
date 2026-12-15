@@ -68,14 +68,14 @@ const paged = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, page
             class="group cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-0 hover:bg-muted/60"
             @click="emit('open', row.issue.id)"
           >
-            <td class="py-2.5 pr-3 align-top text-[12.5px] whitespace-nowrap text-muted-foreground">{{ row.trait }}</td>
+            <td class="py-2.5 pr-3 align-top text-[13px] whitespace-nowrap text-muted-foreground">{{ row.trait }}</td>
             <td class="py-2.5 pr-3 align-top">
-              <span class="block text-[13.5px] font-medium text-foreground group-hover:text-primary">{{ row.issue.title }}</span>
+              <span class="block text-[13px] font-medium text-foreground group-hover:text-primary">{{ row.issue.title }}</span>
               <span class="mt-0.5 block max-w-[520px] truncate text-xs leading-5 text-muted-foreground" :title="row.quote">“{{ row.quote }}”</span>
             </td>
             <td class="num py-2.5 pr-3 align-top text-[13px] text-muted-foreground">{{ row.page || '—' }}</td>
             <td class="py-2.5 pr-3 align-top"><GradePill :grade="row.issue.grade" /></td>
-            <td class="py-2.5 align-top text-[12.5px] whitespace-nowrap" :class="row.review ? REVIEW_TONE[row.review] : 'text-muted-foreground'">
+            <td class="py-2.5 align-top text-[13px] whitespace-nowrap" :class="row.review ? REVIEW_TONE[row.review] : 'text-muted-foreground'">
               {{ row.review ? REVIEW_LABEL[row.review] : '—' }}
             </td>
             <td class="py-2.5 align-top">

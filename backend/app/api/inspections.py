@@ -433,7 +433,7 @@ async def review_finding(
 @router.get("/runs/{run_id}/report")
 async def export_report(
     run: Run = Depends(guard_run),
-    format: str = Query("docx", pattern="^(docx|xlsx|json)$"),
+    format: str = Query("docx", pattern="^(docx|xlsx|json|pdf)$"),
     session: AsyncSession = Depends(db.get_session),
 ) -> Response:
     run_id = run.id
@@ -458,6 +458,11 @@ async def export_report(
     if format == "xlsx":
         data = report.build_xlsx(project, run, findings, steps, reviews)
         media = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    elif format == "pdf":
+        from app.inspection import report_pdf
+
+        data = report_pdf.build_pdf(project, run, findings, steps, reviews)
+        media = "application/pdf"
     else:
         data = report.build_docx(project, run, findings, steps, reviews)
         media = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"

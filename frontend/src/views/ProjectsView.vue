@@ -8,6 +8,7 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import GradeBadge from '@/components/common/GradeBadge.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import Panel from '@/components/common/Panel.vue'
 import { Button } from '@/components/ui/button'
 import {
@@ -37,7 +38,7 @@ import { projectsApi } from '@/lib/api/project'
 import { toast } from 'vue-sonner'
 import AppShell from '@/layouts/AppShell.vue'
 import { formatTime } from '@/lib/format'
-import { PROJECT_STATUS, gradeRank, gradeTone, industryName } from '@/lib/grades'
+import { PROJECT_STATUS, gradeRank, industryName } from '@/lib/grades'
 import type { ProjectCard, ProjectStatus } from '@/lib/types/analysis'
 
 const VALID_STATUSES: readonly ProjectStatus[] = ['running', 'reviewing', 'missing_data', 'done', 'preparing']
@@ -123,6 +124,19 @@ const statusCounts = computed(() => {
   return counts
 })
 
+const projectStats = computed<StatBandItem[]>(() => {
+  const all = allProjects.value
+  const risky = all.filter((item) => item.grade === '重点核查' || item.grade === '疑似异常').length
+  const severe = all.filter((item) => item.grade === '重点核查').length
+  return [
+    { label: '全部项目', value: all.length, unit: '个', tone: 'primary' },
+    { label: '需要优先处理', value: risky, unit: '个', tone: risky ? 'high' : 'muted', hint: severe ? `其中重点核查 ${severe} 个` : undefined },
+    { label: '待复核', value: statusCounts.value.reviewing, unit: '个', tone: statusCounts.value.reviewing ? 'suspect' : 'muted' },
+    { label: '已完成', value: statusCounts.value.done, unit: '个', tone: 'ok' },
+    { label: '分析中', value: statusCounts.value.running, unit: '个' },
+  ]
+})
+
 const summaryText = computed(() => {
   const total = allProjects.value.length
   const reviewing = statusCounts.value.reviewing
@@ -180,14 +194,6 @@ const STATUS_TEXT: Record<ProjectStatus, string> = {
 }
 
 /** 行首引导条：按风险等级取色，已完成且未发现异常的用绿；与分析页、总览同一套语义 */
-const EDGE: Record<string, string> = {
-  high: 'bg-grade-high-solid',
-  suspect: 'bg-grade-suspect-solid',
-  watch: 'bg-grade-watch-solid',
-  ok: 'bg-grade-ok-solid',
-  pending: 'bg-grade-pending-solid',
-}
-const rowEdge = (item: ProjectCard): string => (item.status === 'done' ? EDGE.ok : (EDGE[gradeTone(item.grade)] ?? EDGE.pending))
 
 function openProject(item: ProjectCard) {
   void router.push(`/projects/${item.id}`)
@@ -217,6 +223,8 @@ function resetFilters() {
         </p>
       </template>
     </PageHeader>
+
+    <StatBand class="mb-4" :items="projectStats" />
 
     <Panel flush>
       <div class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
@@ -318,7 +326,6 @@ function resetFilters() {
           >
             <TableCell class="relative max-w-0 pl-5">
               <!-- 行首的风险色引导条：让“哪几行最要紧”在扫视时先跳出来 -->
-              <span class="absolute inset-y-2 left-0 w-[3px] rounded-full" :class="rowEdge(item)" aria-hidden="true" />
               <RouterLink
                 :to="`/projects/${item.id}`"
                 class="block truncate font-medium text-foreground transition-colors duration-150 group-hover:text-primary"

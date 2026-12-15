@@ -12,6 +12,8 @@ import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 import EmptyState from '@/components/common/EmptyState.vue'
+import MiniBars from '@/components/common/MiniBars.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
@@ -89,6 +91,39 @@ const stageOptions = computed<SegmentOption[]>(() => [
   { value: 'pre', label: STAGE_LABEL.pre, count: library.value?.counts.pre ?? 0 },
   { value: 'mid', label: STAGE_LABEL.mid, count: library.value?.counts.mid ?? 0 },
 ])
+
+const ruleStats = computed<StatBandItem[]>(() => {
+  const lib = library.value
+  if (!lib) return []
+  const statutory = lib.items.filter((rule) => rule.statutory).length
+  return [
+    { label: '规则总数', value: lib.total, unit: '条', tone: 'primary' },
+    { label: '招标文件规则', value: lib.counts.pre, unit: '条' },
+    { label: '投标文件规则', value: lib.counts.mid, unit: '条' },
+    { label: '已停用', value: lib.counts.disabled, unit: '条', tone: lib.counts.disabled ? 'suspect' : 'muted' },
+    { label: '法定情形', value: statutory, unit: '条' },
+  ]
+})
+
+/** 近期命中前几名：直接看哪些规则最常出线索；全为 0 时退回按类别规则数展示 */
+const ruleBars = computed(() => {
+  const items = library.value?.items ?? []
+  const hit = [...items].filter((rule) => rule.hits > 0).sort((a, b) => b.hits - a.hits).slice(0, 8)
+  if (hit.length) {
+    return hit.map((rule) => ({
+      label: sanitizeRuleText(rule.name),
+      value: rule.hits,
+      hint: `${rule.code} · 近期命中 ${rule.hits} 条`,
+      tone: 'brand' as const,
+    }))
+  }
+  const byCategory = new Map<string, number>()
+  for (const rule of items) byCategory.set(rule.category_name, (byCategory.get(rule.category_name) ?? 0) + 1)
+  return [...byCategory.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 8)
+    .map(([name, value]) => ({ label: name, value, hint: `${name}：${value} 条规则`, tone: 'brand' as const }))
+})
 
 const filteredRules = computed<Rule[]>(() => {
   const list = library.value?.items ?? []
@@ -218,6 +253,8 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
         </template>
       </PageHeader>
 
+      <StatBand v-if="ruleStats.length" :items="ruleStats" />
+
       <!-- 加载骨架 -->
       <template v-if="libraryQuery.isPending.value">
         <div class="panel p-5 space-y-3">
@@ -231,11 +268,17 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
 
       <!-- 正常内容 -->
       <template v-else-if="library">
-        <!-- 与知识库的分工：一句话讲清两边各管什么，不让读者在两边之间来回猜 -->
-        <section class="panel px-5 py-4">
-          <div class="flex flex-wrap items-start gap-x-8 gap-y-3">
-            <div class="flex min-w-0 flex-1 items-start gap-2.5">
-              <SlidersHorizontal :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+        <!-- 口径说明：默认折叠一行，需要时展开；内容完整保留，不占首屏 -->
+        <details class="panel group px-5 py-3">
+          <summary class="flex cursor-pointer list-none items-center gap-2 text-[13px] text-muted-foreground marker:hidden">
+            <SlidersHorizontal :size="15" :stroke-width="1.75" class="shrink-0 text-primary" aria-hidden="true" />
+            <span class="font-medium text-foreground">判定口径</span>
+            <span class="hidden sm:inline">规则逐条执行，命中即出一条线索；停用与强度自下一次分析生效</span>
+            <ChevronDown :size="14" :stroke-width="1.75" class="ml-auto shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
+          </summary>
+          <div class="mt-3 grid gap-3 border-t border-border pt-3 md:grid-cols-2">
+            <div class="flex min-w-0 items-start gap-2.5">
+              <SlidersHorizontal :size="15" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
               <div class="min-w-0">
                 <p class="text-[13px] font-semibold text-foreground">规则库的判定口径</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
@@ -244,8 +287,8 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
                 </p>
               </div>
             </div>
-            <div class="flex min-w-0 flex-1 items-start gap-2.5">
-              <BookOpen :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
+            <div class="flex min-w-0 items-start gap-2.5">
+              <BookOpen :size="15" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
               <div class="min-w-0">
                 <p class="text-[13px] font-semibold text-foreground">知识库的依据来源</p>
                 <p class="mt-1 text-xs leading-[1.7] text-muted-foreground">
@@ -254,20 +297,20 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
                 </p>
               </div>
             </div>
-            <RouterLink
-              to="/knowledge"
-              class="inline-flex shrink-0 items-center gap-1 self-center text-[13px] text-primary hover:underline"
-            >
-              去知识库
-              <ChevronRight :size="13" :stroke-width="1.75" aria-hidden="true" />
-            </RouterLink>
           </div>
-        </section>
+          <RouterLink to="/knowledge" class="mt-2 inline-flex items-center gap-1 text-[13px] text-primary hover:underline">
+            去知识库
+            <ChevronRight :size="13" :stroke-width="1.75" aria-hidden="true" />
+          </RouterLink>
+        </details>
 
         <div class="grid grid-cols-1 gap-5 xl:grid-cols-12">
           <!-- 左：分类目录 -->
-          <div class="min-w-0 xl:col-span-3">
+          <div class="flex min-w-0 flex-col gap-4 xl:col-span-3">
             <RuleCategoryOverview :groups="categoryGroups" :selected-category="selectedCategory" @select="selectCategory" />
+            <Panel :title="library.items.some((rule) => rule.hits > 0) ? '近期命中最多的规则' : '各类别规则数'" description="按条数从多到少">
+              <MiniBars :rows="ruleBars" />
+            </Panel>
           </div>
 
           <!-- 右：规则列表 -->

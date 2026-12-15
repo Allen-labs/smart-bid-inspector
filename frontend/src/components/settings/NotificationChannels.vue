@@ -10,6 +10,8 @@ import { Check, CircleAlert, LoaderCircle, Send } from '@lucide/vue'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
+import MiniBars from '@/components/common/MiniBars.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -37,6 +39,27 @@ const channelsQuery = useQuery({
 })
 
 const channels = computed<NotificationChannel[]>(() => channelsQuery.data.value ?? [])
+const channelStats = computed<StatBandItem[]>(() => {
+  const list = channels.value
+  const enabled = list.filter((channel) => channel.enabled).length
+  const inApp = list.filter((channel) => channel.kind === 'in_app').length
+  return [
+    { label: '通知渠道', value: list.length, unit: '个', tone: 'primary' },
+    { label: '已启用', value: enabled, unit: '个', tone: enabled ? 'ok' : 'muted' },
+    { label: '已停用', value: list.length - enabled, unit: '个', tone: list.length - enabled ? 'suspect' : 'muted' },
+    { label: '站内通知', value: inApp, unit: '个', hint: '始终开启，不可关闭' },
+  ]
+})
+
+const channelBars = computed(() => {
+  const list = channels.value
+  return [
+    { label: '已启用', value: list.filter((channel) => channel.enabled).length, tone: 'ok' as const, hint: '当前可以发送通知的渠道' },
+    { label: '已停用', value: list.filter((channel) => !channel.enabled).length, tone: 'muted' as const, hint: '暂不发送通知的渠道' },
+    { label: '可配置', value: list.filter((channel) => channel.kind !== 'in_app').length, tone: 'brand' as const, hint: '支持修改配置的渠道' },
+  ]
+})
+
 
 const KIND_LABEL: Record<string, string> = {
   in_app: '站内通知',
@@ -137,7 +160,16 @@ const FIELDS: Record<string, Array<{ key: string; label: string; placeholder: st
       <Skeleton v-for="index in 4" :key="index" class="h-20 w-full" />
     </div>
 
-    <ul v-else class="grid gap-3">
+    <template v-else>
+      <StatBand :items="channelStats" />
+      <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+        <div class="min-w-0 xl:col-span-3">
+          <div class="rounded-panel border border-border bg-card p-4 shadow-card">
+            <p class="text-[13px] font-semibold text-foreground">渠道状态构成</p>
+            <MiniBars class="mt-3" :rows="channelBars" />
+          </div>
+        </div>
+        <ul class="grid min-w-0 gap-3 xl:col-span-9">
       <li
         v-for="channel in channels"
         :key="channel.id"
@@ -181,7 +213,9 @@ const FIELDS: Record<string, Array<{ key: string; label: string; placeholder: st
           </div>
         </div>
       </li>
-    </ul>
+        </ul>
+      </div>
+    </template>
 
     <p class="flex items-start gap-1.5 rounded-md border border-border bg-muted/50 px-3.5 py-2.5 text-xs leading-[1.65] text-muted-foreground">
       <CircleAlert :size="13" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />

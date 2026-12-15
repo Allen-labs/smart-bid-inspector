@@ -163,7 +163,7 @@ function leave() {
         <div class="min-w-0 flex-1">
           <p class="text-sm font-semibold text-foreground">{{ TOUR_STEPS[tour.step]?.title }}</p>
           <p class="mt-1 text-[13px] leading-[1.7] text-muted-foreground">{{ TOUR_STEPS[tour.step]?.body }}</p>
-          <p v-if="anchorFound" class="mt-1 flex items-center gap-1 text-[11px] text-primary">
+          <p v-if="anchorFound" class="mt-1 flex items-center gap-1 text-[12px] text-primary">
             <MapPin :size="12" :stroke-width="1.75" aria-hidden="true" />
             页面上亮框的位置就是现在要用的地方。
           </p>

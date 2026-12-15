@@ -13,6 +13,7 @@ import { toast } from 'vue-sonner'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import Panel from '@/components/common/Panel.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import {
@@ -63,6 +64,21 @@ const workspaceQuery = useQuery({
 const groups = computed(() => workspaceQuery.data.value?.groups ?? [])
 const accounts = computed(() => workspaceQuery.data.value?.accounts ?? [])
 const permissions = computed(() => workspaceQuery.data.value?.permissions ?? null)
+const accountStats = computed<StatBandItem[]>(() => {
+  const list = accounts.value
+  const active = list.filter((account) => account.status !== 'disabled').length
+  const admins = list.filter((account) => account.role === 'admin').length
+  const reviewers = list.filter((account) => account.role === 'reviewer').length
+  return [
+    { label: '成员账号', value: list.length, unit: '个', tone: 'primary' },
+    { label: '启用中', value: active, unit: '个', tone: 'ok' },
+    { label: '已停用', value: list.length - active, unit: '个', tone: list.length - active ? 'suspect' : 'muted' },
+    { label: '管理员', value: admins, unit: '个' },
+    { label: '复核人', value: reviewers, unit: '个' },
+    { label: '分组', value: groups.value.length, unit: '个' },
+  ]
+})
+
 
 const selectedGroupId = ref(ALL)
 const selectedGroup = computed(() => groups.value.find((group) => group.id === selectedGroupId.value) ?? null)
@@ -279,6 +295,7 @@ function toggleGroup(groupId: string, checked: boolean) {
     <ErrorNotice v-else-if="workspaceQuery.error.value" :error="workspaceQuery.error.value" @retry="workspaceQuery.refetch()" />
 
     <template v-else>
+      <StatBand :items="accountStats" />
       <div class="grid items-start gap-5 xl:grid-cols-[280px_minmax(0,1fr)]">
         <!-- 分组列表 -->
         <Panel title="分组" :description="`${groups.length} 个分组`" flush>

@@ -35,6 +35,7 @@ _INTRO = """你是招投标围标串标风险分析的研判助手。下面是�
 3. 被削弱的线索（等级下调、另有合理解释）和相互矛盾的地方要如实指出。
 4. 未核的事项要写明还缺什么材料，不要把“未核”说成“没有问题”。
 5. 用业务语言，短句，不用 Markdown。
+6. 如果消息里给出了“知识库法规依据”，可以在相关推理要点末尾用《法规名》标注依据；没有给出的法规不要编造。
 """
 _MID_RULE = "6. 同一组投标人身上的线索要合起来看，说明它们怎样相互印证；没有线索的投标人不评述。\n"
 _PRE_RULE = "6. 多项条件会叠加起作用（合成隐性门槛），要指出它们共同排除了哪类供应商。\n"
@@ -109,6 +110,26 @@ def _user(stage: str, rows: list[dict], drafts: list[Draft], summary: dict) -> s
     notes = [_text(note, 60) for note in (summary.get("notes") or []) if note][:8]
     if notes:
         lines.append("未核事项：" + "；".join(notes))
+    # 规则命中后按依据从知识库召回的法规原文：给模型当作引用依据，不改变定级
+    knowledge = summary.get("knowledge") or {}
+    recalled = []
+    for hit in (knowledge.get("queries") or [])[:12]:
+        items = hit.get("items") or []
+        if not items:
+            continue
+        titles = []
+        for item in items[:2]:
+            title = _text(item.get("title"), 60)
+            clause = _text(item.get("clause_no"), 20)
+            text = _text(item.get("text"), 90)
+            if title:
+                titles.append(f"{title}{(' ' + clause) if clause else ''}：{text}")
+        if titles:
+            recalled.append(f"- 依据「{_text(hit.get('query'), 60)}」→ " + "；".join(titles))
+    if recalled:
+        lines.append("")
+        lines.append("知识库法规依据（来自已发布法规原文，可信引用）：")
+        lines.extend(recalled[:10])
     return "\n".join(lines)
 
 

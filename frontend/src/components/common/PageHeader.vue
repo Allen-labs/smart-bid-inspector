@@ -10,8 +10,8 @@ defineProps<{ title: string; description?: string }>()
 <template>
   <header class="mb-4 flex flex-wrap items-start justify-between gap-x-8 gap-y-3">
     <div class="min-w-0 flex-1 basis-[320px]">
-      <h1 class="font-display text-[24px] leading-[1.2] tracking-[-0.015em] text-foreground">{{ title }}</h1>
-      <p v-if="description" class="measure mt-1 text-[13px] leading-6 text-muted-foreground">
+      <h1 class="font-display text-[26px] leading-[1.25] font-semibold tracking-[0] text-foreground">{{ title }}</h1>
+      <p v-if="description" class="measure mt-1.5 text-[13px] leading-6 text-muted-foreground">
         {{ description }}
       </p>
       <!-- 标题下的标签行：阶段、适用范围等 -->

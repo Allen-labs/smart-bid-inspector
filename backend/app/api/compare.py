@@ -1,4 +1,4 @@
-"""投标文件比对：把两家投标文件的段落对齐，供界面左右对照。"""
+"""投标文件比对：把两家或三家投标文件的段落对齐，供界面左右（并排）对照。"""
 
 from __future__ import annotations
 
@@ -21,6 +21,7 @@ router = APIRouter(tags=["compare"])
 MIN_LENGTH = 40  # 太短的段落不参与比对
 HIGH = 0.85
 PARTIAL = 0.6
+MAX_BIDDERS = 3
 
 
 def _units_of(loaded_files: list[Loaded], template: set[str]) -> list:
@@ -51,20 +52,34 @@ def _side(unit, loaded: Loaded) -> dict:
     }
 
 
+def _best_match(unit, grams, pool: list) -> tuple[object | None, float, Loaded | None]:
+    """在一家投标人的段落里找与基准段最相近的一段；没有达到门槛就返回空。"""
+    best, best_score, file_best = None, 0.0, None
+    for other, other_grams, other_file in pool:
+        if not 0.6 <= len(unit.text) / max(1, len(other.text)) <= 1.6:
+            continue
+        score = mid._jaccard(grams, other_grams)
+        if score > best_score:
+            best, best_score, file_best = other, score, other_file
+    if best is None or file_best is None or best_score < PARTIAL:
+        return None, 0.0, None
+    return best, best_score, file_best
+
+
 @router.get("/projects/{project_id}/compare")
 async def compare_bidders(
     project: Project = Depends(guard_project),
-    bidders: str = Query(..., description="两个投标人 id，逗号分隔"),
+    bidders: str = Query(..., description="两家或三家投标人 id，逗号分隔"),
     limit: int = Query(40, ge=1, le=200),
     session: AsyncSession = Depends(db.get_session),
 ) -> dict:
     project_id = project.id
     ids = [item.strip() for item in bidders.split(",") if item.strip()]
-    if len(ids) != 2 or ids[0] == ids[1]:
-        raise invalid("投标文件比对需要选择两家不同的投标人")
+    if len(ids) not in (2, MAX_BIDDERS) or len(set(ids)) != len(ids):
+        raise invalid("投标文件比对需要选择两家或三家不同的投标人")
 
     rows = list((await session.execute(select(Bidder).where(Bidder.id.in_(ids)))).scalars())
-    if len(rows) != 2:
+    if len(rows) != len(ids):
         raise not_found("投标人", ",".join(ids))
     names = {row.id: row.name for row in rows}
 
@@ -104,20 +119,36 @@ async def compare_bidders(
         except Exception:  # noqa: BLE001 - 模板取不到不影响比对
             continue
 
-    left = _units_of(files[ids[0]], template)
-    right = _units_of(files[ids[1]], template)
+    pools = {bidder_id: _units_of(files[bidder_id], template) for bidder_id in ids}
+    base = pools[ids[0]]
+    others = [(bidder_id, pools[bidder_id]) for bidder_id in ids[1:]]
+
     rows_out = []
-    for unit_a, grams_a, file_a in left:
-        best, best_score, file_best = None, 0.0, None
-        for unit_b, grams_b, file_b in right:
-            if not 0.6 <= len(unit_a.text) / max(1, len(unit_b.text)) <= 1.6:
-                continue
-            score = mid._jaccard(grams_a, grams_b)
-            if score > best_score:
-                best, best_score, file_best = unit_b, score, file_b
-        if best is None or file_best is None or best_score < PARTIAL:
+    for unit_a, grams_a, file_a in base:
+        matched: dict[str, tuple[object, float, Loaded]] = {}
+        for bidder_id, pool in others:
+            unit, score, loaded = _best_match(unit_a, grams_a, pool)
+            if unit is not None and loaded is not None:
+                matched[bidder_id] = (unit, score, loaded)
+        if not matched:
             continue
-        rows_out.append({"a": _side(unit_a, file_a), "b": _side(best, file_best), "similarity": round(best_score, 3)})
+
+        if len(ids) == 2:
+            # 两家：保持原有 a/b/similarity 结构，前端既有页面不用改
+            unit_b, score_b, file_b = matched[ids[1]]
+            rows_out.append({"a": _side(unit_a, file_a), "b": _side(unit_b, file_b), "similarity": round(score_b, 3)})
+            continue
+
+        # 三家：三家并排，每家一列；没匹配上的列留空，逐家相似度单独给出
+        row = {
+            "a": _side(unit_a, file_a),
+            "b": _side(matched[ids[1]][0], matched[ids[1]][2]) if ids[1] in matched else None,
+            "c": _side(matched[ids[2]][0], matched[ids[2]][2]) if ids[2] in matched else None,
+            "similarities": {bidder_id: round(item[1], 3) for bidder_id, item in matched.items()},
+        }
+        row["similarity"] = round(sum(item[1] for item in matched.values()) / len(matched), 3)
+        rows_out.append(row)
+
     rows_out.sort(key=lambda item: -item["similarity"])
     return {
         "bidders": [{"id": bidder_id, "name": names[bidder_id]} for bidder_id in ids],

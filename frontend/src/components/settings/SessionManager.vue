@@ -9,6 +9,8 @@ import { computed } from 'vue'
 import { toast } from 'vue-sonner'
 
 import EmptyState from '@/components/common/EmptyState.vue'
+import MiniBars from '@/components/common/MiniBars.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
@@ -81,6 +83,31 @@ const shortTime = (iso: string): string => {
   const pad = (value: number) => String(value).padStart(2, '0')
   return `${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
+const sessionStats = computed<StatBandItem[]>(() => {
+  const list = sessions.value
+  const now = Date.now()
+  const recent = list.filter((row) => now - new Date(row.last_seen_at).getTime() < 24 * 3600 * 1000).length
+  const people = new Set(list.map((row) => row.username)).size
+  return [
+    { label: '会话总数', value: list.length, unit: '个', tone: 'primary' },
+    { label: '近 24 小时活跃', value: recent, unit: '个', tone: recent ? 'ok' : 'muted' },
+    { label: '涉及账号', value: people, unit: '个' },
+    { label: '当前设备', value: list.filter((row) => row.current).length, unit: '个' },
+  ]
+})
+
+const deviceBars = computed(() => {
+  const counts = new Map<string, number>()
+  for (const row of sessions.value) {
+    const device = deviceOf(row.user_agent)
+    counts.set(device, (counts.get(device) ?? 0) + 1)
+  }
+  return [...counts.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([label, value]) => ({ label, value, tone: 'brand' as const, hint: `${label}：${value} 个会话` }))
+})
+
 </script>
 
 <template>
@@ -92,6 +119,11 @@ const shortTime = (iso: string): string => {
     </div>
 
     <template v-else-if="sessions.length">
+      <StatBand :items="sessionStats" />
+      <div v-if="deviceBars.length" class="rounded-panel border border-border bg-card p-4 shadow-card">
+        <p class="text-[13px] font-semibold text-foreground">会话设备分布</p>
+        <MiniBars class="mt-3" :rows="deviceBars" />
+      </div>
       <p class="flex items-start gap-1.5 text-xs leading-[1.6] text-muted-foreground">
         <CircleAlert :size="13" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />
         <template v-if="scope === 'all'">

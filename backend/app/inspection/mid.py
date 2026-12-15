@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 from itertools import combinations
 
-from app.inspection import pair_judge, scoring
+from app.inspection import fusion, pair_judge, scoring
 from app.inspection import policy as policy_module
 from app.inspection import rule_state as rule_state_module
 from app.inspection.common import Draft, Evidence, Loaded
@@ -1034,27 +1034,19 @@ def _fuse(draft: Draft, result: pair_judge.PairJudgement | None) -> None:
     draft.model_grade = result.stance
     draft.model_confidence = result.confidence
     draft.model_reason = result.reason
-    if result.stance == "支持" and result.confidence >= 0.6:
-        # 弱规则 + 模型支持：保持等级；只有一般关注且模型很确定时抬一档
-        if draft.grade == "一般关注" and result.confidence >= 0.8:
-            draft.grade = "疑似异常"
-            draft.fusion_decision = "弱规则 + 模型支持（高置信）→ 抬一档"
-        else:
-            draft.fusion_decision = "规则 + 模型支持 → 保持等级"
-        draft.reason = f"{draft.reason} 模型研判：{result.reason}"
-        draft.confidence = max(draft.confidence, result.confidence)
-    elif result.stance == "削弱" and result.confidence >= 0.6:
-        lower = {"重点核查": "疑似异常", "疑似异常": "一般关注"}.get(draft.grade)
-        if lower:
-            draft.grade = lower
-            draft.fusion_decision = "规则命中 + 模型认为另有合理解释 → 降一档"
-        else:
-            draft.fusion_decision = "规则命中 + 模型认为另有合理解释 → 保持最低档"
-        draft.reason = f"规则命中，但模型认为另有合理解释：{result.reason}"
-        draft.confidence = min(draft.confidence, 0.5)
-    else:
-        draft.fusion_decision = "模型不足以判断 → 保持规则等级"
-        draft.reason = f"{draft.reason} 模型认为证据不足以判断：{result.reason}"
+    # 融合决策只有一份：fusion.fuse_pair（规则等级 × 模型态度 × 置信度 → 最终等级）
+    outcome = fusion.fuse_pair(
+        rule_grade=draft.grade,
+        stance=result.stance,
+        confidence=result.confidence,
+        model_reason=result.reason,
+        current_reason=draft.reason,
+        current_confidence=draft.confidence,
+    )
+    draft.grade = outcome.grade
+    draft.fusion_decision = outcome.decision
+    draft.reason = outcome.reason
+    draft.confidence = outcome.confidence
     if result.other and result.other != "无":
         draft.other_explanations = result.other
     if result.suggestion:
@@ -1165,14 +1157,18 @@ async def inspect_mid(
     rule_state: dict[str, dict] | None = None,
 ) -> tuple[list[Draft], dict]:
     step = await recorder.start("parse", "解析投标文件")
-    for doc in [*bids, *tender, *platform]:
-        if doc.role == "platform":
-            continue
-        await recorder.check()
-        try:
-            doc.parsed = await asyncio.to_thread(parse, doc.path)
-        except Exception as exc:  # noqa: BLE001 - 单份失败不影响其余文件
-            doc.error = f"{type(exc).__name__}: {exc}"[:200]
+    parse_targets = [doc for doc in [*bids, *tender, *platform] if doc.role != "platform"]
+    parse_sem = asyncio.Semaphore(3)
+
+    async def parse_one(doc: Loaded) -> None:
+        async with parse_sem:
+            await recorder.check()
+            try:
+                doc.parsed = await asyncio.to_thread(parse, doc.path)
+            except Exception as exc:  # noqa: BLE001 - 单份失败不影响其余文件
+                doc.error = f"{type(exc).__name__}: {exc}"[:200]
+
+    await asyncio.gather(*(parse_one(doc) for doc in parse_targets))
     ok = [doc for doc in bids if doc.parsed is not None]
     await recorder.finish(
         step,

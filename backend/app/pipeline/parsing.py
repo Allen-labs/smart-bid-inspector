@@ -10,6 +10,7 @@ import io
 import logging
 import re
 import zipfile
+from collections import OrderedDict
 from collections.abc import Callable
 from datetime import date, datetime, time
 from pathlib import Path
@@ -37,12 +38,32 @@ def register(*extensions: str):
     return deco
 
 
+# 解析结果缓存：同一份文件在一次服务生命周期里会被反复解析（分析、对照、矩阵、沉淀知识各一次），
+# 每次都要跑 PyMuPDF / OCR，几十页的文件就是几秒。按 路径 + 修改时间 + 大小 做键，
+# 文件被替换后自然失效；缓存对象只读使用，返回深拷贝防御调用方意外修改。
+_CACHE_MAX = 24
+_CACHE: "OrderedDict[tuple[str, int, int], ParsedDocument]" = OrderedDict()
+
+
 def parse(path: str | Path) -> ParsedDocument:
     p = Path(path)
     fn = REGISTRY.get(p.suffix.lower())
     if fn is None:
         raise ValueError(f"未注册的格式 {p.suffix}；已注册：{sorted(REGISTRY)}")
-    return fn(p)
+    try:
+        stat = p.stat()
+        key = (str(p), stat.st_mtime_ns, stat.st_size)
+    except OSError:
+        return fn(p)
+    hit = _CACHE.get(key)
+    if hit is not None:
+        _CACHE.move_to_end(key)
+        return hit.model_copy(deep=True)
+    doc = fn(p)
+    _CACHE[key] = doc
+    while len(_CACHE) > _CACHE_MAX:
+        _CACHE.popitem(last=False)
+    return doc.model_copy(deep=True)
 
 
 def _to_bottom_left(bbox: tuple, page_height: float) -> tuple:

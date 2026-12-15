@@ -74,7 +74,7 @@ const DOCS = [
     <div class="relative flex items-center gap-3 border-t border-white/8 px-5 py-3">
       <BrandMark :size="24" compact bare on-dark animate="working" />
       <p class="min-w-0 flex-1 text-[13px] leading-[1.7] text-ink-text">
-        <span class="mr-2 text-[11.5px] tracking-[0.12em] text-gold-bright">智能研判</span>
+        <span class="mr-2 text-[12px] tracking-[0.12em] text-gold-bright">智能研判</span>
         <span :key="scenario?.key ?? 'grouped'" class="verdict-text">{{ VERDICT[scenario?.key ?? 'grouped'] }}</span>
       </p>
     </div>

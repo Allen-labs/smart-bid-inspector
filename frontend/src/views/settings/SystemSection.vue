@@ -10,7 +10,9 @@ import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import MiniBars from '@/components/common/MiniBars.vue'
 import Panel from '@/components/common/Panel.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import StatusPill from '@/components/common/StatusPill.vue'
@@ -50,6 +52,29 @@ const backupMutation = useMutation({
 
 /** 最近一次备份的卡片行 */
 const backupItem = computed<SystemItem | undefined>(() => items.value.find((item) => item.key === 'backup'))
+const systemStats = computed<StatBandItem[]>(() => {
+  const list = items.value
+  const ok = list.filter((item) => item.status === 'ok').length
+  const degraded = list.filter((item) => item.status === 'degraded').length
+  const down = list.filter((item) => item.status === 'down').length
+  return [
+    { label: '系统项', value: list.length, unit: '项', tone: 'primary' },
+    { label: '正常', value: ok, unit: '项', tone: ok === list.length && list.length ? 'ok' : 'default' },
+    { label: '需关注', value: degraded, unit: '项', tone: degraded ? 'suspect' : 'muted' },
+    { label: '不可用', value: down, unit: '项', tone: down ? 'high' : 'muted' },
+    { label: '最近备份', value: board.value?.last_backup_at ? formatTime(board.value.last_backup_at).slice(5, 16) : '未备份', hint: '本地备份时间' },
+  ]
+})
+
+const systemBars = computed(() => {
+  const list = items.value
+  return [
+    { label: '正常', value: list.filter((item) => item.status === 'ok').length, tone: 'ok' as const, hint: '当前可用的系统项' },
+    { label: '需关注', value: list.filter((item) => item.status === 'degraded').length, tone: 'suspect' as const, hint: '部分能力受限的系统项' },
+    { label: '不可用', value: list.filter((item) => item.status === 'down').length, tone: 'high' as const, hint: '当前不可用的系统项' },
+  ]
+})
+
 const otherItems = computed(() => items.value.filter((item) => item.key !== 'backup'))
 </script>
 
@@ -65,6 +90,11 @@ const otherItems = computed(() => items.value.filter((item) => item.key !== 'bac
     <ErrorNotice v-else-if="query.error.value" :error="query.error.value" @retry="query.refetch()" />
 
     <template v-else-if="board">
+      <StatBand :items="systemStats" />
+      <div class="max-w-sm rounded-panel border border-border bg-card p-4 shadow-card">
+        <p class="text-[13px] font-semibold text-foreground">系统状态构成</p>
+        <MiniBars class="mt-3" :rows="systemBars" />
+      </div>
       <!-- 系统各项：哪项可用、影响什么 -->
       <div class="grid gap-4 sm:grid-cols-2 2xl:grid-cols-3" aria-label="系统各项状态">
         <article

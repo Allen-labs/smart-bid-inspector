@@ -102,6 +102,8 @@ export interface OverviewProjectRow {
   pre_grade?: string | null
   /** 标前：问题条款数 */
   pre_finding_count?: number
+  /** 各特征类别的命中线索数（键是特征名，如“同人编制”） */
+  trait_counts?: Record<string, number>
 }
 
 /** 智能体近几天的活动量与两项真实能力状态 */

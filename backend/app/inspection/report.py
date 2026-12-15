@@ -28,6 +28,7 @@ COVER_HEADERS = ("项目名称", "分析阶段", "编制人", "复核人", "报�
 RELATION_HEADERS = ("主体", "关系", "对象", "证据")
 REVIEW_HEADERS = ("时间", "线索", "动作", "原等级", "新等级", "复核人", "理由")
 EVIDENCE_HEADERS = ("文件", "页码", "摘录")
+CATEGORY_HEADERS = ("问题大类", "线索数", "最高等级", "占比", "涉及规则")
 
 NO_RELATIONS = "已查范围内未发现关联关系"
 RELATION_NOTE = "关联图谱未绘制，降级为“主体、关系、对象、证据”四列表格。"
@@ -40,6 +41,37 @@ MID_RULES_VERSION = "投标文件分析规则（代码内置，随程序版本�
 
 def _sorted(findings: list[Finding]) -> list[Finding]:
     return sorted(findings, key=lambda f: (GRADE_ORDER.get(f.grade, 9), f.category, f.rule_id))
+
+
+GRADE_RANK = {"重点关注": 0, "重点核查": 0, "疑似风险": 1, "疑似异常": 1, "一般关注": 2, "暂无法评级": 3, "未发现异常": 4}
+
+
+def _category_summary(findings: list[Finding]) -> list[dict[str, str]]:
+    """按问题大类归纳：条数、最高等级、占比、涉及的规则编号。按条数从多到少。"""
+    if not findings:
+        return []
+    grouped: dict[str, list[Finding]] = {}
+    for finding in findings:
+        grouped.setdefault(finding.category_name or finding.category or "未分类", []).append(finding)
+    total = len(findings)
+    rows: list[dict[str, str]] = []
+    for name, items in grouped.items():
+        grades = sorted({item.grade for item in items}, key=lambda g: GRADE_RANK.get(g, 9))
+        rules: list[str] = []
+        for item in sorted(items, key=lambda f: f.rule_id):
+            if item.rule_id and item.rule_id not in rules:
+                rules.append(item.rule_id)
+        rows.append(
+            {
+                "问题大类": name,
+                "线索数": str(len(items)),
+                "最高等级": grades[0] if grades else "—",
+                "占比": f"{round(len(items) * 100 / total)}%",
+                "涉及规则": "、".join(rules) or "—",
+            }
+        )
+    rows.sort(key=lambda row: -int(row["线索数"]))
+    return rows
 
 
 def _where(item: dict) -> str:
@@ -217,6 +249,7 @@ def build_json(
         "生成时间": datetime.now().isoformat(timespec="seconds"),
         "分析方式": run.mode,
         "汇总": run.summary or {},
+        "问题大类": {"列": list(CATEGORY_HEADERS), "行": _category_summary(findings)},
         "分析过程": [{"步骤": s.name, "状态": s.status, "明细": s.detail} for s in steps],
         "线索": [
             {
@@ -297,7 +330,15 @@ def build_docx(
     doc.add_heading("一、分析摘要", level=1)
     _docx_pairs(doc, _overview(project, run, findings))
 
-    doc.add_heading("二、线索清单", level=1)
+    doc.add_heading("二、问题大类归纳", level=1)
+    category_rows = _category_summary(findings)
+    if category_rows:
+        doc.add_paragraph("按问题大类汇总，条数从多到少；具体线索在下一节按大类展开。")
+        _docx_table(doc, CATEGORY_HEADERS, category_rows)
+    else:
+        doc.add_paragraph("本次分析没有形成线索，无问题大类可归纳。")
+
+    doc.add_heading("三、线索清单", level=1)
     if not findings:
         doc.add_paragraph("已查范围内未发现异常。")
     for index, finding in enumerate(_sorted(findings), start=1):
@@ -320,7 +361,7 @@ def build_docx(
             paragraph.add_run(f"{label}：").bold = True
             paragraph.add_run(value)
 
-    doc.add_heading("三、关联关系", level=1)
+    doc.add_heading("四、关联关系", level=1)
     relations = _relations(findings)
     if relations:
         doc.add_paragraph(RELATION_NOTE)
@@ -328,12 +369,12 @@ def build_docx(
     else:
         doc.add_paragraph(NO_RELATIONS)
 
-    doc.add_heading("四、未分析事项", level=1)
+    doc.add_heading("五、未分析事项", level=1)
     notes = (run.summary or {}).get("notes") or []
     for item in notes or ["无"]:
         doc.add_paragraph(item, style="List Bullet")
 
-    doc.add_heading("五、复核记录", level=1)
+    doc.add_heading("六、复核记录", level=1)
     review_rows = _review_rows(findings, reviews)
     if review_rows:
         doc.add_paragraph("按时间倒序，最新的复核在最前；每一次复核都保留，不覆盖。")
@@ -341,7 +382,7 @@ def build_docx(
     else:
         doc.add_paragraph(NO_REVIEWS)
 
-    doc.add_heading("六、分析过程", level=1)
+    doc.add_heading("七、分析过程", level=1)
     for step in steps:
         doc.add_paragraph(f"{step.seq}. {step.name}（{step.status}）", style="List Number")
 
@@ -428,6 +469,31 @@ def build_xlsx(
         meta.append([item])
     meta.column_dimensions["A"].width = 16
     meta.column_dimensions["B"].width = 80
+
+    category_sheet = book.create_sheet("问题大类")
+    category_sheet.append(list(CATEGORY_HEADERS))
+    category_rows = _category_summary(findings)
+    for row in category_rows:
+        category_sheet.append([row[header] for header in CATEGORY_HEADERS])
+    if not category_rows:
+        category_sheet.append(["本次没有线索", "0", "—", "—", "—"])
+    for column, width in zip("ABCDE", (24, 10, 12, 8, 30), strict=True):
+        category_sheet.column_dimensions[column].width = width
+    if category_rows:
+        from openpyxl.chart import BarChart, Reference
+
+        category_chart = BarChart()
+        category_chart.type = "bar"
+        category_chart.title = "问题大类分布（线索数）"
+        category_chart.y_axis.title = "线索数"
+        category_chart.legend = None
+        data = Reference(category_sheet, min_col=2, min_row=1, max_row=1 + len(category_rows))
+        cats = Reference(category_sheet, min_col=1, min_row=2, max_row=1 + len(category_rows))
+        category_chart.add_data(data, titles_from_data=True)
+        category_chart.set_categories(cats)
+        category_chart.height = 7
+        category_chart.width = 13
+        category_sheet.add_chart(category_chart, "G2")
 
     relation_sheet = book.create_sheet("关联关系")
     relation_sheet.append(list(RELATION_HEADERS))

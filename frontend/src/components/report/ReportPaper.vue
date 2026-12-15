@@ -1,105 +1,1050 @@
 <script setup lang="ts">
 /**
- * 风险分析报告的“纸”：居中一张可以签发的公文预览。
- * 从上到下：标题与项目、记录单、一、分析摘要、二、线索清单、三、关联图谱、四、未分析事项、复核记录、落款。
+ * 风险分析报告的“纸”：居中一张可以签发的文书。
+ * 按定稿结构：封面（品牌、项目名、阶段与材料信息）→ 评级结论 → 四个关键数字 →
+ * 一、分析摘要（研判要点 + 结论构成 + 两组条形图）→ 二、线索清单（按问题大类分组，含事实依据与成对证据）
+ * → 三、关联图谱 → 四、未分析事项 → 五、复核记录与附录。
  * 打印时只留这张纸，按 A4 出。
  */
+import { computed } from 'vue'
+import { RouterLink } from 'vue-router'
+
+import BrandMark from '@/components/brand/BrandMark.vue'
+import GradePill from '@/components/common/GradePill.vue'
+import { categoryLabel, gradeTone } from '@/lib/grades'
 import { formatTime } from '@/lib/format'
-import type { AnalysisReport } from '@/lib/types/analysis'
+import type { AnalysisReport, RiskGrade } from '@/lib/types/analysis'
 
-import ReportGraphSection from './ReportGraphSection.vue'
-import ReportIssueList from './ReportIssueList.vue'
-import ReportRecordSheet from './ReportRecordSheet.vue'
-import ReportReviews from './ReportReviews.vue'
-import ReportSection from './ReportSection.vue'
-import ReportSummary from './ReportSummary.vue'
-import ReportUnanalysed from './ReportUnanalysed.vue'
+const props = defineProps<{ report: AnalysisReport }>()
 
-defineProps<{ report: AnalysisReport }>()
+const TONE_CLASS: Record<string, string> = {
+  high: 'tone-high',
+  suspect: 'tone-suspect',
+  watch: 'tone-watch',
+  ok: 'tone-ok',
+  pending: 'tone-pending',
+}
+const tone = computed(() => TONE_CLASS[gradeTone(props.report.grade)] ?? 'tone-pending')
+/* ---------------------------------- 封面与指标 ---------------------------------- */
+
+const cover = computed(() => props.report.cover)
+const metaItems = computed(() => [
+  { label: '分析阶段', value: cover.value?.stage ?? '投标文件分析' },
+  { label: '采购方式', value: cover.value?.procurement_mode ?? props.report.project.procurement_mode },
+  { label: '经办人', value: cover.value?.compiler ?? props.report.record.operator ?? '—' },
+  { label: '复核人', value: cover.value?.reviewer ?? props.report.record.reviewer ?? '尚未复核' },
+  { label: '报告日期', value: cover.value?.date ?? formatTime(props.report.generated_at, false) },
+  { label: '材料范围', value: cover.value?.materials ?? `${props.report.summary.document_count} 份材料` },
+])
+
+const clues = computed(() => props.report.clues ?? [])
+const pendingCount = computed(() => {
+  if (clues.value.length) return clues.value.filter((clue) => clue.review_status === 'pending').length
+  return props.report.issues.flatMap((issue) => issue.clues).filter((clue) => props.report.issues.some((i) => i.review_status === 'pending' && i.clues.some((c) => c.id === clue.id))).length
+})
+const kpis = computed(() => [
+  { label: '投标人', value: props.report.summary.bidder_count },
+  { label: '材料', value: props.report.summary.document_count },
+  { label: '线索', value: props.report.summary.clue_count },
+  { label: '待复核', value: pendingCount.value },
+])
+
+/* ---------------------------------- 一、分析摘要 ---------------------------------- */
+
+/** 去掉研判要点里的 [1][2] 标记，改用“依据：线索 1、2、3”单列 */
+function noRefs(text: string): string {
+  return text.replace(/\s*\[\d+\]/g, '').replace(/\s+([，。；])/g, '$1').trim()
+}
+const points = computed(() => (props.report.judgement?.points ?? []).filter((point) => point.text?.trim()))
+const summaryParagraphs = computed(() => (points.value.length ? [] : (props.report.summary.paragraphs ?? []).slice(0, 3)))
+
+const GRADE_META: Array<{ grade: RiskGrade; label: string; tone: string }> = [
+  { grade: '重点核查', label: '重点', tone: 'high' },
+  { grade: '疑似异常', label: '疑似', tone: 'suspect' },
+  { grade: '一般关注', label: '一般关注', tone: 'watch' },
+  { grade: '未发现异常', label: '未发现异常', tone: 'ok' },
+  { grade: '暂无法评级', label: '暂无法评级', tone: 'none' },
+]
+const gradeSegs = computed(() => {
+  const counts = props.report.grade_counts ?? {}
+  const source = Object.keys(counts).length
+    ? counts
+    : clues.value.reduce<Partial<Record<RiskGrade, number>>>((acc, clue) => {
+        acc[clue.grade] = (acc[clue.grade] ?? 0) + 1
+        return acc
+      }, {})
+  const total = clues.value.length || props.report.summary.clue_count || 1
+  return GRADE_META.map((meta) => ({ ...meta, n: source[meta.grade] ?? 0, pct: Math.round(((source[meta.grade] ?? 0) / Math.max(1, total)) * 100) })).filter((row) => row.n > 0)
+})
+const gradeTotal = computed(() => gradeSegs.value.reduce((sum, row) => sum + row.n, 0))
+
+const categoryRows = computed(() => {
+  if (props.report.category_rows?.length) return props.report.category_rows
+  const map = new Map<string, number>()
+  for (const clue of clues.value) map.set(clue.category_name, (map.get(clue.category_name) ?? 0) + 1)
+  if (!map.size) {
+    for (const issue of props.report.issues)
+      for (const clue of issue.clues) map.set(categoryLabel(clue.category), (map.get(categoryLabel(clue.category)) ?? 0) + 1)
+  }
+  return [...map.entries()].map(([name, count]) => ({ name, count, top_grade: '', share: '', rules: '' }))
+})
+const maxCategory = computed(() => Math.max(1, ...categoryRows.value.map((row) => row.count)))
+
+const bidderRows = computed(() => {
+  if (props.report.bidder_counts?.length) return props.report.bidder_counts
+  return props.report.graph.nodes
+    .filter((node) => node.kind === 'bidder')
+    .map((node) => ({ name: node.label, count: Number(node.sub?.match(/\d+/)?.[0] ?? 0) }))
+    .filter((row) => row.count > 0)
+})
+const maxBidder = computed(() => Math.max(1, ...bidderRows.value.map((row) => row.count)))
+function shortName(name: string): string {
+  return name.replace(/[（(].*?[)）]/g, '').replace(/^.*?(?:上海|北京|中国)/, '').replace(/(?:股份)?有限公司$/, '').slice(0, 4) || name
+}
+
+/* ---------------------------------- 二、线索清单 ---------------------------------- */
+
+const groups = computed(() => {
+  const map = new Map<string, { name: string; items: Array<{ clue: NonNullable<AnalysisReport['clues']>[number]; n: number }> }>()
+  clues.value.forEach((clue, index) => {
+    const entry = map.get(clue.category_name) ?? { name: clue.category_name, items: [] }
+    entry.items.push({ clue, n: index + 1 })
+    map.set(clue.category_name, entry)
+  })
+  return [...map.values()]
+})
+const REVIEW_LABEL: Record<string, string> = { pending: '待复核', confirmed: '已确认', excluded: '已排除', to_verify: '待核' }
+
+/* ---------------------------------- 三、关联图谱 ---------------------------------- */
+
+const relationColumns = computed(() => props.report.relation_columns ?? [])
+const relationRows = computed(() => props.report.relation_rows ?? [])
+const groupRows = computed(() =>
+  props.report.issues.map((issue) => {
+    const matched = (props.report.judgement?.groups ?? []).find(
+      (group) => group.parties.length === issue.bidders.length && group.parties.every((party) => issue.bidders.includes(party)),
+    )
+    return {
+      id: issue.group_id,
+      parties: issue.bidders.map(shortName).join(' × '),
+      full: issue.bidders.join(' × '),
+      grade: issue.grade,
+      clues: issue.clues.length,
+      chain: (matched?.chain ?? issue.conclusion).replace(/\[\d+\]/g, '').replace(/\s+([，。；])/g, '$1').trim(),
+      next: matched?.next ?? '',
+    }
+  }),
+)
+
+/* ---------------------------------- 四、未分析事项 ---------------------------------- */
+
+const unanalysed = computed(() =>
+  props.report.unanalysed.map((item) => ({ name: categoryLabel(item.category), reason: item.reason.replace(/^缺/, '缺').trim() })),
+)
+
+/* ---------------------------------- 五、复核记录与附录 ---------------------------------- */
+
+const reviewRecords = computed(() => props.report.review_records ?? [])
+const reviewColumns = computed(() => {
+  const keys = new Set<string>()
+  for (const record of reviewRecords.value) for (const key of Object.keys(record)) keys.add(key)
+  return [...keys]
+})
+const appendix = computed(() => props.report.appendix)
 </script>
 
 <template>
-  <article class="report-paper mx-auto w-full max-w-[900px] border border-border bg-card shadow-card">
-    <div class="px-6 py-9 sm:px-14 sm:py-12">
-      <header class="text-center">
-        <h1 class="font-display text-2xl leading-[1.3] font-semibold text-foreground">风险分析报告</h1>
-        <p class="mt-3 text-[15px] font-medium text-foreground">{{ report.project.name }}</p>
-        <p class="mt-1.5 text-xs text-muted-foreground">
-          {{ report.project.procurement_mode }} · 分析时间 <span class="num">{{ formatTime(report.generated_at) }}</span>
-        </p>
-      </header>
-
-      <div class="mt-9 border-t border-border pt-9">
-        <div class="space-y-9">
-          <ReportRecordSheet :record="report.record" :summary="report.summary" :grade="report.grade" />
-
-          <ReportSection title="一、分析摘要">
-            <ReportSummary :summary="report.summary" :unanalysed="report.unanalysed" :project-id="report.project.id" />
-          </ReportSection>
-
-          <ReportSection title="二、线索清单" anchor="report-issues">
-            <ReportIssueList :issues="report.issues" :grade="report.grade" />
-          </ReportSection>
-
-          <ReportSection title="三、关联图谱">
-            <ReportGraphSection :graph="report.graph" />
-          </ReportSection>
-
-          <ReportSection title="四、未分析事项" anchor="report-unanalysed">
-            <ReportUnanalysed :unanalysed="report.unanalysed" />
-          </ReportSection>
-
-          <ReportSection title="复核记录">
-            <ReportReviews :reviews="report.reviews" />
-          </ReportSection>
-
-          <footer class="border-t border-border pt-5">
-            <p class="text-xs leading-relaxed text-muted-foreground">
-              本报告只提示风险并建议人工复核，是否构成围标串标，由招标人与监管部门认定。
-            </p>
-          </footer>
+  <article class="paper rp">
+    <!-- 封面 -->
+    <header class="rp-head">
+      <div class="rp-brand">
+        <BrandMark :size="30" compact />
+        <span class="rp-brand-name">慧眼识标</span>
+        <span class="rp-rt">风险分析报告</span>
+        <RouterLink class="rp-back no-print" :to="`/projects/${report.project.id}/analysis`">返回项目分析</RouterLink>
+      </div>
+      <h1 class="rp-h1">{{ report.project.name }}</h1>
+      <div class="rp-meta">
+        <div v-for="item in metaItems" :key="item.label">
+          <span>{{ item.label }}</span>
+          <b>{{ item.value }}</b>
         </div>
       </div>
+    </header>
+
+    <!-- 评级结论 -->
+    <section class="rp-verdict" :class="tone">
+      <div class="rp-grade">
+        <span>项目风险等级</span>
+        <b>{{ report.grade }}</b>
+      </div>
+      <div class="rp-verdict-main">
+        <div class="hd">{{ report.rating_headline || report.issues[0]?.conclusion || report.summary.paragraphs[0] || '—' }}</div>
+        <div v-if="report.rating_reason" class="wy">定级依据：{{ report.rating_reason }}</div>
+      </div>
+    </section>
+
+    <!-- 关键数字 -->
+    <div class="rp-kpis">
+      <div v-for="kpi in kpis" :key="kpi.label" class="rp-kpi">
+        <b class="num">{{ kpi.value }}</b>
+        <span>{{ kpi.label }}</span>
+      </div>
     </div>
+
+    <!-- 一、分析摘要 -->
+    <section id="rp-summary" class="rp-sec">
+      <h2>一、分析摘要</h2>
+      <div class="rp-two">
+        <ol v-if="points.length" class="rp-ol">
+          <li v-for="(point, index) in points" :key="index">
+            <i class="num">{{ index + 1 }}</i>
+            <div>
+              {{ noRefs(point.text) }}
+              <div v-if="point.clues.length" class="rp-refs">依据：线索 <b>{{ point.clues.join('、') }}</b></div>
+            </div>
+          </li>
+        </ol>
+        <div v-else class="rp-summary-text">
+          <p v-for="(paragraph, index) in summaryParagraphs" :key="index">{{ paragraph }}</p>
+          <p v-if="!summaryParagraphs.length" class="rp-empty">本次分析没有形成摘要文字。</p>
+        </div>
+        <aside class="rp-side">
+          <h3>{{ report.summary.clue_count }} 条线索的结论构成</h3>
+          <div class="rp-stackbar" aria-hidden="true">
+            <i v-for="seg in gradeSegs" :key="seg.grade" :class="seg.tone" :style="{ width: `${(seg.n / Math.max(1, gradeTotal)) * 100}%` }" />
+          </div>
+          <ul>
+            <li v-for="seg in gradeSegs" :key="seg.grade">
+              <i class="rp-dot" :class="seg.tone" aria-hidden="true" />{{ seg.label }}
+              <b class="num">{{ seg.n }} 条</b>
+            </li>
+          </ul>
+        </aside>
+      </div>
+      <div v-if="categoryRows.length || bidderRows.length" class="rp-charts">
+        <div class="rp-chart">
+          <h3>按问题类型</h3>
+          <ul>
+            <li v-for="row in categoryRows" :key="row.name">
+              <span :title="row.name">{{ row.name }}</span>
+              <span class="track"><i :style="{ width: `${Math.round((row.count / maxCategory) * 100)}%` }" /></span>
+              <b class="num">{{ row.count }}</b>
+            </li>
+          </ul>
+        </div>
+        <div class="rp-chart">
+          <h3>按投标人涉及的线索数</h3>
+          <ul>
+            <li v-for="row in bidderRows" :key="row.name">
+              <span :title="row.name">{{ shortName(row.name) }}</span>
+              <span class="track"><i :style="{ width: `${Math.round((row.count / maxBidder) * 100)}%` }" /></span>
+              <b class="num">{{ row.count }}</b>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 二、线索清单 -->
+    <section id="rp-clues" class="rp-sec">
+      <h2>二、线索清单</h2>
+      <p v-if="!groups.length" class="rp-empty">本次分析没有形成线索。</p>
+      <template v-for="group in groups" :key="group.name">
+        <h3 class="rp-sub">{{ group.name }}<span class="n num">{{ group.items.length }} 条</span></h3>
+        <div class="rp-tbl-wrap">
+          <table class="rp-table rp-clue-table">
+            <colgroup>
+              <col />
+              <col style="width: 86px" />
+              <col style="width: 86px" />
+            </colgroup>
+            <thead>
+              <tr>
+                <th>线索、判断理由与原始证据</th>
+                <th>等级</th>
+                <th>复核</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="{ clue, n } in group.items" :id="`report-clue-${n}`" :key="clue.id">
+                <td>
+                  <span class="rp-clue-id">线索 {{ n }} · {{ clue.category_name }}</span>
+                  <b class="rp-clue-title">{{ clue.title }}</b>
+                  <details class="rp-reason">
+                    <summary>事实、依据与建议</summary>
+                    <dl>
+                      <div v-if="clue.reason || clue.fact"><dt>判断理由</dt><dd>{{ clue.reason || clue.fact }}</dd></div>
+                      <div v-if="clue.other_explanations"><dt>其他合理解释</dt><dd>{{ clue.other_explanations }}</dd></div>
+                      <div v-if="clue.suggestion"><dt>核实建议</dt><dd>{{ clue.suggestion }}</dd></div>
+                      <div v-if="clue.basis"><dt>规则依据</dt><dd>{{ clue.basis }}</dd></div>
+                      <div v-if="clue.model_reason">
+                        <dt>智能体意见</dt>
+                        <dd>
+                          <span v-if="clue.model_opinion" class="rp-opinion">{{ clue.model_opinion }}<template v-if="clue.model_confidence != null"> {{ clue.model_confidence }}</template></span>
+                          {{ clue.model_reason }}
+                          <span v-if="clue.fusion_decision" class="rp-fusion">（{{ clue.fusion_decision }}）</span>
+                        </dd>
+                      </div>
+                    </dl>
+                  </details>
+                  <div v-if="clue.evidence.length" class="rp-pairs">
+                    <figure v-for="item in clue.evidence" :key="item.id" class="rp-evidence-item">
+                      <figcaption>
+                        <b>{{ item.bidder_name ?? '材料' }}</b>
+                        <span :title="item.file_name">{{ item.file_name }}</span>
+                        <span>{{ item.page_no ? `第 ${item.page_no} 页` : '文档属性' }}</span>
+                      </figcaption>
+                      <blockquote>{{ item.quote }}</blockquote>
+                    </figure>
+                  </div>
+                </td>
+                <td><GradePill :grade="clue.grade" /></td>
+                <td class="rp-review-status">
+                  {{ REVIEW_LABEL[clue.review_status] ?? '待复核' }}
+                  <p v-if="clue.review_note">{{ clue.review_note }}</p>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
+
+    <!-- 三、关联图谱 -->
+    <section id="rp-relations" class="rp-sec">
+      <h2>三、关联图谱</h2>
+      <div v-if="groupRows.length" class="rp-tbl-wrap">
+        <table class="rp-table">
+          <thead>
+            <tr>
+              <th style="width: 190px">关联组</th>
+              <th style="width: 96px">结论</th>
+              <th class="r" style="width: 60px">线索</th>
+              <th>证据链</th>
+              <th v-if="groupRows.some((row) => row.next)">下一步核实</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="row in groupRows" :key="row.id">
+              <td><b :title="row.full">{{ row.parties }}</b></td>
+              <td><GradePill :grade="row.grade" /></td>
+              <td class="r num">{{ row.clues }}</td>
+              <td>{{ row.chain }}</td>
+              <td v-if="groupRows.some((g) => g.next)">{{ row.next }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-else class="rp-empty">已查范围内未发现关联关系。</p>
+
+      <template v-if="relationRows.length">
+        <h3 class="rp-sub">主体、关系、对象、证据</h3>
+        <p v-if="report.relation_note" class="rp-relation-note">{{ report.relation_note }}</p>
+        <div class="rp-tbl-wrap">
+          <table class="rp-table">
+            <thead>
+              <tr>
+                <th v-for="column in relationColumns" :key="column">{{ column }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(row, index) in relationRows" :key="index">
+                <td v-for="column in relationColumns" :key="column">{{ row[column] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+    </section>
+
+    <!-- 四、未分析事项 -->
+    <section id="rp-unanalysed" class="rp-sec">
+      <h2>四、未分析事项</h2>
+      <div v-if="unanalysed.length" class="rp-tbl-wrap">
+        <table class="rp-table">
+          <thead>
+            <tr>
+              <th style="width: 180px">特征</th>
+              <th>缺什么</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr v-for="item in unanalysed" :key="item.name">
+              <td>{{ item.name }}</td>
+              <td>{{ item.reason }}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+      <p v-else class="rp-empty">本次覆盖的事项均已完成分析。</p>
+    </section>
+
+    <!-- 五、复核记录 -->
+    <section id="review" class="rp-sec">
+      <h2>五、复核记录</h2>
+      <template v-if="reviewRecords.length">
+        <div class="rp-tbl-wrap">
+          <table class="rp-table">
+            <thead>
+              <tr>
+                <th v-for="column in reviewColumns" :key="column">{{ column }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="(record, index) in reviewRecords" :key="index">
+                <td v-for="column in reviewColumns" :key="column">{{ record[column] }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </template>
+      <div v-else class="rp-call">
+        <b>尚无复核记录</b>
+        <p>本次分析共 {{ report.summary.clue_count }} 条线索，{{ kpis[3]!.value }} 条待复核；封面复核人状态为“{{ cover?.reviewer ?? '尚未复核' }}”。</p>
+        <span>人工复核需填写理由和意见，提交后保留复核人、时间及历史记录。</span>
+      </div>
+
+      <details class="rp-appendix">
+        <summary>另附运行记录单、证据索引与版本信息</summary>
+        <dl>
+          <div><dt>运行编号</dt><dd>{{ report.run_id }}</dd></div>
+          <div><dt>生成时间</dt><dd>{{ formatTime(report.generated_at) }}</dd></div>
+          <div v-if="appendix?.rules_version"><dt>规则版本</dt><dd>{{ appendix.rules_version }}</dd></div>
+          <div v-if="appendix?.law_versions?.length"><dt>法规依据</dt><dd>{{ appendix.law_versions.join('；') }}</dd></div>
+          <div v-if="props.report.process?.length"><dt>分析过程</dt><dd>{{ report.process!.map((step) => step.name).join(' → ') }}</dd></div>
+          <div v-if="appendix?.evidence_index?.length"><dt>证据索引</dt><dd>{{ appendix.evidence_index.length }} 条（详见导出的 Word / PDF 报告附录）</dd></div>
+        </dl>
+      </details>
+    </section>
+
+    <footer class="rp-foot">
+      <span>线索不是认定结论。是否构成围标串标，由招标人与监管部门认定。</span>
+      <span>生成于 {{ formatTime(report.generated_at) }}</span>
+    </footer>
   </article>
 </template>
 
 <style scoped>
-/* 纸上的表格：发丝格线，打印后线也完整。深一格的线是给打印留的 */
-.report-paper :deep(.report-table) {
-  border-collapse: collapse;
+.paper {
+  width: 100%;
+  max-width: 1080px;
+  margin: 24px auto 0;
+  padding: 0 0 36px;
+  background: #fff;
+  border: 1px solid #e1e6ee;
+  box-shadow: 0 15px 45px -24px rgba(19, 33, 62, 0.32);
+}
+.rp-head {
+  padding: 32px 58px 30px;
+  border-bottom: 2px solid var(--primary);
+  background: #fff;
+  color: #172035;
+}
+.rp-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--primary);
+  font-size: 16px;
+  font-weight: 600;
+}
+.rp-brand-name {
+  line-height: 1;
+}
+.rp-rt {
+  margin-left: auto;
+  color: #59677e;
+  font-size: 14px;
+  font-weight: 400;
+}
+.rp-back {
+  color: var(--primary);
   font-size: 13px;
+  font-weight: 400;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rp-h1 {
+  margin-top: 34px;
+  color: #172035;
+  font-size: 32px;
+  font-weight: 600;
+  line-height: 1.45;
+  letter-spacing: -0.015em;
+}
+.rp-meta {
+  display: grid;
+  grid-template-columns: 0.8fr 0.8fr 1fr 0.8fr 1fr 1.4fr;
+  gap: 20px;
+  margin-top: 22px;
+  padding: 16px 0 4px;
+  border-top: 1px solid #e0e5ed;
+}
+.rp-meta span {
+  display: block;
+  color: #6b7890;
+  font-size: 12px;
+}
+.rp-meta b {
+  display: block;
+  margin-top: 4px;
+  color: #28374e;
+  font-size: 14px;
+  font-weight: 500;
+}
+.rp-verdict {
+  display: grid;
+  grid-template-columns: 174px minmax(0, 1fr);
+  margin: 26px 48px 0;
+  overflow: hidden;
+  border: 1px solid var(--tone-high-border);
+  border-radius: 10px;
+  background: var(--tone-high-bg);
+}
+.rp-verdict.tone-suspect {
+  border-color: var(--tone-suspect-border);
+  background: var(--tone-suspect-bg);
+}
+.rp-verdict.tone-watch {
+  border-color: var(--tone-watch-border);
+  background: var(--tone-watch-bg);
+}
+.rp-verdict.tone-ok {
+  border-color: var(--tone-ok-border);
+  background: var(--tone-ok-bg);
+}
+.rp-verdict.tone-pending {
+  border-color: var(--tone-pending-border);
+  background: var(--tone-pending-bg);
+}
+.rp-grade {
+  padding: 22px 24px;
+}
+.rp-grade span {
+  display: block;
+  color: #788397;
+  font-size: 12px;
+}
+.rp-grade b {
+  display: block;
+  margin-top: 2px;
+  color: var(--tone-high);
+  font-size: 30px;
+  line-height: 1.4;
+  font-weight: 600;
+}
+.rp-verdict.tone-suspect .rp-grade b {
+  color: var(--tone-suspect);
+}
+.rp-verdict.tone-watch .rp-grade b {
+  color: var(--tone-watch);
+}
+.rp-verdict.tone-ok .rp-grade b {
+  color: var(--tone-ok);
+}
+.rp-verdict.tone-pending .rp-grade b {
+  color: var(--tone-pending);
+}
+.rp-verdict-main {
+  padding: 22px 26px;
+  border-left: 1px solid #e1e6ed;
+}
+.rp-verdict .hd {
+  font-size: 19px;
+  font-weight: 600;
   line-height: 1.6;
 }
-.report-paper :deep(.report-table th),
-.report-paper :deep(.report-table td) {
-  border: 1px solid var(--line-strong);
-  padding: 7px 10px;
-  text-align: left;
-  vertical-align: top;
+.rp-verdict .wy {
+  margin-top: 6px;
+  color: #465365;
+  font-size: 13px;
+  line-height: 1.65;
 }
-.report-paper :deep(.report-table th) {
-  background: var(--muted);
+.rp-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 24px 48px 0;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+.rp-kpi {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: 8px;
+  padding: 15px 12px;
+}
+.rp-kpi + .rp-kpi {
+  border-left: 1px solid var(--border);
+}
+.rp-kpi b {
+  font-size: 26px;
+  line-height: 1;
+  font-weight: 600;
+}
+.rp-kpi span {
+  color: #667386;
+  font-size: 12px;
+}
+.rp-sec {
+  margin: 38px 48px 0;
+  scroll-margin-top: 16px;
+}
+.rp-sec h2 {
+  margin-bottom: 17px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #cbd2dc;
+  color: #17202e;
+  font-size: 19px;
+  font-weight: 600;
+}
+.rp-two {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 258px;
+  gap: 34px;
+  align-items: start;
+}
+.rp-ol li {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 12px;
+  padding: 9px 0;
+  font-size: 14px;
+  line-height: 1.75;
+}
+.rp-ol li + li {
+  border-top: 1px solid var(--border);
+}
+.rp-ol i {
+  display: grid;
+  width: 22px;
+  height: 22px;
+  margin-top: 3px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 600;
+}
+.rp-refs {
+  margin-top: 3px;
+  color: #667386;
+  font-size: 12px;
+}
+.rp-refs b {
+  color: var(--primary);
   font-weight: 500;
-  color: var(--muted-foreground);
+}
+.rp-summary-text p {
+  color: #465365;
+  font-size: 14px;
+  line-height: 1.8;
+}
+.rp-summary-text p + p {
+  margin-top: 8px;
+}
+.rp-side {
+  padding-left: 26px;
+  border-left: 1px solid var(--border);
+}
+.rp-side h3 {
+  margin-bottom: 13px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-stackbar {
+  display: flex;
+  height: 18px;
+  margin-bottom: 13px;
+  overflow: hidden;
+  background: var(--muted);
+}
+.rp-stackbar i {
+  display: block;
+  height: 100%;
+}
+.rp-stackbar i.high {
+  background: var(--tone-high-solid);
+}
+.rp-stackbar i.suspect {
+  background: var(--tone-suspect-solid);
+}
+.rp-stackbar i.watch {
+  background: var(--tone-watch-solid);
+}
+.rp-stackbar i.ok {
+  background: var(--tone-ok-solid);
+}
+.rp-stackbar i.none {
+  background: var(--tone-pending-solid);
+}
+.rp-side ul {
+  display: grid;
+  gap: 7px;
+}
+.rp-side li {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #465365;
+  font-size: 12px;
+}
+.rp-side li b {
+  margin-left: auto;
+  color: #17202e;
+}
+.rp-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+}
+.rp-dot.high {
+  background: var(--tone-high-solid);
+}
+.rp-dot.suspect {
+  background: var(--tone-suspect-solid);
+}
+.rp-dot.watch {
+  background: var(--tone-watch-solid);
+}
+.rp-dot.ok {
+  background: var(--tone-ok-solid);
+}
+.rp-dot.none {
+  background: var(--tone-pending-solid);
+}
+.rp-charts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 42px;
+  margin-top: 26px;
+}
+.rp-chart h3 {
+  margin-bottom: 14px;
+  font-size: 14px;
+  font-weight: 600;
+}
+.rp-chart ul {
+  display: grid;
+  gap: 11px;
+}
+.rp-chart li {
+  display: grid;
+  grid-template-columns: 86px minmax(0, 1fr) 24px;
+  gap: 12px;
+  align-items: center;
+  color: #465365;
+  font-size: 12px;
+}
+.rp-chart li > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
-
-/* 打印：只留这张纸，按 A4 出，底色照印（等级标签与示波屏要看得清） */
+.rp-chart .track {
+  display: block;
+  height: 9px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: var(--muted);
+}
+.rp-chart .track i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: #3a67cf;
+}
+.rp-chart li b {
+  text-align: right;
+  font-size: 13px;
+}
+.rp-sub {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 24px 0 9px;
+  color: #17202e;
+  font-size: 15px;
+  font-weight: 600;
+}
+.rp-sub .n {
+  padding: 1px 7px;
+  border-radius: 4px;
+  background: var(--muted);
+  color: #465365;
+  font-size: 12px;
+  font-weight: 500;
+}
+.rp-tbl-wrap {
+  overflow-x: auto;
+  border: 1px solid var(--border);
+}
+.rp-table {
+  width: 100%;
+  min-width: 640px;
+  border-collapse: collapse;
+  font-size: 12px;
+  line-height: 1.65;
+}
+.rp-table th {
+  padding: 8px 11px;
+  background: #f7f8fa;
+  color: #667386;
+  font-weight: 500;
+  text-align: left;
+  white-space: nowrap;
+}
+.rp-table td {
+  padding: 10px 11px;
+  border-top: 1px solid var(--border);
+  color: #465365;
+  vertical-align: top;
+}
+.rp-table th.r,
+.rp-table td.r {
+  text-align: right;
+}
+.rp-clue-table td:first-child {
+  color: #17202e;
+}
+.rp-clue-id {
+  display: block;
+  margin-bottom: 7px;
+  color: #64758d;
+  font-size: 12px;
+}
+.rp-clue-title {
+  display: block;
+  margin-bottom: 10px;
+  color: #273952;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.65;
+}
+.rp-reason {
+  margin: 10px 0 13px;
+}
+.rp-reason summary {
+  color: var(--primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.rp-reason dl {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid #e1e7ef;
+  background: #f7f9fc;
+}
+.rp-reason dl > div {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.rp-reason dl > div + div {
+  border-top: 1px solid #e8edf3;
+}
+.rp-reason dt {
+  color: #73839b;
+}
+.rp-reason dd {
+  margin: 0;
+  color: #40536e;
+}
+.rp-opinion {
+  display: inline-block;
+  margin-right: 4px;
+  padding: 0 6px;
+  border: 1px solid var(--gold-border);
+  border-radius: 3px;
+  background: var(--gold-soft);
+  color: var(--gold-strong);
+  font-size: 12px;
+}
+.rp-fusion {
+  color: #73839b;
+}
+.rp-pairs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.rp-evidence-item {
+  margin: 0;
+  border: 1px solid #e1e6ee;
+  border-top: 2px solid #d7dfea;
+  border-radius: 6px;
+  background: #fff;
+}
+.rp-evidence-item figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 10px;
+  padding: 9px 11px;
+  border-bottom: 1px solid #e3e8f0;
+  background: #f7f9fc;
+  color: #6b7b92;
+  font-size: 12px;
+}
+.rp-evidence-item figcaption b {
+  width: 100%;
+  color: #2f4667;
+  font-weight: 500;
+}
+.rp-evidence-item blockquote {
+  margin: 0;
+  padding: 11px;
+  color: #3d4e69;
+  font-size: 13px;
+  line-height: 1.8;
+  overflow-wrap: anywhere;
+}
+.rp-review-status {
+  color: #65748b;
+  font-size: 13px;
+}
+.rp-review-status p {
+  margin-top: 4px;
+  color: #667386;
+  font-size: 12px;
+}
+.rp-relation-note {
+  margin-bottom: 13px;
+  color: #6e7c90;
+  font-size: 13px;
+}
+.rp-call {
+  padding: 15px 18px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  background: var(--muted);
+  color: #465365;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.rp-call b {
+  display: block;
+  color: #384a65;
+  font-size: 15px;
+}
+.rp-call p {
+  margin-top: 10px;
+}
+.rp-call span {
+  display: block;
+  margin-top: 8px;
+  color: #748298;
+}
+.rp-appendix {
+  margin-top: 16px;
+}
+.rp-appendix summary {
+  color: var(--primary);
+  font-size: 13px;
+  cursor: pointer;
+}
+.rp-appendix dl {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border: 1px solid #e1e7ef;
+  background: #f7f9fc;
+}
+.rp-appendix dl > div {
+  display: grid;
+  grid-template-columns: 96px 1fr;
+  gap: 12px;
+  padding: 7px 0;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.rp-appendix dt {
+  color: #73839b;
+}
+.rp-appendix dd {
+  margin: 0;
+  color: #40536e;
+  overflow-wrap: anywhere;
+}
+.rp-empty {
+  color: #667386;
+  font-size: 13px;
+}
+.rp-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 38px 48px 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: #667386;
+  font-size: 12px;
+}
+@media (max-width: 900px) {
+  .rp-head {
+    padding: 24px 22px;
+  }
+  .rp-meta {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .rp-verdict,
+  .rp-kpis,
+  .rp-sec,
+  .rp-foot {
+    margin-right: 20px;
+    margin-left: 20px;
+  }
+  .rp-two,
+  .rp-charts {
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+  .rp-side {
+    padding-top: 12px;
+    padding-left: 0;
+    border-top: 1px solid var(--border);
+    border-left: 0;
+  }
+  .rp-pairs {
+    grid-template-columns: 1fr;
+  }
+  .rp-foot {
+    flex-direction: column;
+  }
+}
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm 14mm 16mm;
+    margin: 12mm 12mm 14mm;
   }
-  .report-paper {
+  .paper {
     max-width: none;
+    margin: 0;
     border: 0;
     box-shadow: none;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
-  .report-paper > div {
+  .rp-head,
+  .rp-sec,
+  .rp-verdict,
+  .rp-kpis,
+  .rp-foot {
+    margin-right: 0;
+    margin-left: 0;
+    padding-right: 0;
+    padding-left: 0;
+  }
+  .rp-verdict {
+    margin-top: 16px;
     padding: 0;
+  }
+  .rp-back {
+    display: none;
   }
 }
 </style>

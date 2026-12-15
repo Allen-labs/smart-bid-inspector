@@ -105,7 +105,7 @@ const gradeSize = computed(() => {
       </g>
     </svg>
     <div class="relative flex max-w-full flex-col items-center gap-1 text-center leading-none" :class="onDark ? 'text-ink-text' : 'text-foreground'">
-      <span v-if="caption" class="whitespace-nowrap text-[11px] leading-tight" :class="onDark ? 'text-ink-text-dim' : 'text-muted-foreground'">{{ caption }}</span>
+      <span v-if="caption" class="whitespace-nowrap text-[12px] leading-tight" :class="onDark ? 'text-ink-text-dim' : 'text-muted-foreground'">{{ caption }}</span>
       <template v-if="large">
         <span class="font-semibold whitespace-nowrap" :style="{ color, fontSize: `${gradeSize}px` }">{{ short }}</span>
       </template>

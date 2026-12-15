@@ -160,7 +160,7 @@ defineExpose({
         <template v-for="(item, index) in items" :key="item.id">
           <li
             v-if="index === 0 || items[index - 1]?.group !== item.group"
-            class="px-2 pt-2 pb-1 text-[11px] font-medium tracking-[0.06em] text-foreground-3"
+            class="px-2 pt-2 pb-1 text-[12px] font-medium tracking-[0.06em] text-foreground-3"
           >
             {{ GROUP_LABEL[item.group] }}
           </li>

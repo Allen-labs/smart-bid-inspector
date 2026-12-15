@@ -123,6 +123,20 @@ def _retrieval(steps: list[RunStep]) -> list[dict]:
     return rows[-60:]
 
 
+
+def _retrieval_summary(retrieval: list[dict]) -> str:
+    """知识检索与公开检索分开报数：公开检索只作补证，不参与评级。"""
+    if not retrieval:
+        return "规则依据已足够，本次没有触发知识检索"
+    web = sum(1 for row in retrieval if row.get("tool") == "web.search")
+    knowledge = len(retrieval) - web
+    if web and knowledge:
+        return f"知识检索 {knowledge} 次，公开信息补证 {web} 次（不参与评级）"
+    if web:
+        return f"公开信息补证 {web} 次（不参与评级）"
+    return f"检索 {knowledge} 次"
+
+
 def _links(
     documents: list[Document],
     findings: list[Finding],
@@ -184,7 +198,7 @@ def _links(
             # 没有检索不等于检索不可用：规则给每条线索都带了法规依据，模型判断时不必再查。
             # 写清“按需检索、本次没用到”，别让人以为这一环失效了。
             "status": "done" if retrieval else "skipped",
-            "summary": f"检索 {len(retrieval)} 次" if retrieval else "规则依据已足够，本次没有触发知识检索",
+            "summary": _retrieval_summary(retrieval),
             "count": len(retrieval),
         },
         {

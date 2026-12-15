@@ -96,6 +96,8 @@ export const documentsApi = {
     api<Document>(`/projects/${projectId}/documents/${id}`, { method: 'PATCH', json: body }),
   /** 原文件地址。PDF 由后端按内联返回，浏览器直接预览；其他格式下载。 */
   fileUrl: (id: string) => `/api/documents/${id}/file`,
+  /** 解析后的正文段落，供原文对照取上下文 */
+  content: (id: string) => api<{ document_id: string; file_name: string; page_count: number; blocks: Array<{ page_no: number; kind: string; text: string }> }>(`/documents/${id}/content`),
 }
 
 export interface UploadResult {

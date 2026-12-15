@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 from dataclasses import dataclass
 
+from app.inspection import fusion
 from app.inspection import judge as judge_module
 from app.inspection import rule_state as rule_state_module
 from app.inspection.common import Draft, Loaded
@@ -36,16 +37,22 @@ class Candidate:
     hit: Hit
 
 
-def _downgrade(grade: str) -> str:
-    return "疑似风险" if grade == "重点关注" else grade
+# 投标/招标文件解析是最慢的一段（PDF 要逐页提取、扫描件还要 OCR）。
+# 文件之间互不依赖，并发解析；同时限制并发数，避免多份大 PDF 把内存打满。
+PARSE_CONCURRENCY = 3
 
 
 async def _parse_all(docs: list[Loaded]) -> None:
-    for doc in docs:
-        try:
-            doc.parsed = await asyncio.to_thread(parse, doc.path)
-        except Exception as exc:  # noqa: BLE001 - 单份失败不影响其余文件
-            doc.error = f"{type(exc).__name__}: {exc}"[:200]
+    sem = asyncio.Semaphore(PARSE_CONCURRENCY)
+
+    async def one(doc: Loaded) -> None:
+        async with sem:
+            try:
+                doc.parsed = await asyncio.to_thread(parse, doc.path)
+            except Exception as exc:  # noqa: BLE001 - 单份失败不影响其余文件
+                doc.error = f"{type(exc).__name__}: {exc}"[:200]
+
+    await asyncio.gather(*(one(doc) for doc in docs))
 
 
 async def inspect_pre(
@@ -211,17 +218,19 @@ async def inspect_pre(
             draft.citation_note = "摘录逐字出自原文"
             draft.fact = result.fact or draft.fact
             draft.evidence = [candidate.doc.evidence(unit.page_no, unit.bbox, result.quote)]
-            if result.grade == "不构成风险":
+            # 融合决策只有一份：fusion.fuse_pre（规则等级 × 模型等级 → 最终等级）
+            outcome = fusion.fuse_pre(rule_grade=rule.grade, model_grade=result.grade)
+            if outcome.rejected:
                 rejected_by_model += 1
-                draft.grade = _downgrade(rule.grade)
+                draft.grade = outcome.grade
                 draft.reason = f"规则命中，但模型认为不构成风险：{result.reason}"
                 draft.other_explanations = draft.other_explanations or result.other or "无"
                 draft.suggestion = "建议保留原条款，并在复核时说明理由。"
                 draft.confidence = 0.5
             else:
-                draft.grade = rule.grade  # 等级以规则库为准，模型不抬高等级
+                draft.grade = outcome.grade  # 等级以规则库为准，模型不抬高等级
                 disagreement = ""
-                if PRE_ORDER[result.grade] > PRE_ORDER[rule.grade]:
+                if outcome.disagreement == "higher":
                     disagreement = (
                         f"模型认为应属{result.grade}：{result.reason}；规则库定为{rule.grade}，以规则库为准。"
                     )

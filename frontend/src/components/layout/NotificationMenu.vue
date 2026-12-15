@@ -62,7 +62,7 @@ function goSettings() {
         <Bell :size="16" :stroke-width="1.75" />
         <span
           v-if="unread"
-          class="absolute -top-0.5 -right-0.5 flex min-w-[15px] items-center justify-center rounded-full bg-grade-high-solid px-1 text-[10px] leading-[15px] font-semibold text-white"
+          class="absolute -top-0.5 -right-0.5 flex min-w-[15px] items-center justify-center rounded-full bg-grade-high-solid px-1 text-[12px] leading-[15px] font-semibold text-white"
           :aria-label="`${unread} 条未读`"
         >
           {{ unread > 9 ? '9+' : unread }}

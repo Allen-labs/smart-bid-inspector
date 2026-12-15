@@ -10,7 +10,9 @@ import { computed, ref, watch } from 'vue'
 
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import MiniBars from '@/components/common/MiniBars.vue'
 import Panel from '@/components/common/Panel.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Pagination } from '@/components/ui/pagination'
@@ -58,6 +60,31 @@ const filtered = computed(() => {
 
 const paged = computed(() => filtered.value.slice((page.value - 1) * PAGE_SIZE, page.value * PAGE_SIZE))
 
+const auditStats = computed<StatBandItem[]>(() => {
+  const list = entries.value
+  const by = (outcome: AuditOutcome) => list.filter((entry) => entry.outcome === outcome).length
+  return [
+    { label: '审计记录', value: list.length, unit: '条', tone: 'primary' },
+    { label: '成功', value: by('成功'), unit: '条', tone: 'ok' },
+    { label: '未成功', value: by('未成功'), unit: '条', tone: by('未成功') ? 'suspect' : 'muted' },
+    { label: '已拒绝', value: by('已拒绝'), unit: '条', tone: by('已拒绝') ? 'high' : 'muted' },
+    { label: '操作人', value: new Set(list.map((entry) => entry.actor)).size, unit: '人' },
+  ]
+})
+
+const auditBars = computed(() =>
+  AUDIT_GROUPS.map((group) => {
+    const value = entries.value.filter((entry) => entry.group === group).length
+    return {
+      label: group,
+      value,
+      tone: 'brand' as const,
+      active: groupFilter.value === group,
+      hint: `${group}：${value} 条`,
+    }
+  }),
+)
+
 const filtersActive = computed(() => actorFilter.value !== ALL || groupFilter.value !== 'all' || keyword.value.trim().length > 0)
 
 function resetFilters() {
@@ -87,6 +114,14 @@ const OUTCOME_CLASS: Record<AuditOutcome, string> = {
     <ErrorNotice v-else-if="query.error.value" :error="query.error.value" @retry="query.refetch()" />
 
     <template v-else>
+      <StatBand :items="auditStats" />
+      <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+        <div class="min-w-0 xl:col-span-3">
+          <Panel title="按操作类型" description="点一下只看这一类">
+            <MiniBars :rows="auditBars" clickable @select="(label) => { const found = AUDIT_GROUPS.find((group) => group === label); if (found) groupFilter = groupFilter === found ? 'all' : found }" />
+          </Panel>
+        </div>
+        <div class="flex min-w-0 flex-col gap-4 xl:col-span-9">
       <!-- 筛选 -->
       <Panel flush>
         <div class="flex flex-wrap items-center gap-3 px-5 py-3.5">
@@ -189,6 +224,8 @@ const OUTCOME_CLASS: Record<AuditOutcome, string> = {
           </div>
         </template>
       </Panel>
+        </div>
+      </div>
     </template>
   </div>
 </template>

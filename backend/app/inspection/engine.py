@@ -204,6 +204,130 @@ async def execute_run(run_id: str) -> None:
             status="done" if not report.issues else "failed",
         )
 
+        # 规则命中后的确定性知识召回：按线索的法规依据 / 类别名检索已发布法规原文。
+        # 这一步不依赖模型是否愿意调用工具——只要规则出了线索，就主动去库里找对应法条，
+        # 把命中的条文与出处记进摘要和追踪；检索失败只记跳过，不拦分析。
+        knowledge_step = await recorder.start("knowledge", "知识检索（按规则依据召回）")
+        knowledge_hits: list[dict] = []
+        try:
+            from app.knowledge.recall import recall as knowledge_recall
+
+            queries: list[str] = []
+            for draft in drafts:
+                query = (draft.basis or draft.category_name or draft.title or "").strip()
+                if query and query not in queries:
+                    queries.append(query)
+            # 同一类线索通常共享法规依据：去重后最多查 12 条，避免把一次分析变成大批量检索
+            queries = queries[:12]
+            async with factory() as knowledge_session:
+                for query in queries:
+                    try:
+                        rows = await knowledge_recall(
+                            knowledge_session,
+                            query,
+                            collections=["regulation"],
+                            project_id=project_id,
+                            top_k=3,
+                        )
+                    except Exception:  # noqa: BLE001 - 单条查询失败不影响其余
+                        rows = []
+                    items = [
+                        {
+                            "title": row.get("title"),
+                            "clause_no": row.get("clause_no"),
+                            "score": row.get("score"),
+                            "text": str(row.get("text") or "")[:200],
+                        }
+                        for row in (rows or [])[:3]
+                    ]
+                    knowledge_hits.append({"query": query[:120], "items": items})
+                    await recorder.event(
+                        {
+                            "kind": "retrieve",
+                            "title": "知识检索",
+                            "summary": (
+                                f"「{query[:40]}」命中 {len(items)} 条法规原文"
+                                if items
+                                else f"「{query[:40]}」未命中已发布法规"
+                            ),
+                            "status": "ok" if items else "skipped",
+                            "tool": "knowledge.recall",
+                        }
+                    )
+            hit_count = sum(1 for hit in knowledge_hits if hit["items"])
+            summary["knowledge"] = {"queries": knowledge_hits, "hit_queries": hit_count}
+            await recorder.finish(
+                knowledge_step,
+                {"查询": len(queries), "命中查询": hit_count, "线索数": len(drafts)},
+                status="done",
+            )
+        except Exception as exc:  # noqa: BLE001 - 知识检索不可用不能影响已得出的规则结论
+            log.warning("规则命中后的知识召回失败：%s: %s", type(exc).__name__, str(exc)[:160])
+            summary["knowledge"] = {"queries": knowledge_hits, "hit_queries": 0, "note": f"知识检索不可用：{type(exc).__name__}"}
+            await recorder.finish(knowledge_step, {"说明": f"知识检索不可用：{type(exc).__name__}"}, status="skipped")
+
+        # 公开信息补证：项目允许联网且检索源可用时，按投标人名称做一次公开检索。
+        # 检索结果只作未核实线索写入摘要与追踪，不进入评分与定级；没有检索源或策略离线时如实记为跳过。
+        web_step = await recorder.start("web_supplement", "公开信息补证（全网检索）")
+        web_results: list[dict] = []
+        try:
+            from app.external import websearch
+
+            if stage != "mid":
+                await recorder.finish(web_step, {"说明": "招标文件分析不涉及投标人公开检索"}, status="skipped")
+            else:
+                web_note = ""
+                async with factory() as web_session:
+                    web_available = bool((await websearch.status(web_session)).get("available"))
+                if not web_available:
+                    web_note = "未配置可用的公开检索源或联网网关关闭，本次未做公开信息补证"
+                else:
+                    for bidder_name in list(bidders.values())[:5]:
+                        async with factory() as web_session:
+                            outcome = await websearch.web_search(
+                                bidder_name, session=web_session, project_id=project_id, count=5
+                            )
+                        hits = [
+                            {
+                                "title": str(hit.title or "")[:120],
+                                "url": str(hit.url or "")[:300],
+                                "snippet": str(hit.snippet or "")[:200],
+                                "backend": outcome.backend,
+                            }
+                            for hit in outcome.hits[:5]
+                        ]
+                        web_results.append({"bidder": bidder_name, "ok": bool(outcome.ok), "hits": hits, "error": outcome.error if not outcome.ok else ""})
+                        await recorder.event(
+                            {
+                                "kind": "retrieve",
+                                "title": "公开信息补证",
+                                "summary": (
+                                    f"「{bidder_name}」公开检索命中 {len(hits)} 条（{outcome.backend}）"
+                                    if outcome.ok
+                                    else f"「{bidder_name}」公开检索未完成：{outcome.error[:60]}"
+                                ),
+                                "status": "ok" if outcome.ok else "skipped",
+                                "tool": "web.search",
+                            }
+                        )
+                    summary["web_supplement"] = {
+                        "note": "公开检索结果只是未核实线索，不参与评级，需人工核实",
+                        "bidders": web_results,
+                    }
+                    hit_total = sum(len(item["hits"]) for item in web_results if item["ok"])
+                    await recorder.finish(
+                        web_step,
+                        {"查询": len(web_results), "命中": hit_total, "说明": f"对 {len(web_results)} 家投标人做了公开检索，命中 {hit_total} 条未核实线索；不参与评级"},
+                        status="done",
+                    )
+                if web_note:
+                    summary["web_supplement"] = {"note": web_note, "bidders": []}
+                    await recorder.finish(web_step, {"说明": web_note}, status="skipped")
+        except Exception as exc:  # noqa: BLE001 - 公开检索不可用不能影响已得出的结论
+            log.warning("公开信息补证失败：%s: %s", type(exc).__name__, str(exc)[:160])
+            summary["web_supplement"] = {"note": f"公开信息补证不可用：{type(exc).__name__}", "bidders": []}
+            await recorder.finish(web_step, {"说明": f"公开信息补证不可用：{type(exc).__name__}"}, status="skipped")
+
         # 项目级研判：把线索讲成评审人员看得懂的结论，每条推理都落到线索序号上。
         # 没有模型、或模型的推理都找不到依据时，如实写原因并退回评级理由；风险等级不受这一步影响。
         summary["judgement"] = await synthesis.run(

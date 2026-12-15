@@ -207,6 +207,15 @@ export interface Clue {
   rule_grade: RiskGrade
   model_opinion: ModelOpinion | null
   model_reason: string | null
+  /** 模型给的置信度（0–1）；没有送模型为 null */
+  model_confidence?: number | null
+  /** 规则等级与模型意见的融合说明 */
+  fusion_decision?: string | null
+  /** 规则判断理由 / 其他合理解释 / 核实建议 / 规则依据（原文口径，界面不改写） */
+  reason?: string
+  other_explanations?: string
+  suggestion?: string
+  basis?: string
   weight: ClueWeight
   /** 第一问：原文在哪里 */
   evidence: Evidence[]
@@ -418,6 +427,8 @@ export interface AnalysisRun {
   stage?: AnalysisStage
   /** 线索数：标中是线索，标前是问题条款 */
   finding_count?: number
+  /** 分析方式：rule / rule+model */
+  mode?: string
 }
 
 /* ---------------------------------- 材料 ---------------------------------- */
@@ -523,6 +534,37 @@ export interface ReportIssue {
   }>
 }
 
+/** 报告里一条线索的完整证据（原文摘录，保留原件口径） */
+export interface ReportEvidence {
+  id: string
+  bidder_name: string | null
+  file_name: string
+  page_no: number
+  quote: string
+}
+
+/** 报告里一条线索的全部细节：三问、规则依据、智能体意见与复核状态 */
+export interface ReportClue {
+  id: string
+  rule_id: string
+  category: CategoryKey
+  category_name: string
+  title: string
+  grade: RiskGrade
+  fact: string
+  reason: string
+  other_explanations: string
+  suggestion: string
+  basis: string
+  model_opinion: ModelOpinion | null
+  model_reason: string | null
+  model_confidence?: number | null
+  fusion_decision?: string | null
+  review_status: ReviewVerdictValue
+  review_note: string
+  evidence: ReportEvidence[]
+}
+
 export interface AnalysisReport {
   project: { id: string; name: string; industry: IndustryKey; procurement_mode: string }
   run_id: string
@@ -545,9 +587,47 @@ export interface AnalysisReport {
   /** 记录单 */
   record: { operator: string; reviewer: string | null; date: string | null }
   reviews: ReviewLog[]
+
+  /* ---- 以下为正式报告版面使用的完整数据（旧数据源可以没有） ---- */
+  /** 项目风险等级的一句话结论与定级依据 */
+  rating_headline?: string
+  rating_reason?: string
+  /** 项目级智能研判（要点、依据线索） */
+  judgement?: ProjectJudgement | null
+  /** 全部线索（按证据等级与类别排序，含原文证据与模型意见） */
+  clues?: ReportClue[]
+  /** 问题大类归纳（条数、最高等级、占比、涉及规则） */
+  category_rows?: Array<{ name: string; count: number; top_grade: string; share: string; rules: string }>
+  /** 按投标人涉及的线索数 */
+  bidder_counts?: Array<{ name: string; count: number }>
+  /** 关联关系四列表格 */
+  relation_columns?: string[]
+  relation_rows?: Array<Record<string, string>>
+  relation_note?: string
+  /** 复核记录（每次复核一行） */
+  review_records?: Array<Record<string, string>>
+  /** 附录 */
+  appendix?: {
+    evidence_index?: Array<Record<string, string>>
+    rules_version?: string
+    law_versions?: string[]
+  }
+  /** 本次分析的过程步骤（报告“分析过程”附录用） */
+  process?: Array<{ name: string; status: string; summary?: string }>
+  /** 封面补充字段 */
+  cover?: {
+    stage: string
+    procurement_mode: string
+    compiler: string
+    reviewer: string
+    date: string
+    materials: string
+  }
+  /** 问题大类表里的最高等级（供汇总图表用） */
+  grade_counts?: Partial<Record<RiskGrade, number>>
 }
 
-export type ReportFormat = 'docx' | 'xlsx'
+export type ReportFormat = 'docx' | 'xlsx' | 'pdf'
 
 /* ---------------------------------- 数据源 ---------------------------------- */
 

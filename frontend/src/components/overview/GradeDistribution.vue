@@ -1,126 +1,64 @@
 <script setup lang="ts">
 /**
- * 标中的风险等级分布：上面一个环图，下面五档全宽图例（名称 + 占比条 + 个数）。
- * 环上每一段是一档，段长按项目数占比；图例五档全部列出（0 也列出，不藏行）。
- * 中间的大数字是已定级项目总数。
+ * 标中风险等级分布：横向条形图，按等级从重到轻。
+ * 条形只区分等级语义，数字直接标在条尾，省掉图例；0 值不画条，避免视觉噪音。
  */
-import { computed, onMounted, ref } from 'vue'
+import { computed } from 'vue'
 
-import { gradeTone } from '@/lib/grades'
+import G2Chart from '@/components/viz/G2Chart.vue'
 import type { OverviewGradeCount } from '@/lib/types/overview'
 
 const props = defineProps<{ grades: OverviewGradeCount[] }>()
 
-const R = 52
-const STROKE = 16
-const CIRC = 2 * Math.PI * R
-
-const TONE_VAR: Record<string, string> = {
-  high: 'var(--tone-high)',
-  suspect: 'var(--tone-suspect)',
-  watch: 'var(--tone-watch)',
-  ok: 'var(--tone-ok)',
-  pending: 'var(--tone-pending)',
-}
-const TONE_SOLID: Record<string, string> = {
-  high: 'bg-grade-high-solid',
-  suspect: 'bg-grade-suspect-solid',
-  watch: 'bg-grade-watch-solid',
-  ok: 'bg-grade-ok-solid',
-  pending: 'bg-grade-pending-solid',
-}
-const TONE_TEXT: Record<string, string> = {
-  high: 'text-grade-high',
-  suspect: 'text-grade-suspect',
-  watch: 'text-grade-watch',
-  ok: 'text-grade-ok',
-  pending: 'text-grade-pending',
+/** 五档的固定顺序与颜色：与全站等级色一致 */
+const ORDER = ['重点核查', '疑似异常', '一般关注', '暂无法评级', '未发现异常']
+/** 条形统一品牌蓝，只有最重一档用风险红：颜色表达轻重，不铺满五种色 */
+const COLOR: Record<string, string> = {
+  重点核查: '#b02a23',
+  疑似异常: '#2f5bd8',
+  一般关注: '#2f5bd8',
+  暂无法评级: '#8c99a9',
+  未发现异常: '#2f5bd8',
 }
 
-const rows = computed(() => props.grades.map((item) => ({ ...item, tone: gradeTone(item.grade) })))
-const total = computed(() => rows.value.reduce((sum, row) => sum + row.count, 0))
-const risky = computed(() =>
-  rows.value.filter((row) => row.grade === '重点核查' || row.grade === '疑似异常').reduce((sum, row) => sum + row.count, 0),
+const rows = computed(() =>
+  ORDER.map((grade) => ({
+    grade,
+    count: props.grades.find((row) => row.grade === grade)?.count ?? 0,
+  })),
 )
 
-/** 每段弧的起点偏移与长度：按“重点核查 → 未发现异常”的顺序从 12 点方向顺时针排 */
-const arcs = computed(() => {
-  let offset = 0
-  return rows.value
-    .filter((row) => row.count > 0)
-    .map((row) => {
-      const length = total.value ? (row.count / total.value) * CIRC : 0
-      const arc = { ...row, length, offset }
-      offset += length
-      return arc
-    })
-})
+const total = computed(() => rows.value.reduce((sum, row) => sum + row.count, 0))
 
-const shareOf = (count: number) => (total.value ? Math.round((count / total.value) * 100) : 0)
-
-/** 进入时环从 0 长到实际长度、占比条依次长出来 */
-const grown = ref(false)
-onMounted(() => {
-  requestAnimationFrame(() => {
-    grown.value = true
-  })
-})
+const spec = computed(() => ({
+  type: 'interval',
+  data: rows.value,
+  encode: { x: 'grade', y: 'count', color: 'grade' },
+  scale: {
+    x: { domain: ORDER },
+    y: { nice: true, tickCount: 3, domainMin: 0 },
+    color: { domain: ORDER, range: ORDER.map((grade) => COLOR[grade]) },
+  },
+  coordinate: { transform: [{ type: 'transpose' }] },
+  axis: {
+    x: { title: false, labelFontSize: 12, labelFill: '#667386', tick: false, line: false },
+    y: { title: false, labelFontSize: 12, labelFill: '#8b97a8', grid: true, gridStroke: '#eef1f6', tick: false, line: false },
+  },
+  legend: false,
+  style: { radiusTopRight: 4, radiusBottomRight: 4, maxWidth: 18, fill: (d: { count: number }) => (d.count > 0 ? undefined : 'transparent') },
+  animate: { enter: { type: 'growInX' } },
+  tooltip: { title: (d: { grade: string }) => d.grade, items: [{ field: 'count', name: '项目数' }] },
+}))
 </script>
 
 <template>
-  <div class="flex h-full flex-col">
-    <!-- 环图：居中，中间是已定级总数 -->
-    <div class="relative mx-auto my-auto shrink-0">
-      <svg
-        :viewBox="`0 0 ${(R + STROKE) * 2} ${(R + STROKE) * 2}`"
-        class="size-[150px] -rotate-90"
-        role="img"
-        aria-label="风险等级分布"
-      >
-        <circle :cx="R + STROKE" :cy="R + STROKE" :r="R" fill="none" stroke="var(--border)" :stroke-width="STROKE" opacity="0.5" />
-        <circle
-          v-for="arc in arcs"
-          :key="arc.grade"
-          :cx="R + STROKE"
-          :cy="R + STROKE"
-          :r="R"
-          fill="none"
-          :stroke="TONE_VAR[arc.tone]"
-          :stroke-width="STROKE"
-          :stroke-dasharray="`${grown ? arc.length : 0} ${CIRC}`"
-          :stroke-dashoffset="-arc.offset"
-          stroke-linecap="butt"
-          class="transition-[stroke-dasharray] duration-700"
-        />
-      </svg>
-      <div class="pointer-events-none absolute inset-0 flex flex-col items-center justify-center">
-        <span class="num text-[32px] leading-none font-semibold tracking-tight text-foreground">{{ total }}</span>
-        <span class="mt-1.5 text-xs text-foreground-3">已定级项目</span>
-      </div>
-    </div>
-
-    <!-- 图例：五档全宽，名称 / 占比条 / 个数 -->
-    <ul class="mt-5 flex flex-col gap-1">
-      <li v-for="row in rows" :key="row.grade" class="flex items-center gap-2.5 rounded-sm px-2 py-2">
-        <span class="size-2 shrink-0 rounded-full" :class="TONE_SOLID[row.tone]" aria-hidden="true" />
-        <span class="w-[80px] shrink-0 truncate text-[13px] text-foreground">{{ row.grade }}</span>
-        <span class="relative block h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-muted">
-          <span
-            class="absolute inset-y-0 left-0 rounded-full transition-[width] duration-700"
-            :class="TONE_SOLID[row.tone]"
-            :style="{ width: grown ? `${shareOf(row.count)}%` : '0%' }"
-          />
-        </span>
-        <span
-          class="num w-6 shrink-0 text-right text-[15px] font-semibold tabular-nums"
-          :class="row.count ? TONE_TEXT[row.tone] : 'text-foreground-3'"
-        >{{ row.count }}</span>
+  <div v-if="total > 0" class="flex items-stretch gap-3">
+    <div class="min-w-0 flex-1"><G2Chart :spec="spec" :height="216" /></div>
+    <ul class="flex w-16 shrink-0 flex-col justify-around py-4 text-right">
+      <li v-for="row in rows" :key="row.grade" class="text-[13px] tabular-nums">
+        <span :class="row.count ? 'font-semibold text-foreground' : 'text-muted-foreground/50'">{{ row.count }}</span>
       </li>
     </ul>
-
-    <p class="mt-auto border-t border-border pt-3 text-xs leading-[1.6] text-foreground-3">
-      需要优先处理 <span class="num font-medium" :class="risky ? 'text-grade-suspect' : 'text-foreground'">{{ risky }}</span> 个
-      （重点核查与疑似异常）
-    </p>
   </div>
+  <p v-else class="py-12 text-center text-[13px] text-muted-foreground">还没有已分析的项目</p>
 </template>

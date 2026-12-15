@@ -73,16 +73,16 @@ export const GRADE_STYLE: Record<string, { text: string; bg: string; border: str
   暂无法评级: { text: 'text-grade-pending', bg: 'bg-grade-pending-bg', border: 'border-grade-pending-border', dot: 'bg-grade-pending' },
 }
 
-/** 等级的实色（色条、图谱连线用）。 */
+/** 等级的实色（色条、图谱连线用）：统一取 tokens 的语义变量，改色只改 tokens.css。 */
 export const GRADE_COLOR: Record<string, string> = {
-  重点关注: '#b42318',
-  重点核查: '#b42318',
-  疑似风险: '#b54708',
-  疑似异常: '#b54708',
-  一般关注: '#0e7090',
-  未发现异常: '#067647',
-  未发现异常线索: '#067647',
-  暂无法评级: '#475467',
+  重点关注: 'var(--tone-high-solid)',
+  重点核查: 'var(--tone-high-solid)',
+  疑似风险: 'var(--tone-suspect-solid)',
+  疑似异常: 'var(--tone-suspect-solid)',
+  一般关注: 'var(--tone-watch-solid)',
+  未发现异常: 'var(--tone-ok-solid)',
+  未发现异常线索: 'var(--tone-ok-solid)',
+  暂无法评级: 'var(--tone-pending-solid)',
 }
 
 export function gradeStyle(grade: string) {

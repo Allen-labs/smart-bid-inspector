@@ -49,7 +49,8 @@ const writeScope = (scope: string, conversationId: string): void => {
 }
 
 /** 当前会话属于哪个范围：项目编号；空串表示不限定项目 */
-const scope = ref(route.path.match(/^\/projects\/([^/]+)/)?.[1] ?? 'global')
+const projectIdOfRoute = (): string => (route.name === 'project' ? String(route.params.id ?? '') : '')
+const scope = ref(projectIdOfRoute() || 'global')
 
 /** 页面点名要问哪个项目：从项目页点“向智能体提问”时锁定，收起面板后解除 */
 const pinnedProject = ref('')
@@ -108,7 +109,7 @@ function pickProject(id: string) {
 
 /* ---------------------------------- 当前页面的项目 ---------------------------------- */
 
-const routeProjectId = computed(() => route.path.match(/^\/projects\/([^/]+)/)?.[1] ?? '')
+const routeProjectId = computed(() => projectIdOfRoute())
 
 watch(
   routeProjectId,
@@ -233,7 +234,7 @@ watch(open, (value) => {
           <div class="min-w-0 flex-1 leading-tight">
             <p class="flex items-center gap-2 text-sm font-semibold text-foreground">
               慧眼智能体
-              <span v-if="projectName" class="max-w-[160px] truncate rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground" :title="projectName">
+              <span v-if="projectName" class="max-w-[160px] truncate rounded-full bg-muted px-2 py-0.5 text-[12px] font-normal text-muted-foreground" :title="projectName">
                 {{ projectName }}
               </span>
             </p>
@@ -282,7 +283,7 @@ watch(open, (value) => {
             <option value="">不限定项目</option>
             <option v-for="item in projectsData ?? []" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select>
-          <span v-if="context" class="inline-flex min-w-0 max-w-[240px] items-center gap-1 rounded-full border border-gold-border bg-gold-soft px-2 py-0.5 text-[11px] text-gold-strong">
+          <span v-if="context" class="inline-flex min-w-0 max-w-[240px] items-center gap-1 rounded-full border border-gold-border bg-gold-soft px-2 py-0.5 text-[12px] text-gold-strong">
             <span class="truncate">{{ context.label }}</span>
             <button type="button" class="shrink-0 opacity-70 hover:opacity-100" aria-label="清除上下文" @click="context = null"><X class="size-3" :stroke-width="2" /></button>
           </span>

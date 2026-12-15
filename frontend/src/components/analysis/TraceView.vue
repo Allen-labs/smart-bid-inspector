@@ -353,7 +353,7 @@ function jump(key: TraceLink['key']) {
                   class="flex w-full items-start gap-3 rounded-sm border border-transparent px-2 py-2 text-left transition-colors duration-150 hover:border-border hover:bg-muted/40"
                   @click="emit('clue', clue.id)"
                 >
-                  <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold" :class="clue.n ? 'bg-gold-soft text-gold-strong ring-1 ring-gold-border' : 'bg-muted text-muted-foreground'">
+                  <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold" :class="clue.n ? 'bg-gold-soft text-gold-strong ring-1 ring-gold-border' : 'bg-muted text-muted-foreground'">
                     {{ clue.n ?? '·' }}
                   </span>
                   <span class="min-w-0 flex-1">

@@ -100,6 +100,7 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("PATCH", "/api/projects/{project_id}/documents/{document_id}", MATERIAL_UPLOAD),
     ("DELETE", "/api/projects/{project_id}/documents/{document_id}", MATERIAL_UPLOAD),
     ("GET", "/api/documents/{document_id}/file", FINDING_VIEW),
+    ("GET", "/api/documents/{document_id}/content", FINDING_VIEW),
     # ---- 审查运行（现有，引擎组） ----
     ("POST", "/api/projects/{project_id}/runs", RUN_START),
     ("GET", "/api/projects/{project_id}/runs", None),

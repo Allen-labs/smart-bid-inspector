@@ -141,3 +141,99 @@ def fuse(
         "弱规则命中 + 模型不足以判断 → 保持规则等级，需人工确认",
         flagged=True,
     )
+
+
+# ============================================================================
+# 运行时融合（标前 / 标中实际调用的就是这里）
+# ============================================================================
+
+# 标中的等级降序：用来决定“降一档”落到哪一档
+MID_DOWNGRADE = {"重点核查": "疑似异常", "疑似异常": "一般关注"}
+
+
+@dataclass(frozen=True)
+class PairOutcome:
+    """标中融合的结果：最终等级、融合说明、补充后的理由、置信度。"""
+
+    grade: str
+    decision: str
+    reason: str
+    confidence: float
+
+
+def fuse_pair(
+    *,
+    rule_grade: str,
+    stance: str | None,
+    confidence: float,
+    model_reason: str,
+    current_reason: str,
+    current_confidence: float,
+) -> PairOutcome:
+    """标中融合：规则等级 × 模型态度 × 置信度 → 最终等级。
+
+    与上方决策表的两条硬规则一致：
+    - 模型不能把线索抬到最高档（只有“一般关注 + 高置信支持”允许回到“疑似异常”）；
+    - 模型认为另有合理解释时只降一档，不直接撤销。
+    置信度低于 0.6 的模型意见不改变等级。
+    """
+    if stance == "支持" and confidence >= 0.6:
+        if rule_grade == "一般关注" and confidence >= 0.8:
+            return PairOutcome(
+                "疑似异常",
+                "弱规则 + 模型支持（高置信）→ 抬一档",
+                f"{current_reason} 模型研判：{model_reason}",
+                max(current_confidence, confidence),
+            )
+        return PairOutcome(
+            rule_grade,
+            "规则 + 模型支持 → 保持等级",
+            f"{current_reason} 模型研判：{model_reason}",
+            max(current_confidence, confidence),
+        )
+    if stance == "削弱" and confidence >= 0.6:
+        lower = MID_DOWNGRADE.get(rule_grade)
+        if lower:
+            return PairOutcome(
+                lower,
+                "规则命中 + 模型认为另有合理解释 → 降一档",
+                f"规则命中，但模型认为另有合理解释：{model_reason}",
+                min(current_confidence, 0.5),
+            )
+        return PairOutcome(
+            rule_grade,
+            "规则命中 + 模型认为另有合理解释 → 保持最低档",
+            "规则命中，但模型认为另有合理解释：" + model_reason,
+            min(current_confidence, 0.5),
+        )
+    return PairOutcome(
+        rule_grade,
+        "模型不足以判断 → 保持规则等级",
+        f"{current_reason} 模型认为证据不足以判断：{model_reason}",
+        current_confidence,
+    )
+
+
+@dataclass(frozen=True)
+class PreOutcome:
+    """标前融合的结果：最终等级、是否被模型否决（用于计数）、是否发生分歧。"""
+
+    grade: str
+    rejected: bool
+    disagreement: str
+
+
+def fuse_pre(*, rule_grade: str, model_grade: str | None) -> PreOutcome:
+    """标前融合：规则等级 × 模型等级（已通过引文校验）。
+
+    与上方决策表一致：
+    - 模型认为“不构成风险”时，规则等级降一级（重点关注 → 疑似风险），但不撤销线索；
+    - 模型给出更高等级时不抬高，以规则库为准，并记下分歧；
+    - 模型等级低于规则等级时，同样以规则库为准。
+    """
+    if model_grade == "不构成风险":
+        return PreOutcome(_downgrade(rule_grade), True, "")
+    order = {"重点关注": 2, "疑似风险": 1}
+    if model_grade and order.get(model_grade, 0) > order.get(rule_grade, 0):
+        return PreOutcome(rule_grade, False, "higher")
+    return PreOutcome(rule_grade, False, "")

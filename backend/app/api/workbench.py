@@ -175,6 +175,8 @@ async def overview(request: Request, session: AsyncSession = Depends(db.get_sess
                 # 标前：招标文件分析的结论与问题条款数
                 "pre_grade": _rating(pre_run) if pre_run else None,
                 "pre_finding_count": len(pre_by_run.get(pre_run.id, [])) if pre_run else 0,
+                # 各特征类别的命中线索数：总览的项目与特征矩阵按它上色
+                "trait_counts": dict(Counter(finding.category_name for finding in findings if finding.category_name)),
             }
         )
     if rows:

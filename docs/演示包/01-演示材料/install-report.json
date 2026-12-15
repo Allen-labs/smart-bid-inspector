@@ -4,7 +4,7 @@
     "project_id": "ae2413445b594b55be43fa80be4fe924",
     "slug": "01-lighting-collusion",
     "grade": "重点核查",
-    "clue_count": 13,
+    "clue_count": 15,
     "rules": [
       "B1-01",
       "B1-02",
@@ -47,8 +47,8 @@
     "name": "集团总部办公终端设备采购项目",
     "project_id": "d62ad5506df24e8990c27d2c335fd35c",
     "slug": "02-it-hidden-links",
-    "grade": "重点核查",
-    "clue_count": 3,
+    "grade": "疑似异常",
+    "clue_count": 4,
     "rules": [
       "B6-01"
     ],
@@ -68,7 +68,7 @@
     "project_id": "d0d6ee17a2d549d9b959bc960468ca6d",
     "slug": "03-property-price-pattern",
     "grade": "疑似异常",
-    "clue_count": 2,
+    "clue_count": 5,
     "rules": [
       "B1-07",
       "B3-06"

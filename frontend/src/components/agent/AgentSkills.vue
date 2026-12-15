@@ -115,7 +115,7 @@ watch(skills, (list) => {
 
       <div v-if="editing === skill.key" class="border-t border-border px-4 py-3.5">
         <label class="text-xs font-medium text-muted-foreground">提示词（拼在系统提示词后面，按这套要求作答）</label>
-        <Textarea v-model="promptDraft" rows="6" class="mt-1.5 font-mono text-[12.5px] leading-[1.7]" />
+        <Textarea v-model="promptDraft" rows="6" class="mt-1.5 font-mono text-[13px] leading-[1.7]" />
         <div class="mt-2 flex items-center justify-end gap-2">
           <Button variant="outline" size="sm" @click="editing = null">取消</Button>
           <Button

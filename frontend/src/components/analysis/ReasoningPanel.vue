@@ -118,7 +118,7 @@ async function runSearch(index: number, query: string) {
 
     <header class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 pt-4 pb-3 sm:px-6">
       <div class="flex min-w-0 items-center gap-3">
-        <BrandMark :size="32" compact :animate="state === 'ready' ? 'working' : 'idle'" />
+        <BrandMark :size="32" compact :animate="state === 'ready' ? 'working' : 'never'" />
         <div class="min-w-0">
           <h2 class="text-[15px] leading-[1.35] font-semibold tracking-[0.01em] text-foreground">智能研判</h2>
           <p class="mt-0.5 text-xs leading-5 text-muted-foreground">项目级的推理、下一步核实与检索建议；每条推理均标注依据的线索</p>
@@ -148,8 +148,8 @@ async function runSearch(index: number, query: string) {
       <!-- 推理要点 -->
       <ol v-if="tab === 'points'" class="grid gap-x-8 gap-y-4 xl:grid-cols-2" data-reasoning-points>
         <li v-for="(point, index) in synthesis?.points ?? []" :key="index" class="flex gap-3">
-          <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gold-soft text-[11.5px] font-semibold text-gold-strong">{{ index + 1 }}</span>
-          <p class="text-[13.5px] leading-[1.75] text-foreground">
+          <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-gold-soft text-[12px] font-semibold text-gold-strong">{{ index + 1 }}</span>
+          <p class="text-[13px] leading-[1.75] text-foreground">
             <template v-for="(part, partIndex) in segmentsOf(point)" :key="partIndex">
               <template v-if="part.kind === 'text'">{{ part.text }}</template>
               <Tooltip v-else-if="clueByNumber.has(part.n)">
@@ -172,7 +172,7 @@ async function runSearch(index: number, query: string) {
       <!-- 关联推理：每一组投标人身上，线索怎么连起来 -->
       <ul v-else-if="tab === 'groups'" class="grid gap-3 xl:grid-cols-2">
         <li v-for="(group, index) in synthesis?.groups ?? []" :key="index" class="rounded-sm border border-border bg-muted/30 p-3.5">
-          <p class="text-[13.5px] font-semibold leading-6 text-foreground">{{ group.parties.join(' · ') }}</p>
+          <p class="text-[13px] font-semibold leading-6 text-foreground">{{ group.parties.join(' · ') }}</p>
           <p class="mt-1.5 text-[13px] leading-[1.75] text-foreground">
             <template v-for="(part, partIndex) in splitRefs(group.chain)" :key="partIndex">
               <template v-if="part.kind === 'text'">{{ part.text }}</template>
@@ -196,8 +196,8 @@ async function runSearch(index: number, query: string) {
 
       <!-- 下一步核实 -->
       <ol v-else-if="tab === 'next'" class="grid gap-x-8 gap-y-3 xl:grid-cols-2">
-        <li v-for="(step, index) in synthesis?.next_steps ?? []" :key="index" class="flex gap-2.5 text-[13.5px] leading-[1.7] text-foreground">
-          <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[11.5px] font-medium text-primary">{{ index + 1 }}</span>
+        <li v-for="(step, index) in synthesis?.next_steps ?? []" :key="index" class="flex gap-2.5 text-[13px] leading-[1.7] text-foreground">
+          <span class="num mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full bg-primary-soft text-[12px] font-medium text-primary">{{ index + 1 }}</span>
           <span class="text-pretty">{{ step }}</span>
         </li>
         <li v-if="!(synthesis?.next_steps ?? []).length" class="text-[13px] leading-6 text-muted-foreground">本次没有待核实的事项。</li>
@@ -207,7 +207,7 @@ async function runSearch(index: number, query: string) {
       <div v-else class="flex flex-col gap-3">
         <ul class="grid gap-3 xl:grid-cols-2">
           <li v-for="(item, index) in synthesis?.search_suggestions ?? []" :key="index" class="rounded-sm border border-border px-3.5 py-3">
-            <p class="text-[13.5px] leading-6">
+            <p class="text-[13px] leading-6">
               <span v-if="item.target" class="font-semibold text-foreground">{{ item.target }}</span>
               <span v-if="item.why" class="text-muted-foreground">：{{ item.why }}</span>
             </p>
@@ -287,7 +287,7 @@ section {
   border-radius: 5px;
   background: var(--gold-soft);
   color: var(--gold-strong);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
   font-variant-numeric: tabular-nums;
   line-height: 1;

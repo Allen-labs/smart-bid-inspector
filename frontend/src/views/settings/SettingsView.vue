@@ -8,6 +8,7 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
+import PageHeader from '@/components/common/PageHeader.vue'
 import { useAuth } from '@/composables/useAuth'
 import AppShell from '@/layouts/AppShell.vue'
 import { cn } from '@/lib/utils'
@@ -50,12 +51,7 @@ if (!activeKey.value && allowed.value[0]) {
 <template>
   <AppShell>
     <div class="space-y-5">
-      <header class="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 class="text-[26px] leading-tight font-semibold tracking-tight text-foreground">配置</h1>
-          <p class="mt-1 text-[13px] text-muted-foreground">分组与权限、通知、审计与系统状态</p>
-        </div>
-      </header>
+      <PageHeader title="配置" description="人员分组与权限、通知、会话、审计记录与系统状态。" />
 
       <nav class="-mb-px flex gap-1 border-b border-border" aria-label="配置分区">
         <RouterLink

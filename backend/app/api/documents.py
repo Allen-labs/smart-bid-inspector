@@ -305,3 +305,21 @@ async def download_document(document: Document = Depends(guard_document)) -> Fil
         content_disposition_type="inline" if document.mime == "application/pdf" else "attachment",
         headers={"Cache-Control": "private, max-age=3600", "X-Content-Type-Options": "nosiff"},
     )
+
+
+@router.get("/documents/{document_id}/content")
+async def document_content(document: Document = Depends(guard_document)) -> dict:
+    """解析后的正文段落（按原文顺序）。原文对照用它在命中的证据前后取上下文，不改原件。"""
+    from app.pipeline.parsing import parse
+
+    path = Path(get_settings().data_dir, document.storage_path)
+    try:
+        parsed = await asyncio.to_thread(parse, path)
+    except Exception as exc:  # noqa: BLE001 - 读取失败说明原因，让界面能如实提示
+        raise AppError("PARSE_FAILED", "这份材料暂时无法读取正文", detail=str(exc)[:200]) from None
+    return {
+        "document_id": document.id,
+        "file_name": document.file_name,
+        "page_count": parsed.page_count,
+        "blocks": [{"page_no": block.page_no, "kind": block.kind, "text": block.text} for block in parsed.blocks if (block.text or "").strip()],
+    }

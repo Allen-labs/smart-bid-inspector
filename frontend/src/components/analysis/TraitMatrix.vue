@@ -101,7 +101,7 @@ const noun = computed(() => (props.stage === 'pre' ? '条问题条款' : '条线
         @click="onSelect(tile)"
       >
         <span class="flex w-full items-start justify-between gap-2">
-          <span class="min-w-0 truncate text-[13.5px] font-semibold" :class="tile.items.length ? 'text-foreground' : 'text-muted-foreground'">{{ tile.trait.name }}</span>
+          <span class="min-w-0 truncate text-[13px] font-semibold" :class="tile.items.length ? 'text-foreground' : 'text-muted-foreground'">{{ tile.trait.name }}</span>
           <span v-if="tile.items.length" class="num shrink-0 text-[20px] leading-none font-semibold tracking-tight" :class="GRADE_TONE[tile.top?.grade ?? ''] ?? 'text-foreground'">
             {{ tile.items.length }}
           </span>
@@ -118,13 +118,13 @@ const noun = computed(() => (props.stage === 'pre' ? '条问题条款' : '条线
         </span>
 
         <span v-if="tile.items.length" class="mt-auto flex w-full flex-wrap items-center gap-1 pt-2">
-          <span v-if="tile.statutory" class="inline-flex items-center gap-1 rounded-full border border-grade-high-border bg-grade-high-bg px-1.5 py-px text-[11px] font-medium text-grade-high">
+          <span v-if="tile.statutory" class="inline-flex items-center gap-1 rounded-full border border-grade-high-border bg-grade-high-bg px-1.5 py-px text-[12px] font-medium text-grade-high">
             <Gavel :size="10" :stroke-width="1.75" aria-hidden="true" />
             法定情形
           </span>
-          <span v-if="tile.top" class="rounded-full bg-muted px-1.5 py-px text-[11px] font-medium text-muted-foreground">{{ tile.top.grade }}</span>
+          <span v-if="tile.top" class="rounded-full bg-muted px-1.5 py-px text-[12px] font-medium text-muted-foreground">{{ tile.top.grade }}</span>
         </span>
-        <span v-else-if="tile.unanalysed" class="mt-auto inline-flex w-full items-center gap-1 pt-2 text-[11px] font-medium text-primary">
+        <span v-else-if="tile.unanalysed" class="mt-auto inline-flex w-full items-center gap-1 pt-2 text-[12px] font-medium text-primary">
           <Wrench :size="11" :stroke-width="1.75" aria-hidden="true" />
           补数据
         </span>

@@ -299,8 +299,13 @@ export interface CompareSide {
 
 export interface CompareRow {
   a: CompareSide
-  b: CompareSide
+  /** 两家比对时必有；三家并排时某家没匹配到相近段落可能为空 */
+  b: CompareSide | null
+  /** 三家并排的第三列 */
+  c?: CompareSide | null
   similarity: number
+  /** 三家并排时逐家相似度：投标人 id -> 相似度 */
+  similarities?: Record<string, number>
 }
 
 export interface CompareResult {

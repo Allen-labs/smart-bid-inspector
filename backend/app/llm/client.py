@@ -559,6 +559,20 @@ def current_context() -> RunContext | None:
     return _CTX.get()
 
 
+# 同一进程内、同一套配置（开关 / TTL / 容量）共用一份结果缓存：
+# 以前每次运行都新建空缓存，跨运行永远命中不了；现在相同输入的研判在 TTL 内可直接复用。
+_SHARED_CACHES: dict[tuple[bool, int, int], ResultCache] = {}
+
+
+def _shared_cache(cfg: "LLMSettings") -> ResultCache:
+    key = (cfg.cache_enabled, cfg.cache_ttl_s, cfg.cache_max_entries)
+    cache = _SHARED_CACHES.get(key)
+    if cache is None:
+        cache = ResultCache(cfg.cache_enabled, cfg.cache_ttl_s, cfg.cache_max_entries)
+        _SHARED_CACHES[key] = cache
+    return cache
+
+
 @contextmanager
 def run_context(
     *,
@@ -573,7 +587,7 @@ def run_context(
     cfg = settings or llm_settings()
     ctx = RunContext(
         budget=budget or Budget(cfg.budget_calls, cfg.budget_prompt_tokens, cfg.budget_completion_tokens),
-        cache=cache or ResultCache(cfg.cache_enabled, cfg.cache_ttl_s, cfg.cache_max_entries),
+        cache=cache or _shared_cache(cfg),
         events=events,
         tools=tools,
         max_tool_rounds=cfg.tools_max_rounds if max_tool_rounds is None else max_tool_rounds,

@@ -75,7 +75,7 @@ const seconds = computed(() => {
 
         <!-- 智能体参与了哪一步：有项目级结论就写明几条推理、耗时；没有就如实说明 -->
         <p v-if="synthesis" class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-5 text-muted-foreground">
-          <BrandMark :size="18" compact bare :animate="judged ? 'working' : 'idle'" />
+          <BrandMark :size="18" compact bare :animate="judged ? 'working' : 'never'" />
           <template v-if="judged">
             <span class="font-medium text-foreground">项目级智能研判</span>
             <span aria-hidden="true">·</span>

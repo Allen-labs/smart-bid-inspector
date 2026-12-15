@@ -3,7 +3,7 @@
  * 项目工作台外壳。页签三个，与主线三步一一对应：材料 → 分析 → 报告。
  * 外壳只管项目信息条、页签与页签内容的装载；材料页是本组的，分析与报告由各自的页签组件实现。
  */
-import { Archive, FolderX, LoaderCircle, MessageCircleQuestion, Play, RefreshCw, Settings2 } from '@lucide/vue'
+import { Archive, FileText, FolderX, LoaderCircle, MessageCircleQuestion, Play, RefreshCw, Settings2 } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -110,8 +110,8 @@ watch(
     </div>
 
     <template v-else-if="project.data.value">
-      <!-- 项目信息条 -->
-      <header class="panel flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 py-5">
+      <!-- 项目信息条（报告页是独立文书版面，不再重复项目抬头与页签） -->
+      <header v-if="tab !== 'report'" class="panel flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 py-5">
         <div class="min-w-0">
           <h1 class="text-[24px] leading-[1.25] font-semibold tracking-tight text-foreground">{{ project.data.value.name }}</h1>
           <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
@@ -141,14 +141,28 @@ watch(
           </div>
         </div>
         <div class="flex shrink-0 flex-col items-end gap-2">
-          <Button v-if="running" size="lg" disabled aria-live="polite">
-            <LoaderCircle :size="16" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
-            分析中{{ progress.data.value ? ` · ${progress.data.value.step_name}` : '' }}
-          </Button>
-          <Button v-else size="lg" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
-            <component :is="everAnalyzed ? RefreshCw : Play" :size="16" :stroke-width="1.75" aria-hidden="true" />
-            {{ starting ? '正在开始…' : everAnalyzed ? '重新分析' : '开始分析' }}
-          </Button>
+          <div class="flex items-center gap-2">
+            <Button v-if="running" size="sm" disabled aria-live="polite">
+              <LoaderCircle :size="15" :stroke-width="1.75" class="animate-spin" aria-hidden="true" />
+              分析中{{ progress.data.value ? ` · ${progress.data.value.step_name}` : '' }}
+            </Button>
+            <template v-else>
+              <Button v-if="everAnalyzed" variant="outline" size="sm" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
+                <RefreshCw :size="15" :stroke-width="1.75" aria-hidden="true" />
+                {{ starting ? '正在开始…' : '重新分析' }}
+              </Button>
+              <Button v-else size="sm" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
+                <Play :size="15" :stroke-width="1.75" aria-hidden="true" />
+                {{ starting ? '正在开始…' : '开始分析' }}
+              </Button>
+              <Button v-if="everAnalyzed" size="sm" as-child>
+                <RouterLink :to="`/projects/${projectId}/report`">
+                  <FileText :size="15" :stroke-width="1.75" aria-hidden="true" />
+                  查看标中报告
+                </RouterLink>
+              </Button>
+            </template>
+          </div>
           <p class="text-xs text-muted-foreground tabular-nums">
             {{ everAnalyzed ? '已完成过分析，可重新分析' : '还没有分析过' }}
           </p>
@@ -166,7 +180,7 @@ watch(
       </header>
 
       <!-- 页签：路径切换，分享出去能回到同一处 -->
-      <nav class="mt-5 flex items-center gap-1 border-b border-border" aria-label="项目页签">
+      <nav v-if="tab !== 'report'" class="mt-5 flex items-center gap-1 border-b border-border" aria-label="项目页签">
         <button
           v-for="item in PROJECT_TABS"
           :key="item.key"

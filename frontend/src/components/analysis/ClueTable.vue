@@ -81,15 +81,15 @@ const paged = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, page
             class="group cursor-pointer border-b border-border/60 transition-colors duration-150 last:border-0 hover:bg-muted/60"
             @click="emit('open', row.clue.id)"
           >
-            <td class="py-2.5 pr-3 align-top text-[12.5px] whitespace-nowrap text-muted-foreground">{{ CATEGORY_NAME[row.clue.category] }}</td>
+            <td class="py-2.5 pr-3 align-top text-[13px] whitespace-nowrap text-muted-foreground">{{ CATEGORY_NAME[row.clue.category] }}</td>
             <td class="py-2.5 pr-3 align-top">
               <span class="flex flex-wrap items-center gap-x-2 gap-y-1">
-                <span class="text-[13.5px] font-medium text-foreground group-hover:text-primary">{{ row.title }}</span>
-                <span v-if="row.clue.weight === 'statutory'" class="inline-flex items-center gap-1 text-[11px] font-medium whitespace-nowrap text-grade-high">
+                <span class="text-[13px] font-medium text-foreground group-hover:text-primary">{{ row.title }}</span>
+                <span v-if="row.clue.weight === 'statutory'" class="inline-flex items-center gap-1 text-[12px] font-medium whitespace-nowrap text-grade-high">
                   <Gavel :size="11" :stroke-width="1.75" aria-hidden="true" />
                   法定情形
                 </span>
-                <span v-if="row.clue.model_opinion" class="inline-flex items-center gap-1 text-[11px] whitespace-nowrap text-muted-foreground" :title="row.clue.model_reason ?? '模型意见'">
+                <span v-if="row.clue.model_opinion" class="inline-flex items-center gap-1 text-[12px] whitespace-nowrap text-muted-foreground" :title="row.clue.model_reason ?? '模型意见'">
                   <span class="size-1.5 rounded-full" :class="OPINION_DOT[row.clue.model_opinion]" aria-hidden="true" />
                   模型意见：{{ row.clue.model_opinion }}
                 </span>
@@ -99,7 +99,7 @@ const paged = computed(() => rows.value.slice((page.value - 1) * PAGE_SIZE, page
               <span class="block truncate">{{ row.short || '—' }}</span>
             </td>
             <td class="py-2.5 pr-3 align-top"><GradeBadge :grade="row.clue.grade" /></td>
-            <td class="py-2.5 align-top text-[12.5px] whitespace-nowrap" :class="REVIEW_TONE[row.clue.review.verdict]">{{ REVIEW_LABEL[row.clue.review.verdict] }}</td>
+            <td class="py-2.5 align-top text-[13px] whitespace-nowrap" :class="REVIEW_TONE[row.clue.review.verdict]">{{ REVIEW_LABEL[row.clue.review.verdict] }}</td>
             <td class="py-2.5 align-top">
               <button type="button" class="flex items-center" :aria-label="`查看线索：${row.title}`" @click.stop="emit('open', row.clue.id)">
                 <ChevronRight class="size-4 text-line-strong transition-colors duration-150 group-hover:text-primary" :stroke-width="1.75" aria-hidden="true" />

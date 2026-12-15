@@ -119,7 +119,7 @@ export const runsApi = {
   matrix: (projectId: string, bidderId: string, limit = 80) =>
     api<Matrix>(`/projects/${projectId}/matrix${query({ bidder: bidderId, limit })}`),
   /** 报告下载地址。format 取 docx（审查意见书）、xlsx（线索清单）、json（原始数据）。 */
-  reportUrl: (runId: string, format: 'docx' | 'xlsx' | 'json') => `/api/runs/${runId}/report?format=${format}`,
+  reportUrl: (runId: string, format: 'docx' | 'xlsx' | 'json' | 'pdf') => `/api/runs/${runId}/report?format=${format}`,
   /** 申请未脱敏导出：需要第二人确认，确认后返回带一次性凭证的下载地址。 */
   requestRawExport: (runId: string) =>
     api<{ approval_id: string | null; url: string | null }>(`/runs/${runId}/export-raw`, { method: 'POST' }),

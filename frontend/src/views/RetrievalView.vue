@@ -15,7 +15,9 @@ import { ApiError } from '@/lib/api'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
+import MiniBars from '@/components/common/MiniBars.vue'
 import Panel from '@/components/common/Panel.vue'
+import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import CredentialDialog from '@/components/retrieval/CredentialDialog.vue'
 import ManualQueryDialog from '@/components/retrieval/ManualQueryDialog.vue'
 import RefreshPlansPanel from '@/components/retrieval/RefreshPlansPanel.vue'
@@ -111,6 +113,28 @@ const statusCounts = computed<Record<StatusFilter, number>>(() => {
   for (const source of sources.value) counts[source.status] += 1
   return counts
 })
+
+const retrievalStats = computed<StatBandItem[]>(() => {
+  if (!platform.value) return []
+  return [
+    { label: '检索源', value: sources.value.length, unit: '个', tone: 'primary' },
+    { label: '可用', value: statusCounts.value.available, unit: '个', tone: statusCounts.value.available ? 'ok' : 'muted' },
+    { label: '需要凭据', value: statusCounts.value.needs_credentials, unit: '个', tone: statusCounts.value.needs_credentials ? 'suspect' : 'muted' },
+    { label: '只能人工查询', value: statusCounts.value.manual, unit: '个' },
+    { label: '已停用', value: statusCounts.value.disabled, unit: '个', tone: 'muted' },
+    { label: '检索记录', value: records.value.length, unit: '条' },
+  ]
+})
+
+const sourceBars = computed(() =>
+  (['available', 'needs_credentials', 'manual', 'disabled'] as const).map((key) => ({
+    label: STATUS_LABEL[key],
+    value: statusCounts.value[key],
+    tone: (key === 'available' ? 'ok' : key === 'needs_credentials' ? 'suspect' : key === 'disabled' ? 'muted' : 'brand') as 'ok' | 'suspect' | 'muted' | 'brand',
+    active: statusFilter.value === key,
+    hint: `${STATUS_LABEL[key]}：${statusCounts.value[key]} 个`,
+  })),
+)
 
 const statusOptions = computed<SegmentOption[]>(() => [
   { value: 'all', label: '全部', count: statusCounts.value.all },
@@ -271,8 +295,19 @@ const updateMutation = useMutation({
       <ErrorNotice v-else-if="platformQuery.error.value" :error="platformQuery.error.value" @retry="platformQuery.refetch()" />
 
       <template v-else-if="platform">
-        <!-- 全网检索：检索能力状态 + 按投标人检索 -->
-        <WebSearchPanel />
+        <StatBand :items="retrievalStats" />
+
+        <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
+          <div class="min-w-0 xl:col-span-3">
+            <Panel title="检索源构成" description="点一下只看这一类">
+              <MiniBars :rows="sourceBars" clickable @select="(label) => { const found = (['available','needs_credentials','manual','disabled'] as const).find((k) => STATUS_LABEL[k] === label); if (found) statusFilter = statusFilter === found ? 'all' : found }" />
+            </Panel>
+          </div>
+          <div class="min-w-0 xl:col-span-9">
+            <!-- 全网检索：检索能力状态 + 按投标人检索 -->
+            <WebSearchPanel />
+          </div>
+        </div>
 
         <!-- 联网开关 + 当前模式 + 三个状态数 -->
         <section class="panel flex flex-col gap-5 px-5 py-4 xl:flex-row xl:items-center xl:justify-between" aria-label="联网开关与检索源状态">
@@ -291,7 +326,7 @@ const updateMutation = useMutation({
                   当前{{ policy.mode_name || '策略' }}<template v-if="policy.updated_by"> · 由 {{ policy.updated_by }} 设置</template>
                 </span>
               </p>
-              <p class="mt-0.5 max-w-[34rem] text-[12.5px] leading-[1.65] text-muted-foreground">
+              <p class="mt-0.5 max-w-[34rem] text-[13px] leading-[1.65] text-muted-foreground">
                 关掉后，所有自动检索停止，分析只用本地材料，缺的数据在结果里标成未分析；打开后，配好凭据的检索源随分析自动取数；只能人工查询的检索源始终靠人工登记。放宽联网要第二人确认。
               </p>
               <!-- 放宽待确认：如实显示，不把「申请了」说成「已生效」 -->

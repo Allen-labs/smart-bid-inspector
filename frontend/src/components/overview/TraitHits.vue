@@ -67,7 +67,7 @@ onMounted(() => {
     <div class="grid grid-cols-1 gap-x-8 gap-y-5 xl:grid-cols-12" data-overview-categories>
       <section v-for="column in columns" :key="column.key" class="min-w-0" :class="column.key === 'mid' ? 'xl:col-span-7' : 'xl:col-span-5'" :aria-label="`${column.short}特征命中`">
         <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3 class="text-[13.5px] font-semibold text-foreground">
+          <h3 class="text-[13px] font-semibold text-foreground">
             {{ column.short }}<span class="ml-1.5 font-normal text-muted-foreground">{{ column.name }}</span>
           </h3>
           <p class="text-xs leading-5 text-muted-foreground">
