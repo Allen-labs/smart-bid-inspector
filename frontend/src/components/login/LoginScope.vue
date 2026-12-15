@@ -10,7 +10,7 @@ import { onBeforeUnmount, onMounted, ref } from 'vue'
 
 const CHAIN = [
   { title: '规则库', desc: '55 条比对规则', icon: SlidersHorizontal, bg: '#edf1fd', fg: '#2f5bd8' },
-  { title: '知识库', desc: '20 部法规 · 115 条原文', icon: BookOpen, bg: '#e6f5fb', fg: '#0b7a9c' },
+  { title: '知识库', desc: '19 部法规 · 115 条原文', icon: BookOpen, bg: '#e6f5fb', fg: '#0b7a9c' },
   { title: '实体图谱', desc: '股权、人员与地址', icon: LinkIcon, bg: '#f1edfd', fg: '#6b46c1' },
   { title: '智能体', desc: '逐条意见与依据', icon: Bot, bg: '#fdf5e6', fg: '#a06a12' },
   { title: '全网检索', desc: '公开信息补证', icon: Globe, bg: '#e8f6ee', fg: '#0a7950' },

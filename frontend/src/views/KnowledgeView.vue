@@ -147,7 +147,7 @@ function openItem(item: KnowledgeItem) {
 const statLine = computed(() => {
   const rows = countsQuery.data.value ?? []
   const sum = (keys: string[]) => rows.filter((row) => keys.includes(row.key)).reduce((s, row) => s + row.count, 0)
-  // 法规库随系统装入 20 部、115 条原文；知识库里的法规条目是 19 部（其中 1 部已废止）
+  // 法规库随系统装入 19 部、115 条原文（其中 1 部已废止）
   return { internal: sum(['document', 'company', 'policy']), regulation: sum(['regulation']), clauses: 115 }
 })
 
@@ -199,7 +199,7 @@ function onPickCollection(label: string): void {
           <Panel title="知识构成" description="点一下切换分类">
             <MiniBars :rows="collectionBars" clickable @select="onPickCollection" />
             <p class="mt-3 border-t border-border pt-3 text-xs leading-[1.65] text-muted-foreground">
-              法规随系统装入，共 20 部、115 条原文；知识库内 19 部，其中 1 部已废止仍可查阅。
+              法规随系统装入，共 19 部、115 条原文；其中 1 部已废止仍可查阅。
             </p>
           </Panel>
 
