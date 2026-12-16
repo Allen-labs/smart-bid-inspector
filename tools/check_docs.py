@@ -9,7 +9,7 @@
 2. 代码围栏成对出现
 3. 表格各行（忽略转义竖线）列数一致
 4. 相对链接/图片路径存在（跳过 http、https、mailto、锚点与代码块）
-5. 不包含已废弃的旧文档/旧路演路径
+5. 不包含已废弃的旧文档路径
 
 退出码：有任一问题为 1，否则为 0。
 """
@@ -22,11 +22,9 @@ from pathlib import Path
 from urllib.parse import unquote
 
 REPO = Path(__file__).resolve().parents[1]
-SKIP_PARTS = {".git", "node_modules", ".venv", "venv", "dist", "__pycache__", "release"}
+SKIP_PARTS = {".git", "node_modules", ".venv", "venv", "dist", "__pycache__"}
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 STALE = (
-    "docs/ppt/",
-    "docs/演示包",
     "docs/需求清单与实现状态.md",
     "docs/同类产品对比.md",
     "docs/接口与数据契约.md",

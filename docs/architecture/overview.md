@@ -102,4 +102,4 @@
 - 接口与数据契约：[`interface-and-data-contract.md`](interface-and-data-contract.md)
 - 能力状态与边界：[`../product/implementation-status.md`](../product/implementation-status.md)
 - 部署与排障：[`../operations/deployment.md`](../operations/deployment.md)、[`../operations/troubleshooting.md`](../operations/troubleshooting.md)
-- 路演工具链：[`../roadshow/README.md`](../roadshow/README.md)
+- 使用与运维：[`../operations/troubleshooting.md`](../operations/troubleshooting.md)

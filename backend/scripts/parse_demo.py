@@ -19,7 +19,7 @@ from app.pipeline.requirements import Lexicon, extract  # noqa: E402
 
 REPO = BACKEND.parent
 # 样本目录：工程外的原始材料目录（招标文件、投标文件）
-SAMPLES = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "testdata" / "roadshow" / "01-lighting-collusion"
+SAMPLES = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "testdata" / "files"
 PACK = REPO / "packs" / "lighting-maintenance" / "lexicon" / "requirements.yaml"
 
 

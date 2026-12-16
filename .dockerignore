@@ -7,7 +7,6 @@ backend/**/__pycache__
 frontend/node_modules
 frontend/dist
 docs
-release
 tools
 **/*.pyc
 **/.pytest_cache

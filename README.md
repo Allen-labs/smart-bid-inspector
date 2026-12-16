@@ -59,11 +59,10 @@ python scripts/stop.py
 ├─ config/                   模型提供方与路由配置（不含密钥）
 ├─ packs/                    领域包：规则与词典
 ├─ deploy/                   生产部署配置：nginx、SearXNG、环境变量模板
-├─ docs/                     产品、架构、运维与路演文档
+├─ docs/                     产品、架构与运维文档
 ├─ scripts/                  跨平台入口：start / stop / build / test / dev / backup / restore / clean
-├─ testdata/                 自动化测试样本与四组路演构造材料
-├─ tools/                    性能与截图工具、文档检查、roadshow 路演工具链
-├─ release/                  可再生成的路演交付物（Git 忽略，仅保留 README）
+├─ testdata/                 自动化测试样本与答案表
+├─ tools/                    截图、性能基线与文档检查工具
 ├─ Dockerfile
 ├─ docker-compose.yml
 ├─ docker-compose.prod.yml
@@ -106,10 +105,7 @@ python backend/scripts/check_copy.py                    # 用语检查：失败�
 python backend/scripts/check_template_refs.py           # 前端模板引用检查
 python tools/check_docs.py                              # 文档链接与结构检查
 cd frontend && npm test                                 # 前端 Vitest
-python -m pytest tools/roadshow/tests                   # 路演工具链自测（环境需含 python-pptx、Pillow 等依赖）
 ```
-
-更完整的验收与路演前检查见 [`docs/operations/demo-runbook.md`](docs/operations/demo-runbook.md)。
 
 ## 文档导航
 
@@ -117,7 +113,6 @@ python -m pytest tools/roadshow/tests                   # 路演工具链自测�
 - 产品与需求：[`docs/product/implementation-status.md`](docs/product/implementation-status.md)、[`docs/product/requirements-traceability.md`](docs/product/requirements-traceability.md)
 - 架构与契约：[`docs/architecture/overview.md`](docs/architecture/overview.md)、[`docs/architecture/interface-and-data-contract.md`](docs/architecture/interface-and-data-contract.md)
 - 部署与排障：[`docs/operations/deployment.md`](docs/operations/deployment.md)、[`docs/operations/troubleshooting.md`](docs/operations/troubleshooting.md)
-- 路演交付：[`docs/roadshow/README.md`](docs/roadshow/README.md)
 
 ## 安全与边界
 
@@ -125,4 +120,4 @@ python -m pytest tools/roadshow/tests                   # 路演工具链自测�
 - 上传文件按扩展名、数量与大小校验，流式落盘并按内容哈希去重，存储路径由服务端生成。
 - 模型引文必须逐字出现在原文中，否则不采用模型意见、不改变等级；知识召回严格匹配法规名称与条款，无命中不返回无关条文。
 - 来源为公开网页的结果只保存为未核实候选，未经人工确认不得写入外部事实，也不参与实体图谱与风险等级计算。
-- 四组路演材料为构造数据，用于验证系统在四类典型场景下的行为，不代表客户生产案例；未经过第三方准确率评测，不对外宣称准确率数字。
+- 测试与验收材料为构造数据，不代表客户生产案例；未经过第三方准确率评测，不对外宣称准确率数字。

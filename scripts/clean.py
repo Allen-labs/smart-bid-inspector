@@ -5,7 +5,7 @@
 - data/tmp 目录（截图、性能测点等临时输出）
 
 明确不触碰：data/uploads、data/kb、data/graph、data/models、数据库文件、.venv、
-frontend/node_modules、release、任何用户材料与配置。
+frontend/node_modules、任何用户材料与配置。
 
 用法：
     python scripts/clean.py
@@ -21,7 +21,7 @@ import sys
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
-PRUNE_DIRS = {"node_modules", ".venv", "venv", ".git", "release", "data"}
+PRUNE_DIRS = {"node_modules", ".venv", "venv", ".git", "data"}
 CACHE_DIRS = {"__pycache__", ".pytest_cache", ".ruff_cache", ".vite"}
 TMP = REPO / "data" / "tmp"
 
@@ -73,7 +73,7 @@ def main() -> int:
             shutil.rmtree(path)
         elif path.exists() or path.is_symlink():
             path.unlink()
-    print(f"{'计划' if args.dry_run else '已'}清理 {len(items)} 项；未触碰上传原件、数据库、知识库、图库、模型缓存与 release。")
+    print(f"{'计划' if args.dry_run else '已'}清理 {len(items)} 项；未触碰上传原件、数据库、知识库、图库与模型缓存。")
     return 0
 
 

@@ -7,8 +7,8 @@
 
 | 路径 | 作用 |
 | --- | --- |
-| `/opt/smart-bid-inspector` | 代码（从 git bundle 或 GitHub 克隆） |
-| `/opt/smart-bid-inspector/.env` | 生产环境变量，权限 600，不进版本管理 |
+| `<部署目录>` | 代码（从 git bundle 或 GitHub 克隆） |
+| `<部署目录>/.env` | 生产环境变量，权限 600，不进版本管理 |
 | `/etc/nginx/sites-enabled/bid.apihub.chat.conf` | 本站的 server 块 |
 | `/etc/letsencrypt/live/apihub.chat/` | 共用证书（含 www） |
 | Docker 卷 `inspector-db` / `inspector-data` | 数据库与运行数据 |
@@ -16,7 +16,7 @@
 ## 首次部署
 
 ```bash
-cd /opt/smart-bid-inspector
+cd <部署目录>
 cp deploy/.env.production.example .env
 # 填入 POSTGRES_PASSWORD、INSPECTOR_SECRET_KEY、LLM_*（密钥只写在这里）
 chmod 600 .env
@@ -34,7 +34,7 @@ nginx -t && systemctl reload nginx
 ## 更新
 
 ```bash
-cd /opt/smart-bid-inspector
+cd <部署目录>
 git pull            # 或重新导入 bundle
 docker compose -f docker-compose.prod.yml up -d --build
 ```

@@ -57,7 +57,7 @@ docker compose up -d --build
 ### 3.2 首次部署
 
 ```bash
-cd /opt/smart-bid-inspector
+cd <部署目录>
 cp deploy/.env.production.example .env
 # 填写 POSTGRES_PASSWORD、INSPECTOR_SECRET_KEY、LLM_*、HF_ENDPOINT 等
 chmod 600 .env
@@ -72,7 +72,7 @@ docker compose -f docker-compose.prod.yml up -d --build
 ### 3.3 更新与回滚
 
 ```bash
-cd /opt/smart-bid-inspector
+cd <部署目录>
 git fetch --all --prune
 git checkout master
 git pull --ff-only
@@ -113,11 +113,10 @@ docker run --rm -v inspector-data:/data -v "$PWD":/out alpine \
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` / `LLM_MODEL_BACKUP` | 模型网关 | 密钥只放 `.env` |
 | `HF_ENDPOINT` / `HF_HOME` / `XDG_CACHE_HOME` | 嵌入模型下载与缓存 | 容器内缓存写入数据卷 |
 
-## 5. 发布物与数据边界
+## 5. 数据与运行边界
 
-- `release/` 保存可再生成的路演 PPT、PDF、视频与冻结 ZIP，被 `.gitignore` 忽略，只跟踪 `release/README.md`；不要把生成物提交到 Git。
 - 生产上传原件、数据库与模型缓存不在仓库内；不要用 `scripts/clean.py` 或手工删除数据卷。
-- 四组路演项目为构造材料；生产环境不启用 fixtures，不自动载入内置项目。
+- 生产环境不启用 fixtures，不自动载入内置测试项目。
 
 ## 6. 部署检查清单
 

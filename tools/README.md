@@ -1,6 +1,6 @@
 # 工具说明
 
-本目录放跨模块的开发、检查与路演工具。脚本均从仓库根目录运行；个人密钥、账号密码只通过环境变量或命令行交互提供，不写入仓库。
+本目录放跨模块的开发、检查与性能工具。脚本均从仓库根目录运行；个人密钥、账号密码只通过环境变量或命令行交互提供，不写入仓库。
 
 ## 1. 页面截图 `tools/shot.mjs`
 
@@ -25,7 +25,7 @@ node tools/perf-baseline.mjs --base http://127.0.0.1:8765 \
   --project-id <有已完成分析的项目ID> --runs 5 --out data/tmp/performance.json
 ```
 
-项目 ID 也可通过 `SBI_PROJECT_ID` 传入；结果写入 `data/tmp/performance.json`，不要直接写入冻结包。
+项目 ID 也可通过 `SBI_PROJECT_ID` 传入；结果写入 `data/tmp/performance.json`。
 
 ## 3. 文档检查 `tools/check_docs.py`
 
@@ -35,17 +35,7 @@ node tools/perf-baseline.mjs --base http://127.0.0.1:8765 \
 python tools/check_docs.py
 ```
 
-## 4. 路演工具链 `tools/roadshow/`
-
-唯一的路演证据、PPT 生成、配套文档、故事板、冻结打包与 QA 工具链。详细规则与重建顺序见 [`../docs/roadshow/README.md`](../docs/roadshow/README.md)。
-
-- 事实源：`tools/roadshow/evidence_snapshot.json`；陈述映射：`claims_register.json`。
-- 生成交付目录：`release/<日期>/`（Git 忽略，仅 `release/README.md` 入库）。
-- 输入材料：`testdata/roadshow/`；截图源：`tools/roadshow/screenshots/`。
-- 运行测试：`python -m pytest tools/roadshow/tests`（环境需包含 python-pptx、Pillow、pytest 及 PPT 渲染依赖）。
-- 模板约束：主路演与技术附录只读继承仓库目录上两级的 `竞赛前提示事项.pptx`，按 `master_baseline.json` 校验 SHA-256，不得替换或修改母版。
-
-## 5. 本地临时产物
+## 4. 本地临时产物
 
 - 截图默认写入 `data/tmp/shots/`；性能结果默认 `data/tmp/performance.json`。
-- `scripts/clean.py` 会清理 `data/tmp/` 与各类可重建缓存（`__pycache__`、`.pytest_cache`、`.ruff_cache`、`.vite`、构建临时目录），不会删除上传原件、数据库、知识库、图库、模型缓存或 `release/`。
+- `scripts/clean.py` 会清理 `data/tmp/` 与各类可重建缓存（`__pycache__`、`.pytest_cache`、`.ruff_cache`、`.vite`、构建临时目录），不会删除上传原件、数据库、知识库、图库与模型缓存。

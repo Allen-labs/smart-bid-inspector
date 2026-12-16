@@ -13,8 +13,4 @@ __pycache__/
 # 密钥与本地配置
 .env
 config/llm.probe.json
-# 生成型发布物不进入 Git，只保留 release/README.md
-/release/*
-!/release/README.md
-testdata/roadshow/install-report.json
 
