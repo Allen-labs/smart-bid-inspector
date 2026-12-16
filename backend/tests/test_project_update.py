@@ -5,6 +5,11 @@
 
 from __future__ import annotations
 
+from sqlalchemy import select
+
+from app.audit.models import AuditLog
+from app.core import db
+
 
 async def _create(client, name: str = "2026 年路灯养护项目") -> str:
     created = await client.post("/api/projects", json={"name": name, "jurisdiction": "gov"})
@@ -78,3 +83,68 @@ async def test_patch_requires_configure_permission(client, login_as):
 
     # 数据范围本身是放行的：能读项目，只是改不了
     assert (await client.get(f"/api/projects/{project_id}")).status_code == 200
+
+
+async def test_analysis_switches_defaults_update_and_invalid_combination(client):
+    created = await client.post(
+        "/api/projects",
+        json={"name": "分析开关默认值", "industry": "lighting", "group_name": "初始分组"},
+    )
+    assert created.status_code == 201, created.text
+    body = created.json()
+    assert body["model_judgement_enabled"] is True
+    assert body["rule_analysis_enabled"] is True
+    assert body["knowledge_recall_enabled"] is True
+
+    rejected = await client.post(
+        "/api/projects",
+        json={"name": "非法分析组合", "rule_analysis_enabled": False},
+    )
+    assert rejected.status_code == 422
+    assert "规则分析" in rejected.text and "模型" in rejected.text
+
+    project_id = body["id"]
+    updated = await client.patch(
+        f"/api/projects/{project_id}",
+        json={
+            "industry": "it_equipment",
+            "group_name": "  集团采购评审  ",
+            "rule_analysis_enabled": False,
+            "model_judgement_enabled": False,
+            "knowledge_recall_enabled": False,
+        },
+    )
+    assert updated.status_code == 200, updated.text
+    saved = updated.json()
+    assert saved["industry"] == "it_equipment"
+    assert saved["group_name"] == "集团采购评审"
+    assert saved["rule_analysis_enabled"] is False
+    assert saved["model_judgement_enabled"] is False
+    assert saved["knowledge_recall_enabled"] is False
+
+    invalid = await client.patch(
+        f"/api/projects/{project_id}", json={"model_judgement_enabled": True}
+    )
+    assert invalid.status_code == 422
+    unchanged = (await client.get(f"/api/projects/{project_id}")).json()
+    assert unchanged["rule_analysis_enabled"] is False
+    assert unchanged["model_judgement_enabled"] is False
+
+    factory = db.session_factory()
+    async with factory() as session:
+        entry = (
+            await session.execute(
+                select(AuditLog)
+                .where(AuditLog.action == "project.update", AuditLog.object_id == project_id)
+                .order_by(AuditLog.at.desc())
+            )
+        ).scalars().first()
+        assert entry is not None
+        assert entry.before["industry"] == "lighting"
+        assert entry.before["group_name"] == "初始分组"
+        assert entry.before["rule_analysis_enabled"] is True
+        assert entry.after["industry"] == "it_equipment"
+        assert entry.after["group_name"] == "集团采购评审"
+        assert entry.after["rule_analysis_enabled"] is False
+        assert entry.after["model_judgement_enabled"] is False
+        assert entry.after["knowledge_recall_enabled"] is False

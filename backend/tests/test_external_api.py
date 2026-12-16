@@ -218,12 +218,32 @@ async def test_network_policy_read_and_write(client):
     assert tightened.json()["mode"] == "offline" and tightened.json()["inherited"] is False
     assert (await client.get(f"/api/projects/{project_id}/network-policy")).json()["mode"] == "offline"
 
+    # offline -> restricted 是回到全局允许的范围内，不是相对项目当前值的违规放宽
+    widened = await client.put(f"/api/projects/{project_id}/network-policy", json={"mode": "restricted"})
+    assert widened.status_code == 200, widened.text
+    assert widened.json()["mode"] == "restricted"
+
     # 项目不能比全局更宽；未知模式 422；未知项目 404
     too_wide = await client.put(f"/api/projects/{project_id}/network-policy", json={"mode": "online"})
     assert too_wide.status_code == 422
     bad_mode = await client.put("/api/network/policy", json={"mode": "opened"})
     assert bad_mode.status_code == 422
     assert (await client.get("/api/projects/not-exist/network-policy")).status_code == 404
+
+    global_offline = await client.put("/api/network/policy", json={"mode": "offline"})
+    assert global_offline.status_code == 200, global_offline.text
+    exceeds_offline = await client.put(
+        f"/api/projects/{project_id}/network-policy", json={"mode": "restricted"}
+    )
+    assert exceeds_offline.status_code == 422
+    # 直接恢复夹具状态：offline -> restricted 的 API 放宽可能需要第二人审批，不能把全局离线留给后续用例。
+    from app.external.models import GLOBAL_POLICY_ID, NET_RESTRICTED, NetworkPolicy
+
+    factory = db.session_factory()
+    async with factory() as session:
+        policy = await session.get(NetworkPolicy, GLOBAL_POLICY_ID)
+        policy.mode = NET_RESTRICTED
+        await session.commit()
 
 
 async def test_assistance_request_provide_and_resolve(client):

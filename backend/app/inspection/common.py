@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from app.models import new_id
 from app.schemas.document import ParsedDocument
 
 
@@ -97,3 +98,5 @@ class Draft:
     # 线索从哪来：document（投标文件比对）、external（企业登记与历史投标等外部事实）。
     # 外部事实的“合理解释”是固定的，不送模型逐条研判，只参与项目级研判。
     origin: str = "document"
+    # 放在末尾以保持既有位置参数兼容。最终 Finding 原样使用，报告映射不依赖列表位置或标题。
+    finding_id: str = field(default_factory=new_id)

@@ -13,7 +13,6 @@ import { toast } from 'vue-sonner'
 
 import EmptyState from '@/components/common/EmptyState.vue'
 import MiniBars from '@/components/common/MiniBars.vue'
-import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
@@ -91,19 +90,6 @@ const stageOptions = computed<SegmentOption[]>(() => [
   { value: 'pre', label: STAGE_LABEL.pre, count: library.value?.counts.pre ?? 0 },
   { value: 'mid', label: STAGE_LABEL.mid, count: library.value?.counts.mid ?? 0 },
 ])
-
-const ruleStats = computed<StatBandItem[]>(() => {
-  const lib = library.value
-  if (!lib) return []
-  const statutory = lib.items.filter((rule) => rule.statutory).length
-  return [
-    { label: '规则总数', value: lib.total, unit: '条', tone: 'primary' },
-    { label: '招标文件规则', value: lib.counts.pre, unit: '条' },
-    { label: '投标文件规则', value: lib.counts.mid, unit: '条' },
-    { label: '已停用', value: lib.counts.disabled, unit: '条', tone: lib.counts.disabled ? 'suspect' : 'muted' },
-    { label: '法定情形', value: statutory, unit: '条' },
-  ]
-})
 
 /** 近期命中前几名：直接看哪些规则最常出线索；全为 0 时退回按类别规则数展示 */
 const ruleBars = computed(() => {
@@ -252,8 +238,6 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
           </Button>
         </template>
       </PageHeader>
-
-      <StatBand v-if="ruleStats.length" :items="ruleStats" />
 
       <!-- 加载骨架 -->
       <template v-if="libraryQuery.isPending.value">

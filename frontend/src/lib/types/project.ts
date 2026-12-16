@@ -24,8 +24,12 @@ export interface Project {
   owner_id?: string | null
   reviewer_id?: string | null
   is_sample?: boolean
-  /** 本次项目分析是否用模型研判；默认开 */
+  /** 下一次运行是否执行自动规则分析；默认开 */
+  rule_analysis_enabled?: boolean
+  /** 下一次运行是否用模型逐条复核并做项目归纳；默认开 */
   model_judgement_enabled?: boolean
+  /** 下一次运行是否召回法规知识，并开放模型法规检索工具；默认开 */
+  knowledge_recall_enabled?: boolean
   archived_at?: string | null
 }
 
@@ -35,6 +39,9 @@ export interface ProjectCreate {
   jurisdiction: Jurisdiction
   industry?: string | null
   group_name?: string | null
+  rule_analysis_enabled?: boolean
+  model_judgement_enabled?: boolean
+  knowledge_recall_enabled?: boolean
 }
 
 export interface ProjectUpdate {
@@ -47,8 +54,12 @@ export interface ProjectUpdate {
   industry?: string | null
   /** 归口分组：列表与页头显示用 */
   group_name?: string | null
-  /** 模型研判开关：关掉只跑规则比对 */
+  /** 自动规则分析开关；关闭时也必须关闭模型研判 */
+  rule_analysis_enabled?: boolean
+  /** 模型研判开关：控制标前/标中逐条复核与项目归纳 */
   model_judgement_enabled?: boolean
+  /** 法规知识召回开关：同时控制确定性召回与模型法规检索工具 */
+  knowledge_recall_enabled?: boolean
   archived?: boolean
 }
 

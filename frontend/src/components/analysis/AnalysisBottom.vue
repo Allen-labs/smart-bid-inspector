@@ -1,10 +1,9 @@
 <script setup lang="ts">
-/**
- * 分析页尾部两栏：左边“分析覆盖”（已核 / 缺资料），右边“分析过程”（这次运行的实际步骤与耗时）。
- * 数据全部来自本次分析结果与追踪记录，无依据的排除结论不写入。
- */
+/** 分析覆盖与过程：浅色高对比；加载、空记录、错误分别表达，说明只出现一次。 */
 import { computed } from 'vue'
 
+import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import { Skeleton } from '@/components/ui/skeleton'
 import { categoryLabel } from '@/lib/grades'
 import type { CategoryCoverage, MissingData } from '@/lib/types/analysis'
 import type { TraceStep } from '@/lib/types/trace'
@@ -13,9 +12,12 @@ const props = defineProps<{
   coverage: CategoryCoverage[]
   missing: MissingData[]
   steps: TraceStep[] | null
+  stepsLoading?: boolean
+  stepsError?: unknown
   excludedCount?: number
   excludedNotes?: string[]
 }>()
+const emit = defineEmits<{ retry: [] }>()
 
 const STEP_NAME: Record<string, string> = { rate: '确定风险等级' }
 const AGENT_STEPS = new Set(['judge', 'fuse', 'synthesize'])
@@ -32,6 +34,7 @@ const rows = computed(() =>
   })),
 )
 const unanalysed = computed(() => rows.value.filter((row) => !row.ok))
+const notes = computed(() => [...new Set((props.excludedNotes ?? []).map((note) => note.trim()).filter(Boolean))])
 const span = computed(() => {
   const steps = props.steps ?? []
   if (steps.length < 2) return 0
@@ -46,7 +49,6 @@ function duration(ms: number | null | undefined): string {
   return ms >= 1000 ? `${(ms / 1000).toFixed(1)} 秒` : `${ms} 毫秒`
 }
 function clean(text: string): string {
-  // 步骤摘要里沿用内部旧词，展示时统一成产品用语
   const legacyModel = String.fromCharCode(0x6a21, 0x578b, 0x7814, 0x5224)
   const legacyPending = String.fromCharCode(0x672a, 0x6838)
   return text
@@ -62,30 +64,37 @@ function clean(text: string): string {
     <section class="panel">
       <header class="panel-h">
         <h2>分析覆盖</h2>
-        <span class="note">虚线表示缺资料，未形成结论</span>
+        <span class="note">{{ rows.length }} 类问题 · 已核与缺资料分别标明</span>
       </header>
-      <div class="scope">
-        <span v-for="row in rows" :key="row.key" :class="row.ok ? '' : 'na'" :title="row.ok ? '' : row.missing">
-          <i class="dot" :class="row.ok ? 'ok' : 'none'" aria-hidden="true" />
-          {{ row.name }}
-          <b v-if="row.hits" class="num">{{ row.hits }}</b>
-        </span>
-      </div>
-      <p class="scope-note">
-        <template v-if="unanalysed.length">
-          {{ unanalysed.length }} 项因缺资料没有分析，具体原因如下：<span>需在对应项目中补齐材料或企业记录，再重新分析。</span>
-        </template>
-        <template v-else>现有材料上各项都已分析。</template>
-      </p>
-      <ul v-if="unanalysed.length" class="coverage-detail">
-        <li v-for="row in unanalysed" :key="row.key">
-          <b>{{ row.name }}</b>
-          <span>{{ row.missing || '缺对照材料' }}<template v-if="row.how">；{{ row.how }}</template></span>
-        </li>
-      </ul>
-      <p v-if="excludedCount" class="excluded-note">
-        另有 {{ excludedCount }} 处相似经判断属公共素材、统一模板或照录招标文件，不计入线索。
-      </p>
+
+      <p v-if="!rows.length" class="empty-note">这次运行没有覆盖记录。</p>
+      <template v-else>
+        <div class="coverage-grid" aria-label="问题类别覆盖情况">
+          <span v-for="row in rows" :key="row.key" :class="row.ok ? '' : 'na'" :title="row.ok ? `${row.name}已分析` : row.missing">
+            <i class="dot" :class="row.ok ? 'ok' : 'none'" aria-hidden="true" />
+            {{ row.name }}
+            <small>{{ row.ok ? '已核' : '缺资料' }}</small>
+            <b v-if="row.hits" class="num">{{ row.hits }} 条</b>
+          </span>
+        </div>
+        <p class="coverage-summary">
+          {{ unanalysed.length ? `${unanalysed.length} 类因缺资料没有分析，未形成对应结论。` : '现有材料覆盖全部问题类别。' }}
+        </p>
+        <ul v-if="unanalysed.length" class="coverage-detail">
+          <li v-for="row in unanalysed" :key="row.key">
+            <b>{{ row.name }}</b>
+            <span>{{ row.missing || '缺对照材料' }}<template v-if="row.how">；{{ row.how }}</template></span>
+          </li>
+        </ul>
+      </template>
+
+      <details v-if="excludedCount || notes.length" class="excluded-detail">
+        <summary>不计入线索的说明<template v-if="excludedCount"> · {{ excludedCount }} 处</template></summary>
+        <ul v-if="notes.length">
+          <li v-for="note in notes" :key="note">{{ note }}</li>
+        </ul>
+        <p v-else>公共素材、统一模板或照录招标文件的内容不计入线索。</p>
+      </details>
     </section>
 
     <section class="panel">
@@ -93,10 +102,15 @@ function clean(text: string): string {
         <h2>分析过程</h2>
         <span class="note">
           <template v-if="steps && steps.length">{{ steps.length }} 步 · 用时 {{ span }} 秒</template>
-          <template v-else>步骤记录读取中</template>
+          <template v-else>本次运行的实际步骤</template>
         </span>
       </header>
-      <ol v-if="steps && steps.length" class="tl">
+
+      <div v-if="stepsError" class="state-pad"><ErrorNotice :error="stepsError" @retry="emit('retry')" /></div>
+      <div v-else-if="stepsLoading" class="state-pad space-y-3" aria-hidden="true">
+        <Skeleton v-for="index in 4" :key="index" class="h-12 w-full" />
+      </div>
+      <ol v-else-if="steps && steps.length" class="tl">
         <li v-for="step in steps" :key="step.seq" :class="AGENT_STEPS.has(step.key) ? 'agent' : ''">
           <i class="tl-dot" aria-hidden="true" />
           <b>{{ STEP_NAME[step.key] ?? step.name }}</b>
@@ -105,7 +119,7 @@ function clean(text: string): string {
           <small v-if="step.status && step.status !== 'done'">{{ STATUS_LABEL[step.status] ?? step.status }}</small>
         </li>
       </ol>
-      <p v-else class="scope-note">这次运行没有读取到步骤记录。</p>
+      <p v-else class="empty-note">这次运行没有步骤记录；结论与覆盖清单不受影响。</p>
     </section>
   </div>
 </template>
@@ -114,51 +128,61 @@ function clean(text: string): string {
 .analysis-bottom {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
-  gap: 22px;
+  gap: 16px;
   align-items: start;
 }
 .panel-h {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-height: 55px;
-  padding: 14px 20px;
-  border-bottom: 1px solid #e6e9ee;
+  gap: 6px 10px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
 }
 .panel-h h2 {
-  color: #1a263b;
+  color: var(--foreground);
   font-size: 15px;
   font-weight: 600;
-  white-space: nowrap;
 }
 .panel-h .note {
-  color: #657287;
-  font-size: 13px;
+  color: var(--muted-foreground);
+  font-size: 12px;
 }
-.scope {
+.coverage-grid {
   display: flex;
   flex-wrap: wrap;
-  gap: 7px;
-  padding: 18px 20px 8px;
+  gap: 8px;
+  padding: 16px 18px 8px;
 }
-.scope span {
+.coverage-grid > span {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  height: 29px;
-  padding: 0 10px;
-  border: 1px solid #cbd2dc;
-  border-radius: 4px;
-  background: #fff;
+  min-height: 32px;
+  padding: 4px 9px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-xs);
+  background: var(--card);
+  color: var(--foreground);
   font-size: 12px;
 }
-.scope span.na {
+.coverage-grid > span.na {
   border-style: dashed;
-  color: #667386;
+  color: var(--muted-foreground);
+}
+.coverage-grid small {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.coverage-grid b {
+  font-size: 12px;
+  font-weight: 600;
 }
 .dot {
   width: 6px;
   height: 6px;
+  flex: none;
   border-radius: 50%;
 }
 .dot.ok {
@@ -167,53 +191,63 @@ function clean(text: string): string {
 .dot.none {
   background: var(--tone-pending-solid);
 }
-.scope-note {
-  padding: 6px 20px 18px;
-  color: #667386;
-  font-size: 12px;
+.coverage-summary,
+.empty-note {
+  padding: 8px 18px 16px;
+  color: var(--muted-foreground);
+  font-size: 13px;
   line-height: 1.65;
 }
-.scope-note span {
-  color: #667386;
-}
 .coverage-detail {
-  padding: 4px 20px 18px;
+  padding: 0 18px 16px;
 }
 .coverage-detail li {
-  padding: 11px 0;
+  padding: 10px 0;
   border-top: 1px solid var(--border);
 }
 .coverage-detail b {
   display: block;
+  color: var(--foreground);
   font-size: 13px;
 }
 .coverage-detail span {
   display: block;
   margin-top: 3px;
-  color: #667386;
+  color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.65;
 }
-.excluded-note {
-  margin: 0 20px 16px;
-  padding-top: 12px;
+.excluded-detail {
+  margin: 0 18px 16px;
   border-top: 1px solid var(--border);
-  color: #667386;
+  color: var(--muted-foreground);
   font-size: 12px;
   line-height: 1.65;
 }
+.excluded-detail summary {
+  padding-top: 12px;
+  color: var(--foreground);
+  cursor: pointer;
+}
+.excluded-detail ul,
+.excluded-detail p {
+  margin-top: 8px;
+}
+.state-pad {
+  padding: 16px 18px;
+}
 .tl {
   position: relative;
-  padding: 14px 20px 18px 43px;
+  padding: 14px 18px 16px 42px;
 }
 .tl::before {
   content: '';
   position: absolute;
   top: 24px;
   bottom: 27px;
-  left: 28px;
+  left: 27px;
   width: 1px;
-  background: #cbd2dc;
+  background: var(--line-strong);
 }
 .tl li {
   position: relative;
@@ -224,35 +258,35 @@ function clean(text: string): string {
 }
 .tl-dot {
   position: absolute;
-  top: 11px;
+  top: 10px;
   left: -22px;
   width: 14px;
   height: 14px;
   border: 2px solid var(--primary);
   border-radius: 50%;
-  background: #fff;
+  background: var(--card);
 }
 .tl li.agent .tl-dot {
-  border-color: var(--gold);
+  background: var(--primary-soft);
 }
 .tl b {
+  color: var(--foreground);
   font-size: 13px;
   font-weight: 600;
 }
-.tl .dur {
-  color: #667386;
+.tl .dur,
+.tl small {
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 .tl p {
   grid-column: 1 / -1;
-  color: #667386;
-  font-size: 12px;
-  line-height: 1.55;
+  color: var(--muted-foreground);
+  font-size: 13px;
+  line-height: 1.6;
 }
 .tl small {
   grid-column: 1 / -1;
-  color: #8b97a8;
-  font-size: 12px;
 }
 @media (max-width: 1100px) {
   .analysis-bottom {

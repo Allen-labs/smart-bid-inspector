@@ -12,6 +12,7 @@ from sqlalchemy import select, update
 
 from app.core import db
 from app.core.config import get_settings
+from app.external import network as network_policy
 from app.inspection import external_clues, mid, pre, self_check, synthesis
 from app.inspection import policy as policy_module
 from app.inspection.common import Draft, Loaded
@@ -112,9 +113,30 @@ async def execute_run(run_id: str) -> None:
                 ACTIVE.discard(run_id)
                 return
             project_id, stage = run.project_id, run.stage
-            # 项目级开关：关掉模型研判时只跑规则，报告里注明“未送模型”
             project_row = await session.get(Project, project_id)
+            # 四个开关在运行开始时冻结。运行中再改设置只影响下一次，不回写本次或历史摘要。
+            rule_on = bool(getattr(project_row, "rule_analysis_enabled", True))
             model_on = bool(getattr(project_row, "model_judgement_enabled", True))
+            knowledge_on = bool(getattr(project_row, "knowledge_recall_enabled", True))
+            network_mode = await network_policy.effective_mode(session, project_id)
+            network_on = network_mode != network_policy.NET_OFFLINE
+            switches = {
+                "rule_analysis_enabled": rule_on,
+                "model_judgement_enabled": model_on,
+                "knowledge_recall_enabled": knowledge_on,
+                "network_enabled": network_on,
+            }
+            if not rule_on and model_on:
+                message = "规则分析已关闭，不能单独开启模型研判；请先开启规则分析或关闭模型研判"
+                now = datetime.now(UTC)
+                run.status = "failed"
+                run.error = message
+                run.mode_reason = message
+                run.summary = {"error": message, "switches": switches, "network_mode": network_mode}
+                run.started_at = now
+                run.finished_at = now
+                await session.commit()
+                return
             # 同一份材料可能有多版（答疑、更正后重新上传）：分析只用每一类的最新一版。
             # 旧版留在库里可以回看，但不参与这一次比对，否则同一份文件的两个版本会被当成两份材料。
             documents = _latest_versions(
@@ -126,17 +148,28 @@ async def execute_run(run_id: str) -> None:
             }
             run.status = "running"
             run.started_at = datetime.now(UTC)
+            # 即使后续步骤失败或被取消，这次运行实际采用的开关也有据可查。
+            run.summary = {"switches": switches, "network_mode": network_mode}
             await session.commit()
 
         loaded = [_loaded(document, bidders) for document in documents]
         recorder = Recorder(factory, run_id, _should_cancel)
         # 这一次运行的只读工具：检索已发布的法规、取招标文件条款的上下文。标前、标中、项目级研判共用，
         # 所以预算、缓存与调用留痕都是同一份。模型据此能查到知识库里已发布的依据，而不是只凭规则包里的一行字。
-        runner = ToolRunner(
-            session_factory=factory,
-            domain=getattr(project_row, "industry", None),
-            project_id=project_id,
-        )
+        runner_kwargs = {
+            "session_factory": factory,
+            "domain": getattr(project_row, "industry", None),
+            "project_id": project_id,
+        }
+        try:
+            # 新版 ToolRunner 必须显式收到 False，模型的 search_regulation 工具也随项目开关关闭。
+            runner = ToolRunner(**runner_kwargs, knowledge_enabled=knowledge_on)
+        except TypeError as exc:
+            # 合并窗口内旧版还没有该 dataclass 字段；保留构造兼容，并写入同名属性供新版方法读取。
+            if "knowledge_enabled" not in str(exc):
+                raise
+            runner = ToolRunner(**runner_kwargs)
+            runner.knowledge_enabled = knowledge_on
         # 规则库里的启停与强度：这一次分析照此执行。读不到就按规则包的默认设置走，不拦分析。
         # 不按项目行业筛：规则条目都登记在领域包名下，项目上的行业只用于项目知识检索，两者不是一回事
         rule_state: dict[str, dict] = {}
@@ -145,9 +178,28 @@ async def execute_run(run_id: str) -> None:
                 rule_state = await rule_states(rule_session)
         except Exception as exc:  # noqa: BLE001 - 规则库读不出来不影响分析，按规则包默认值执行
             log.warning("读取规则库的启停与强度失败，按规则包默认设置分析：%s: %s", type(exc).__name__, str(exc)[:160])
-        if stage == "pre":
+        if not rule_on:
+            # 关闭规则且关闭模型是合法的“本次不自动分析”：不偷偷退回规则，也不把空结果写成未发现异常。
+            drafts = []
+            summary = {
+                "mode": "rule",
+                "mode_reason": "规则分析已关闭，本次未执行自动规则分析",
+                "files": len(loaded),
+                "parsed": 0,
+                "findings": 0,
+                "grades": {},
+                "rating": "暂无法评级",
+                "rating_reason": "规则分析已关闭，本次没有自动分析结果。",
+                "coverage": [],
+                "notes": ["规则分析已关闭；如需自动分析，请在项目设置中开启后重新运行。"],
+            }
+        elif stage == "pre":
             drafts, summary = await pre.inspect_pre(
-                [d for d in loaded if d.role == "tender"], recorder, first_provider(), runner, rule_state
+                [d for d in loaded if d.role == "tender"],
+                recorder,
+                first_provider() if model_on else None,
+                runner,
+                rule_state,
             )
         else:
             # 分析策略：哪些线索送模型、送几条、判断的稳定程度。没配置过时用默认值。
@@ -184,6 +236,12 @@ async def execute_run(run_id: str) -> None:
                 rule_state=rule_state,
             )
 
+        if rule_on and not model_on:
+            summary["mode_reason"] = "项目已关闭模型研判，本次逐条复核与项目归纳均未调用模型"
+        # 运行摘要只保存开始时的快照，领域包返回的同名字段也不能覆盖它。
+        summary["switches"] = dict(switches)
+        summary["network_mode"] = network_mode
+
         # 输出前自查：核对每条线索能否回到原件、跨投标人是否列齐双方出处、
         # 线索数与摘要是否一致。自查不过不阻断（线索可能仍成立），但结论必须如实带上问题。
         check_step = await recorder.start("self_check", "输出前自查")
@@ -209,62 +267,77 @@ async def execute_run(run_id: str) -> None:
         # 把命中的条文与出处记进摘要和追踪；检索失败只记跳过，不拦分析。
         knowledge_step = await recorder.start("knowledge", "知识检索（按规则依据召回）")
         knowledge_hits: list[dict] = []
-        try:
-            from app.knowledge.recall import recall as knowledge_recall
+        queries: list[str] = []
+        if not knowledge_on:
+            summary["knowledge"] = {
+                "enabled": False,
+                "queries": [],
+                "hit_queries": 0,
+                "note": "项目已关闭知识召回，本次未检索法规知识",
+            }
+            await recorder.finish(knowledge_step, {"说明": "项目已关闭知识召回"}, status="skipped")
+        else:
+            try:
+                from app.knowledge.recall import recall as knowledge_recall
 
-            queries: list[str] = []
-            for draft in drafts:
-                query = (draft.basis or draft.category_name or draft.title or "").strip()
-                if query and query not in queries:
-                    queries.append(query)
-            # 同一类线索通常共享法规依据：去重后最多查 12 条，避免把一次分析变成大批量检索
-            queries = queries[:12]
-            async with factory() as knowledge_session:
-                for query in queries:
-                    try:
-                        rows = await knowledge_recall(
-                            knowledge_session,
-                            query,
-                            collections=["regulation"],
-                            project_id=project_id,
-                            top_k=3,
+                for draft in drafts:
+                    query = (draft.basis or draft.category_name or draft.title or "").strip()
+                    if query and query not in queries:
+                        queries.append(query)
+                # 同一类线索通常共享法规依据：去重后最多查 12 条，避免把一次分析变成大批量检索
+                queries = queries[:12]
+                async with factory() as knowledge_session:
+                    for query in queries:
+                        try:
+                            rows = await knowledge_recall(
+                                knowledge_session,
+                                query,
+                                collections=["regulation"],
+                                project_id=project_id,
+                                top_k=3,
+                                exact_basis=True,
+                            )
+                        except Exception:  # noqa: BLE001 - 单条查询失败不影响其余
+                            rows = []
+                        items = [
+                            {
+                                "title": row.get("title"),
+                                "clause_no": row.get("clause_no"),
+                                "score": row.get("score"),
+                                "text": str(row.get("text") or "")[:200],
+                            }
+                            for row in (rows or [])[:3]
+                        ]
+                        knowledge_hits.append({"query": query[:120], "items": items})
+                        await recorder.event(
+                            {
+                                "kind": "retrieve",
+                                "title": "知识检索",
+                                "summary": (
+                                    f"「{query[:40]}」命中 {len(items)} 条法规原文"
+                                    if items
+                                    else f"「{query[:40]}」未命中已发布法规"
+                                ),
+                                "status": "ok" if items else "skipped",
+                                "tool": "knowledge.recall",
+                            }
                         )
-                    except Exception:  # noqa: BLE001 - 单条查询失败不影响其余
-                        rows = []
-                    items = [
-                        {
-                            "title": row.get("title"),
-                            "clause_no": row.get("clause_no"),
-                            "score": row.get("score"),
-                            "text": str(row.get("text") or "")[:200],
-                        }
-                        for row in (rows or [])[:3]
-                    ]
-                    knowledge_hits.append({"query": query[:120], "items": items})
-                    await recorder.event(
-                        {
-                            "kind": "retrieve",
-                            "title": "知识检索",
-                            "summary": (
-                                f"「{query[:40]}」命中 {len(items)} 条法规原文"
-                                if items
-                                else f"「{query[:40]}」未命中已发布法规"
-                            ),
-                            "status": "ok" if items else "skipped",
-                            "tool": "knowledge.recall",
-                        }
-                    )
-            hit_count = sum(1 for hit in knowledge_hits if hit["items"])
-            summary["knowledge"] = {"queries": knowledge_hits, "hit_queries": hit_count}
-            await recorder.finish(
-                knowledge_step,
-                {"查询": len(queries), "命中查询": hit_count, "线索数": len(drafts)},
-                status="done",
-            )
-        except Exception as exc:  # noqa: BLE001 - 知识检索不可用不能影响已得出的规则结论
-            log.warning("规则命中后的知识召回失败：%s: %s", type(exc).__name__, str(exc)[:160])
-            summary["knowledge"] = {"queries": knowledge_hits, "hit_queries": 0, "note": f"知识检索不可用：{type(exc).__name__}"}
-            await recorder.finish(knowledge_step, {"说明": f"知识检索不可用：{type(exc).__name__}"}, status="skipped")
+                hit_count = sum(1 for hit in knowledge_hits if hit["items"])
+                summary["knowledge"] = {"enabled": True, "queries": knowledge_hits, "hit_queries": hit_count}
+                await recorder.finish(
+                    knowledge_step,
+                    {"查询": len(queries), "命中查询": hit_count, "线索数": len(drafts)},
+                    status="done",
+                )
+            except Exception as exc:  # noqa: BLE001 - 知识检索不可用不能影响已得出的规则结论
+                log.warning("规则命中后的知识召回失败：%s: %s", type(exc).__name__, str(exc)[:160])
+                summary["knowledge"] = {
+                    "enabled": True,
+                    "queries": knowledge_hits,
+                    "hit_queries": 0,
+                    "note": f"知识检索不可用：{type(exc).__name__}",
+                }
+                await recorder.finish(knowledge_step, {"说明": f"知识检索不可用：{type(exc).__name__}"}, status="skipped")
 
         # 公开信息补证：项目允许联网且检索源可用时，按投标人名称做一次公开检索。
         # 检索结果只作未核实线索写入摘要与追踪，不进入评分与定级；没有检索源或策略离线时如实记为跳过。
@@ -275,6 +348,13 @@ async def execute_run(run_id: str) -> None:
 
             if stage != "mid":
                 await recorder.finish(web_step, {"说明": "招标文件分析不涉及投标人公开检索"}, status="skipped")
+            elif not network_on:
+                # 离线项目连公开检索状态探测都不做，确保整个补证阶段零公开请求。
+                summary["web_supplement"] = {
+                    "note": "项目联网策略为离线，本次未发起任何公开网页请求",
+                    "bidders": [],
+                }
+                await recorder.finish(web_step, {"说明": "项目为离线策略，跳过公开网页检索"}, status="skipped")
             else:
                 web_note = ""
                 async with factory() as web_session:
@@ -302,7 +382,7 @@ async def execute_run(run_id: str) -> None:
                                 "kind": "retrieve",
                                 "title": "公开信息补证",
                                 "summary": (
-                                    f"「{bidder_name}」公开检索命中 {len(hits)} 条（{outcome.backend}）"
+                                    f"「{bidder_name}」公开网页候选（未核实）{len(hits)} 条（{outcome.backend}）"
                                     if outcome.ok
                                     else f"「{bidder_name}」公开检索未完成：{outcome.error[:60]}"
                                 ),
@@ -311,13 +391,13 @@ async def execute_run(run_id: str) -> None:
                             }
                         )
                     summary["web_supplement"] = {
-                        "note": "公开检索结果只是未核实线索，不参与评级，需人工核实",
+                        "note": "公开网页候选（未核实），不参与评级，需人工核实",
                         "bidders": web_results,
                     }
                     hit_total = sum(len(item["hits"]) for item in web_results if item["ok"])
                     await recorder.finish(
                         web_step,
-                        {"查询": len(web_results), "命中": hit_total, "说明": f"对 {len(web_results)} 家投标人做了公开检索，命中 {hit_total} 条未核实线索；不参与评级"},
+                        {"查询": len(web_results), "命中": hit_total, "说明": f"对 {len(web_results)} 家投标人做了公开检索，得到 {hit_total} 条公开网页候选（未核实）；不参与评级"},
                         status="done",
                     )
                 if web_note:
@@ -335,7 +415,7 @@ async def execute_run(run_id: str) -> None:
             drafts,
             summary,
             recorder,
-            first_provider() if (model_on or stage == "pre") else None,
+            first_provider() if model_on else None,
             runner,
         )
 
@@ -350,7 +430,7 @@ async def execute_run(run_id: str) -> None:
             touched = {"tender"} if stage == "pre" else {"tender", "bid", "evaluation", "platform"}
             for document in documents:
                 row = await session.get(Document, document.id)
-                if row is None or document.role not in touched:
+                if row is None or not rule_on or document.role not in touched:
                     continue
                 if document.role in {"evaluation", "platform"}:
                     # 评标打分表与平台导出表不走统一解析器，由各自的模块单独读取（读取失败记在 Loaded.error，
@@ -429,6 +509,7 @@ async def _ingest_materials(factory, project_id: str, documents: list[Document],
 
 def _finding(run_id: str, project_id: str, stage: str, draft: Draft) -> Finding:
     return Finding(
+        id=draft.finding_id,
         run_id=run_id,
         project_id=project_id,
         stage=stage,

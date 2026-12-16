@@ -36,7 +36,7 @@ const total = computed(() => rows.value.reduce((sum, row) => sum + row.value, 0)
       <li v-for="item in rows" :key="item.key">
         <button
           type="button"
-          class="-mx-2 flex w-[calc(100%+1rem)] items-center gap-3 rounded-sm px-2 py-3.5 text-left transition-colors duration-150 hover:bg-muted"
+          class="flex w-full items-center gap-3 rounded-sm px-2 py-3.5 text-left transition-colors duration-150 hover:bg-muted"
           :title="`去处理：${item.label}`"
           @click="router.push(item.to)"
         >

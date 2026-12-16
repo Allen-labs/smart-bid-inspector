@@ -34,7 +34,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import get_settings
 from app.external import relations as fact_relations
-from app.external.models import LEVEL_UNVERIFIED, ExternalFact
+from app.external.models import ExternalFact
 from app.models import Bidder, Document, Finding
 
 log = logging.getLogger("inspector")
@@ -289,10 +289,11 @@ def _company_key(name: str) -> str:
 
 
 def extract_from_facts(bidder_names: dict[str, str], facts: list[ExternalFact]) -> Extracted:
-    """从外部事实里抽实体：股东、实控人、法人、电话、地址、账户、历史项目。"""
+    """从外部事实里抽实体；即使调用方直接传入事实列表，也在此排除演示数据。"""
     out = Extracted()
     latest: dict[tuple[str, str], list[str]] = {}
-    for row in sorted(facts, key=lambda item: item.queried_at):
+    usable = [row for row in facts if not fact_relations.is_demo_fact(row)]
+    for row in sorted(usable, key=lambda item: item.queried_at):
         for key, _kind in FACT_FIELDS:
             values = _values(row.facts or {}, key)
             if values:
@@ -514,15 +515,11 @@ async def build_project_graph(session: AsyncSession, project_id: str) -> dict[st
     documents = list(
         (await session.execute(select(Document).where(Document.project_id == project_id))).scalars()
     )
-    facts = list(
-        (
-            await session.execute(
-                select(ExternalFact).where(
-                    ExternalFact.project_id == project_id, ExternalFact.level != LEVEL_UNVERIFIED
-                )
-            )
-        ).scalars()
-    )
+    facts = [
+        row
+        for row in (await session.execute(fact_relations.confirmed_facts_query(project_id))).scalars()
+        if not fact_relations.is_demo_fact(row)
+    ]
     findings = list(
         (
             await session.execute(
@@ -564,10 +561,9 @@ async def project_graph(
 ) -> dict[str, Any]:
     """读一个项目的实体关系图。给了 subject 就只取与该主体相连的子图（depth 层）。"""
     graph = store()
+    # 旧版本可能已经把演示事实写进 Kuzu；读取前从当前数据库重建，不能继续消费历史污染图。
+    await build_project_graph(session, project_id)
     names = graph.entity_names(project_id)
-    if not names:
-        await build_project_graph(session, project_id)
-        names = graph.entity_names(project_id)
     edges = graph.relations(project_id)
 
     if subject:
@@ -637,10 +633,15 @@ async def infer(session: AsyncSession, project_id: str) -> list[dict]:
     要不要升级成风险等级，交给规则库与人工复核。
     """
     graph = store()
-    names = graph.entity_names(project_id)
-    if not names:
+    if session is not None:
+        # 关联组也不能读旧版图；session=None 仅保留给纯内存图的算法单元测试。
         await build_project_graph(session, project_id)
         names = graph.entity_names(project_id)
+    else:
+        names = graph.entity_names(project_id)
+        if not names:
+            await build_project_graph(session, project_id)
+            names = graph.entity_names(project_id)
     edges = graph.relations(project_id)
     if not edges:
         return []

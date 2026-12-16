@@ -193,6 +193,7 @@ def build_pdf(
     summary = run.summary or {}
     stage_label = STAGE_LABEL.get(run.stage, run.stage)
     sorted_findings = base._sorted(findings)
+    finding_numbers, judgement_points = base._citation_view(run, findings)
 
     # ---------- 封面 ----------
     story.append(Spacer(1, 50 * mm))
@@ -216,6 +217,13 @@ def build_pdf(
     story.append(
         _table(["项目", "内容"], [[k, v] for k, v in base._overview(project, run, findings)], [42 * mm, 136 * mm], styles)
     )
+    for point in judgement_points:
+        if point["headline"]:
+            story.append(_p(f"项目级研判：{point['headline']}", styles["body"]))
+        if point["text"]:
+            story.append(_p(point["text"], styles["body"]))
+        if point["references"]:
+            story.append(_p("依据：线索 " + "、".join(str(number) for number in point["references"]), styles["small"]))
     story.append(Spacer(1, 4 * mm))
     story.append(_p("问题大类归纳", styles["h2"]))
     category_rows = base._category_summary(findings)
@@ -242,7 +250,7 @@ def build_pdf(
             story.append(_p(f"{category}（{len(items)} 条）", styles["h2"]))
             for finding in items:
                 block = [
-                    _p(f"{finding.rule_id} · [{finding.grade}] {finding.title}", styles["body"]),
+                    _p(f"{finding_numbers[finding.id]}. {finding.rule_id} · [{finding.grade}] {finding.title}", styles["body"]),
                     _p(f"事实：{finding.fact or '—'}", styles["small"]),
                     _p(f"判断理由：{finding.reason or '—'}", styles["small"]),
                     _p(f"证据：{base._evidence_text(finding)}", styles["small"]),
@@ -260,7 +268,7 @@ def build_pdf(
         story.append(_p(base.RELATION_NOTE, styles["small"]))
         story.append(Spacer(1, 1.5 * mm))
         rows = [[r[h] for h in base.RELATION_HEADERS] for r in relations]
-        story.append(_table(list(base.RELATION_HEADERS), rows, [34 * mm, 48 * mm, 46 * mm, 50 * mm], styles))
+        story.append(_table(list(base.RELATION_HEADERS), rows, [29 * mm, 42 * mm, 37 * mm, 48 * mm, 22 * mm], styles))
     else:
         story.append(_p(base.NO_RELATIONS, styles["body"]))
 

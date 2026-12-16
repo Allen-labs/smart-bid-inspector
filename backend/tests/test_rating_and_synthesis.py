@@ -118,6 +118,45 @@ def test_synthesis_drops_reasoning_without_evidence():
     assert [item["target"] for item in cleaned["search_suggestions"]] == ["甲公司"]
 
 
+def test_synthesis_references_use_finding_ids_without_changing_display_numbers():
+    """新运行的展示序号仍是模型的 [n]，另存一一对应的 Finding.id；无效序号两边都丢掉。"""
+    drafts = [_clue("B1-01", ["甲公司", "乙公司"]), _clue("B1-01", ["甲公司", "丙公司"], "疑似异常")]
+    drafts[0].finding_id = "finding-first"
+    drafts[1].finding_id = "finding-second"
+    # 同规则、同标题也不能靠标题或规则号猜引用目标。
+    drafts[1].title = drafts[0].title
+
+    rows = synthesis.describe(drafts)
+    assert [row["finding_id"] for row in rows] == ["finding-first", "finding-second"]
+    cleaned, dropped = synthesis._clean(
+        {
+            "headline": "两家需合并核查。",
+            "points": [{"text": "第一项与第二项相互印证 [1]", "clues": [2, 99]}],
+            "groups": [],
+        },
+        drafts,
+        "mid",
+    )
+
+    assert dropped == 0
+    assert cleaned["points"] == [
+        {"text": "第一项与第二项相互印证 [1]", "clues": [1, 2], "finding_ids": ["finding-first", "finding-second"]}
+    ]
+
+
+def test_synthesis_without_finding_ids_keeps_the_legacy_shape():
+    """历史 Draft 没有 finding_id：输出仍只有 text/clues，不能凭空制造 ID。"""
+    drafts = [_clue("B1-01", ["甲公司", "乙公司"])]
+    drafts[0].finding_id = None  # 显式模拟功能上线前保存的草稿，而不是当前引擎的新默认值
+    assert "finding_id" not in synthesis.describe(drafts)[0]
+    cleaned, _ = synthesis._clean(
+        {"headline": "旧运行", "points": [{"text": "作者相同 [1]", "clues": [1]}], "groups": []},
+        drafts,
+        "mid",
+    )
+    assert cleaned["points"] == [{"text": "作者相同 [1]", "clues": [1]}]
+
+
 def test_synthesis_without_clues_states_the_checked_scope():
     summary = {
         "coverage": [

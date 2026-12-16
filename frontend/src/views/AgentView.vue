@@ -2,9 +2,8 @@
 /**
  * 智能体页：这个智能体做了什么、按什么规则做事、能接什么外部能力。
  *
- * 对话本身不在这一页：全站只有一个对话入口，就是右下角那只眼睛，任何页面一点就开，
- * 在项目里自动带上那个项目的上下文。这一页负责看它的工作记录、边界与配置，
- * 并从顶部的“打开对话”把那只眼睛叫出来。
+ * 对话本身不在这一页：全站只有一个对话入口，就是布局内的右侧助手栏，
+ * 在项目里自动带上那个项目的上下文。这一页负责看它的工作记录、边界与配置。
  */
 import { computed, ref } from 'vue'
 import { useQuery } from '@tanstack/vue-query'
@@ -18,12 +17,9 @@ import CapabilityLayers from '@/components/agent/CapabilityLayers.vue'
 import JudgementRecords from '@/components/agent/JudgementRecords.vue'
 import type { OpinionFilter } from '@/components/agent/JudgementStats.vue'
 import JudgementStats from '@/components/agent/JudgementStats.vue'
-import MiniBars from '@/components/common/MiniBars.vue'
 import ModelSettingsPanel from '@/views/models/ModelSettingsPanel.vue'
-import { ChevronDown } from '@lucide/vue'
 import AgentMark from '@/components/brand/AgentMark.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
-import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import Panel from '@/components/common/Panel.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import { Button } from '@/components/ui/button'
@@ -45,29 +41,6 @@ const workbenchQuery = useQuery({
   retry: false,
 })
 
-const agentBars = computed(() => {
-  const stat = workbench.value?.stats
-  if (!stat || !stat.total) return []
-  return [
-    { label: '支持', value: stat.supported, tone: 'ok' as const, hint: '模型支持：沿用规则等级' },
-    { label: '削弱', value: stat.overruled, tone: 'high' as const, hint: '模型认为另有合理解释：按融合规则处理并留痕' },
-    { label: '不足以判断', value: stat.doubtful, tone: 'suspect' as const, hint: '模型存疑：等级保留，补材料' },
-    { label: '转人工确认', value: stat.manual, tone: 'muted' as const, hint: '结论与理由不一致时不采用' },
-  ]
-})
-
-const agentStats = computed<StatBandItem[]>(() => {
-  const w = workbench.value
-  if (!w) return []
-  const stat = w.stats
-  return [
-    { label: '送交模型', value: stat.total, unit: '条', tone: 'primary' },
-    { label: '模型支持', value: stat.supported, unit: '条', tone: 'ok' },
-    { label: '模型推翻', value: stat.overruled, unit: '条', tone: 'high' },
-    { label: '模型存疑', value: stat.doubtful, unit: '条', tone: 'suspect' },
-    { label: '转人工确认', value: stat.manual, unit: '条' },
-  ]
-})
 const workbench = computed(() => workbenchQuery.data.value)
 const opinionFilter = ref<OpinionFilter>('all')
 
@@ -112,7 +85,7 @@ function talk() {
     <div class="space-y-4">
       <PageHeader
         title="智能体"
-        description="模型在分析里做了什么、按什么边界做事、接了哪些能力。对话入口在右下角，任何页面一点就开。"
+        description="模型在分析里做了什么、按什么边界做事、接了哪些能力。右侧助手栏不遮挡正文，可随页面保留上下文。"
       >
         <template #actions>
           <Button @click="talk">
@@ -121,21 +94,6 @@ function talk() {
           </Button>
         </template>
       </PageHeader>
-
-      <StatBand v-if="agentStats.length" :items="agentStats" />
-
-      <!-- 对话入口说明：收成一行，详细信息在展开里；不在本页再摆一个对话框 -->
-      <details class="panel group px-5 py-3">
-        <summary class="flex cursor-pointer list-none items-center gap-2 text-[13px] text-muted-foreground marker:hidden">
-          <AgentMark :size="20" compact bare :thinking="false" />
-          <span class="font-medium text-foreground">对话在右下角，所有页面都能用</span>
-          <ChevronDown :size="14" :stroke-width="1.75" class="ml-auto shrink-0 transition-transform group-open:rotate-180" aria-hidden="true" />
-        </summary>
-        <p class="mt-2 border-t border-border pt-2 text-[13px] leading-6 text-muted-foreground">
-          在项目里打开时自动带上这个项目的上下文；在分析页看到某条线索、某个关联组，点“向智能体提问”会把它一并带过去。
-          每个项目一段会话，切换项目互不干扰；会话与消息都存在服务端，换页、刷新、重新登录后都能接着聊。
-        </p>
-      </details>
 
       <!-- 分区切换 -->
       <div class="inline-flex flex-wrap rounded-sm border border-border bg-muted/40 p-0.5">
@@ -174,10 +132,6 @@ function talk() {
         </Panel>
 
         <div class="flex min-w-0 flex-col gap-4 xl:col-span-4">
-          <Panel v-if="agentBars.length" title="模型意见构成" description="送交模型的线索里，模型给了什么态度">
-            <MiniBars :rows="agentBars" :max="workbench?.stats.total" />
-          </Panel>
-
           <Panel title="分析能力三层" description="规则与知识库、模型、全网检索的当前状态">
             <div v-if="workbenchQuery.isPending.value" class="space-y-3">
               <Skeleton v-for="n in 3" :key="n" class="h-20 w-full" />

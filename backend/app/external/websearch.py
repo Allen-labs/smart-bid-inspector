@@ -26,7 +26,7 @@ import logging
 import re
 import socket
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from urllib.parse import urljoin, urlparse
 
 import httpx
@@ -68,7 +68,11 @@ REASON_BLOCKED_URL = "blocked_url"
 # 这三类是“当前环境就没有检索能力”，HTTP 层要转成 409；其余是单次查询的失败
 CONFIG_REASONS = frozenset({REASON_GATEWAY_OFFLINE, REASON_NOT_CONFIGURED, REASON_CREDENTIAL_MISSING})
 
-FACT_NOTICE = "公开网页检索线索：可靠性未经分析确认，引用须带原文链接，不得直接作为结论"
+CANDIDATE_LABEL = "公开网页候选（未核实）"
+FACT_NOTICE = f"{CANDIDATE_LABEL}：公开网页线索，引用须带原文链接；人工确认前不得写入外部事实或参与评级"
+SUBJECT_NOT_CHECKED = "not_checked"
+SUBJECT_MATCHED = "matched"
+SUBJECT_NOT_MATCHED = "not_matched"
 
 _STRIP_BLOCKS_RE = re.compile(
     r"<(script|style|noscript|nav|header|footer)\b[^>]*>.*?</\1\s*>", re.IGNORECASE | re.DOTALL
@@ -80,13 +84,27 @@ _WHITESPACE_RE = re.compile(r"\s+")
 
 @dataclass(frozen=True)
 class SearchHit:
-    """一条公开网页线索：标题、链接、摘要、站点、发布时间。"""
+    """一条公开网页候选；页面摘录也只是候选材料，不代表已完成真实性核验。"""
 
     title: str
     url: str
     snippet: str
     site: str
     published: str
+    verification_status: str = CANDIDATE_LABEL
+    is_verified: bool = False
+    source_url: str = ""
+    fetched_at: str = ""
+    page_excerpt: str = ""
+    subject_consistency: str = SUBJECT_NOT_CHECKED
+    page_error: str = ""
+
+    def __post_init__(self) -> None:
+        # 检索与页面读取都没有核验能力，尤其不能把 MockTransport 的响应标成真实验证。
+        object.__setattr__(self, "verification_status", CANDIDATE_LABEL)
+        object.__setattr__(self, "is_verified", False)
+        if not self.source_url:
+            object.__setattr__(self, "source_url", self.url)
 
 
 @dataclass
@@ -110,6 +128,7 @@ class PageOutcome:
     text: str
     error: str
     reason: str = ""  # 稳定的机器原因，与 SearchOutcome.reason 同一套码
+    fetched_at: str = ""
 
 
 @dataclass(frozen=True)
@@ -312,6 +331,99 @@ async def web_search(
         errors.append(f"{state.name}：{outcome.error}")
         last_reason = outcome.reason or last_reason
     return SearchOutcome(False, [], first_kind, "；".join(errors), last_reason)
+
+
+async def web_candidates(
+    query: str,
+    *,
+    session: AsyncSession | None = None,
+    user=None,
+    project_id: str | None = None,
+    count: int = 8,
+    transport: httpx.AsyncBaseTransport | None = None,
+    mode: str | None = None,
+    subject: str | None = None,
+    fetch_pages: bool = False,
+) -> SearchOutcome:
+    """检索公开网页候选，可选读取页面摘录；不创建或更新 ExternalFact。
+
+    页面读取失败只记录在该候选的 page_error 中，不把其他检索结果变成失败。subject 的一致性
+    仅表示归一化后的名称是否出现在页面标题或正文里，不是主体身份认证，更不是真实性验证。
+    """
+    outcome = await web_search(
+        query,
+        session=session,
+        user=user,
+        project_id=project_id,
+        count=count,
+        transport=transport,
+        mode=mode,
+    )
+    if not outcome.ok:
+        return outcome
+    hits = [
+        await enrich_candidate(
+            hit,
+            session=session,
+            user=user,
+            project_id=project_id,
+            transport=transport,
+            mode=mode,
+            subject=subject,
+            fetch_page=fetch_pages,
+        )
+        for hit in outcome.hits
+    ]
+    return SearchOutcome(True, hits, outcome.backend, "", "")
+
+
+async def enrich_candidate(
+    hit: SearchHit,
+    *,
+    session: AsyncSession | None = None,
+    user=None,
+    project_id: str | None = None,
+    transport: httpx.AsyncBaseTransport | None = None,
+    mode: str | None = None,
+    subject: str | None = None,
+    fetch_page: bool = False,
+) -> SearchHit:
+    """为候选补充公开页面证据字段，始终保持未核实且不写业务事实表。"""
+    candidate = replace(
+        hit,
+        verification_status=CANDIDATE_LABEL,
+        is_verified=False,
+        source_url=hit.url,
+        fetched_at="",
+        page_excerpt="",
+        subject_consistency=SUBJECT_NOT_CHECKED,
+        page_error="",
+    )
+    if not fetch_page:
+        return candidate
+    page = await read_page(
+        hit.url,
+        session=session,
+        user=user,
+        project_id=project_id,
+        transport=transport,
+        mode=mode,
+    )
+    if not page.ok:
+        return replace(candidate, page_error=page.error)
+
+    consistency = SUBJECT_NOT_CHECKED
+    normalized_subject = _WHITESPACE_RE.sub("", subject or "").casefold()
+    if normalized_subject:
+        page_text = _WHITESPACE_RE.sub("", f"{page.title} {page.text}").casefold()
+        consistency = SUBJECT_MATCHED if normalized_subject in page_text else SUBJECT_NOT_MATCHED
+    return replace(
+        candidate,
+        source_url=page.url or hit.url,
+        fetched_at=page.fetched_at,
+        page_excerpt=page.text,
+        subject_consistency=consistency,
+    )
 
 
 async def _search_once(
@@ -573,6 +685,14 @@ async def read_page(
                 return PageOutcome(False, cleaned, "", "", problem[0], problem[1])
         assert response is not None  # 跟完重定向一定拿得到最终响应
 
+    if response.status_code < 200 or response.status_code >= 300:
+        trace["result"] = "bad_status"
+        trace["status"] = response.status_code
+        await response.aclose()
+        await _audit(session, user, "web.read", "web_page", hostname, trace, "failed")
+        return PageOutcome(
+            False, cleaned, "", "", f"网页返回 HTTP {response.status_code}，未提取候选摘录", REASON_BAD_RESPONSE
+        )
     content_type = (response.headers.get("content-type") or "").lower()
     if content_type and not content_type.startswith(("text/html", "text/plain")):
         trace["result"] = "not_html"
@@ -597,4 +717,4 @@ async def read_page(
         html_text = body.decode("utf-8", errors="replace")
     title, text = _html_to_text(html_text, max_chars)
     await _audit(session, user, "web.read", "web_page", hostname, trace, "success")
-    return PageOutcome(True, cleaned, title, text, "")
+    return PageOutcome(True, current, title, text, "", fetched_at=now_utc().isoformat())

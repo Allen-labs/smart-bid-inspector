@@ -237,8 +237,9 @@ rules:
     kind: behavior
     statutory: true
     needs: 评审记录、约谈或沟通记录
+    manual_only: true
     basis: 《中华人民共和国招标投标法实施条例》第三十九条、第四十条
-    note: 未提供约定材料时，不得从中标结果或报价排序反推事先约定
+    note: 仅人工核验；未提供约定材料时，不得从中标结果或报价排序反推事先约定
 
   - id: B8-01
     category: B8

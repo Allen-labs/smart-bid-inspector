@@ -64,7 +64,7 @@ async function startAnalysis() {
 
 const everAnalyzed = computed(() => Boolean(project.data.value?.last_analysis_at))
 
-/** 问智能体：带上这个项目的上下文，右下角的面板打开，当前页不动 */
+/** 问智能体：带上这个项目的上下文，在布局内的右侧助手栏打开，当前页不动 */
 function askAgent() {
   if (running.value) return
   openAssistant({ projectId: projectId.value })
@@ -111,10 +111,10 @@ watch(
 
     <template v-else-if="project.data.value">
       <!-- 项目信息条（报告页是独立文书版面，不再重复项目抬头与页签） -->
-      <header v-if="tab !== 'report'" class="panel flex flex-wrap items-start justify-between gap-x-8 gap-y-4 px-6 py-5">
+      <header v-if="tab !== 'report'" class="panel flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-5 py-3.5">
         <div class="min-w-0">
-          <h1 class="text-[24px] leading-[1.25] font-semibold tracking-tight text-foreground">{{ project.data.value.name }}</h1>
-          <div class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[13px] text-muted-foreground">
+          <h1 class="text-[20px] leading-[1.3] font-semibold tracking-tight text-foreground">{{ project.data.value.name }}</h1>
+          <div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-muted-foreground">
             <span>{{ industryName(project.data.value.industry, project.data.value.industry_name) }}</span>
             <span aria-hidden="true" class="text-border">·</span>
             <span>{{ project.data.value.procurement_mode }}</span>
@@ -123,7 +123,7 @@ watch(
             <span aria-hidden="true" class="text-border">·</span>
             <span>经办人 {{ project.data.value.owner }}</span>
           </div>
-          <div class="mt-3 flex flex-wrap items-center gap-2">
+          <div class="mt-2 flex flex-wrap items-center gap-2">
             <span
               class="inline-flex items-center gap-1.5 rounded-full border border-border bg-secondary px-2 py-0.5 text-xs font-medium text-foreground"
             >
@@ -147,15 +147,15 @@ watch(
               分析中{{ progress.data.value ? ` · ${progress.data.value.step_name}` : '' }}
             </Button>
             <template v-else>
-              <Button v-if="everAnalyzed" variant="outline" size="sm" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
+              <Button v-if="everAnalyzed && tab === 'analysis'" size="sm" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
                 <RefreshCw :size="15" :stroke-width="1.75" aria-hidden="true" />
                 {{ starting ? '正在开始…' : '重新分析' }}
               </Button>
-              <Button v-else size="sm" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
+              <Button v-else-if="!everAnalyzed && tab === 'analysis' && route.query.stage !== 'pre'" size="sm" :disabled="starting || Boolean(project.data.value.archived_at)" @click="startAnalysis">
                 <Play :size="15" :stroke-width="1.75" aria-hidden="true" />
                 {{ starting ? '正在开始…' : '开始分析' }}
               </Button>
-              <Button v-if="everAnalyzed" size="sm" as-child>
+              <Button v-if="everAnalyzed" variant="outline" size="sm" as-child>
                 <RouterLink :to="`/projects/${projectId}/report`">
                   <FileText :size="15" :stroke-width="1.75" aria-hidden="true" />
                   查看标中报告
@@ -163,9 +163,6 @@ watch(
               </Button>
             </template>
           </div>
-          <p class="text-xs text-muted-foreground tabular-nums">
-            {{ everAnalyzed ? '已完成过分析，可重新分析' : '还没有分析过' }}
-          </p>
           <div class="flex items-center gap-1">
             <Button variant="ghost" size="sm" @click="askAgent">
               <MessageCircleQuestion :size="14" :stroke-width="1.75" aria-hidden="true" />
@@ -180,7 +177,7 @@ watch(
       </header>
 
       <!-- 页签：路径切换，分享出去能回到同一处 -->
-      <nav v-if="tab !== 'report'" class="mt-5 flex items-center gap-1 border-b border-border" aria-label="项目页签">
+      <nav v-if="tab !== 'report'" class="mt-3 flex items-center gap-1 overflow-x-auto border-b border-border" aria-label="项目页签">
         <button
           v-for="item in PROJECT_TABS"
           :key="item.key"
@@ -198,7 +195,7 @@ watch(
         </button>
       </nav>
 
-      <div class="mt-5">
+      <div :class="tab === 'report' ? '' : 'mt-4'">
         <MaterialsTab v-if="tab === 'materials'" :project-id="projectId" />
         <AnalysisTab v-else-if="tab === 'analysis'" :project-id="projectId" />
         <ReportTab v-else :project-id="projectId" />

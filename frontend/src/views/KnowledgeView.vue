@@ -15,8 +15,6 @@ import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
 
 import EmptyState from '@/components/common/EmptyState.vue'
-import MiniBars from '@/components/common/MiniBars.vue'
-import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
 import Panel from '@/components/common/Panel.vue'
@@ -144,36 +142,6 @@ function openItem(item: KnowledgeItem) {
   })
 }
 
-const statLine = computed(() => {
-  const rows = countsQuery.data.value ?? []
-  const sum = (keys: string[]) => rows.filter((row) => keys.includes(row.key)).reduce((s, row) => s + row.count, 0)
-  // 法规库随系统装入 19 部、115 条原文（其中 1 部已废止）
-  return { internal: sum(['document', 'company', 'policy']), regulation: sum(['regulation']), clauses: 115 }
-})
-
-const countFor = (key: string): number => countsQuery.data.value?.find((row) => row.key === key)?.count ?? 0
-
-const collectionStats = computed<StatBandItem[]>(() => [
-  { key: 'document', label: '项目文档', value: countFor('document'), unit: '条', tone: 'primary' },
-  { key: 'company', label: '企业资料', value: countFor('company'), unit: '条' },
-  { key: 'policy', label: '内部制度', value: countFor('policy'), unit: '条' },
-  { key: 'regulation', label: '法规', value: statLine.value.regulation, unit: '部', hint: `${statLine.value.clauses} 条原文` },
-])
-
-const COLLECTION_TONE: Record<string, string> = { document: 'brand', company: 'watch', policy: 'ok', regulation: 'suspect' }
-const collectionBars = computed(() =>
-  TABS.map((item) => ({
-    label: item.label,
-    value: item.key === 'regulation' ? statLine.value.regulation : countFor(item.key),
-    tone: (COLLECTION_TONE[item.key] ?? 'brand') as 'brand' | 'watch' | 'ok' | 'suspect',
-    active: tab.value === item.key,
-    hint: `${item.label}：${item.key === 'regulation' ? statLine.value.regulation : countFor(item.key)} 条`,
-  })),
-)
-function onPickCollection(label: string): void {
-  const found = TABS.find((item) => item.label === label)
-  if (found) switchTab(found.key)
-}
 </script>
 
 <template>
@@ -191,18 +159,9 @@ function onPickCollection(label: string): void {
         </template>
       </PageHeader>
 
-      <StatBand :items="collectionStats" />
-
       <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-        <!-- 左：知识构成 + 材料沉淀 -->
+        <!-- 左：材料沉淀；分类与数量只在页签表达一次 -->
         <div class="flex min-w-0 flex-col gap-4 xl:col-span-3">
-          <Panel title="知识构成" description="点一下切换分类">
-            <MiniBars :rows="collectionBars" clickable @select="onPickCollection" />
-            <p class="mt-3 border-t border-border pt-3 text-xs leading-[1.65] text-muted-foreground">
-              法规随系统装入，共 19 部、115 条原文；其中 1 部已废止仍可查阅。
-            </p>
-          </Panel>
-
           <Panel title="材料沉淀" description="分析完成后自动进库，同一份只沉淀一次">
             <div class="flex flex-col gap-2.5">
               <Select v-model="ingestProject">

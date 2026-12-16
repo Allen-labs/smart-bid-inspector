@@ -12,13 +12,13 @@ from openpyxl import load_workbook
 
 from app.core import db
 from app.inspection import judge as judge_module
-from app.inspection import pre
+from app.inspection import pre, report, report_pdf
 from app.inspection.common import Loaded
 from app.inspection.judge import Judgement
 from app.models import Finding, Project, Run
 
 NO_RELATIONS = "已查范围内未发现关联关系"
-RELATION_HEADERS = ["主体", "关系", "对象", "证据"]
+RELATION_HEADERS = ["主体", "关系", "对象", "证据", "关系类型"]
 REVIEW_HEADERS = ["时间", "线索", "动作", "原等级", "新等级", "复核人", "理由"]
 EVIDENCE_HEADERS = ["文件", "页码", "摘录"]
 COVER_HEADERS = ["项目名称", "分析阶段", "编制人", "复核人", "报告日期"]
@@ -326,6 +326,88 @@ async def test_reports_carry_cover_review_records_appendix_and_relation_table(cl
     assert payload["附录"]["规则版本"]
     assert "政采条例20(7)" in payload["附录"]["法规版本"]
     assert [row["动作"] for row in payload["线索"][0]["复核历史"]] == ["采纳"]
+
+
+async def test_report_references_survive_sorting_in_json_word_excel_and_pdf(client, monkeypatch):
+    """研判顺序是第二条的 [1]、第一条的 [2]；按等级重排后仍必须指向原 Finding。"""
+    seed = await _seed(stage="mid", count=2)
+    first, second = seed["finding_ids"]
+    response = await client.post(
+        f"/api/findings/{second}/review",
+        json={"action": "regrade", "new_grade": "一般关注", "note": "让第二条排到清单后面"},
+    )
+    assert response.status_code == 200
+    async with db.session_factory()() as session:
+        run = await session.get(Run, seed["run_id"])
+        run.summary = {
+            **(run.summary or {}),
+            "judgement": {
+                "available": True,
+                "reason": "",
+                "headline": "两条线索需合并核查。",
+                "clues": [
+                    {"n": 1, "finding_id": second, "rule_id": "B1-02", "title": "注册资本门槛过高"},
+                    {"n": 2, "finding_id": first, "rule_id": "B1-01", "title": "要求投标前已在本地注册或设立分支机构"},
+                ],
+                "points": [{"text": "这里引用的是注册资本门槛 [1]", "clues": [1], "finding_ids": [second]}],
+                "groups": [],
+                "next_steps": [],
+                "search_suggestions": [],
+            },
+        }
+        await session.commit()
+
+    payload = (await client.get(f"/api/runs/{seed['run_id']}/report", params={"format": "json"})).json()
+    assert {row["finding_id"] for row in payload["线索"]} == {first, second}
+
+    docx = (await client.get(f"/api/runs/{seed['run_id']}/report", params={"format": "docx"})).content
+    text = _docx_text(docx)
+    assert "1. [一般关注] 注册资本门槛过高" in text
+    assert "2. [重点核查] 要求投标前已在本地注册或设立分支机构" in text
+    assert "这里引用的是注册资本门槛" in text
+    assert "依据：线索 1" in text
+
+    book = _xlsx((await client.get(f"/api/runs/{seed['run_id']}/report", params={"format": "xlsx"})).content)
+    number_by_title = {row[4]: row[0] for row in book["线索清单"][1:]}
+    assert number_by_title["注册资本门槛过高"] == "1"
+    assert number_by_title["要求投标前已在本地注册或设立分支机构"] == "2"
+    assert any("这里引用的是注册资本门槛" in " ".join(row) for row in book["分析摘要"])
+
+    captured: list[str] = []
+    original = report_pdf._p
+
+    def capture(text, style):
+        captured.append(str(text))
+        return original(text, style)
+
+    monkeypatch.setattr(report_pdf, "_p", capture)
+    pdf_response = await client.get(f"/api/runs/{seed['run_id']}/report", params={"format": "pdf"})
+    assert pdf_response.headers["content-type"].startswith("application/pdf")
+    assert pdf_response.content.startswith(b"%PDF")
+    assert any(item.startswith("1. B1-02") and "注册资本门槛过高" in item for item in captured)
+    assert "依据：线索 1" in captured
+
+
+def test_relations_distinguish_registry_from_document_or_behavior_evidence():
+    common = {
+        "run_id": "run",
+        "project_id": "project",
+        "stage": "mid",
+        "category_name": "关联",
+        "grade": "疑似异常",
+        "reason": "测试",
+        "evidence": [
+            {"file_name": "甲.docx", "bidder_name": "甲公司", "page_no": 1, "quote": "相同"},
+            {"file_name": "乙.docx", "bidder_name": "乙公司", "page_no": 2, "quote": "相同"},
+        ],
+    }
+    rows = report._relations(
+        [
+            Finding(id="registry", rule_id="B6-01", category="B6", title="同一股东", **common),
+            Finding(id="document", rule_id="B1-01", category="B1", title="同一作者", **common),
+        ]
+    )
+    assert {row["关系类型"] for row in rows} == {"企业登记关联", "文件/行为证据"}
 
 
 async def test_report_without_findings_says_no_relations(client):

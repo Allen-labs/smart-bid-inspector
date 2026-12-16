@@ -6,6 +6,8 @@
 
 from __future__ import annotations
 
+import json
+
 import pytest
 
 from app.inspection import mid, pair_judge
@@ -46,12 +48,48 @@ class Recorder:
         self.detail = detail
 
 
-def reply(stance: str, confidence: float, reason: str = "理由", other: str = "无") -> ChatResult:
-    content = (
-        f'{{"stance":"{stance}","confidence":{confidence},"reason":"{reason}",'
-        f'"other_explanations":"{other}","suggestion":"核对原件"}}'
+VALID_CITATIONS = [{"evidence_index": 1, "quote": "本项目拟投入的养护人员共 12 人，均具备相应资格。"}]
+
+
+def reply(
+    stance: str,
+    confidence: float,
+    reason: str = "理由",
+    other: str = "无",
+    citations: list[dict] | None = None,
+) -> ChatResult:
+    content = json.dumps(
+        {
+            "stance": stance,
+            "confidence": confidence,
+            "reason": reason,
+            "other_explanations": other,
+            "suggestion": "核对原件",
+            "citations": VALID_CITATIONS if citations is None else citations,
+        },
+        ensure_ascii=False,
     )
     return ChatResult(ok=True, status=200, content=content, latency_ms=12)
+
+
+def model_judgement(
+    *,
+    stance: str = "支持",
+    confidence: float = 0.8,
+    reason: str = "理由",
+    other: str = "",
+    suggestion: str = "",
+    citations: list[dict] | None = None,
+) -> pair_judge.PairJudgement:
+    return pair_judge.PairJudgement(
+        ok=True,
+        stance=stance,
+        confidence=confidence,
+        reason=reason,
+        other=other,
+        suggestion=suggestion,
+        citations=[dict(item) for item in (VALID_CITATIONS if citations is None else citations)],
+    )
 
 
 PROVIDER = {"base_url": "http://mock/v1", "api_key": "x", "models": [{"id": "m", "remote_name": "m"}]}
@@ -60,12 +98,32 @@ PROVIDER = {"base_url": "http://mock/v1", "api_key": "x", "models": [{"id": "m",
 def test_pair_judge_parses_a_valid_reply(monkeypatch: pytest.MonkeyPatch):
     async def fake_chat(messages, **kwargs):
         assert "待审查的数据" in messages[-1]["content"]
+        assert "[证据 1]" in messages[-1]["content"]
         return reply("削弱", 0.8, "属于厂商公开说明", "厂商公开的产品说明")
 
     monkeypatch.setattr(pair_judge.client, "chat", fake_chat)
     result = _run(pair_judge.judge_pair(draft(), PROVIDER, "m"))
     assert result.ok and result.stance == "削弱" and result.confidence == 0.8
     assert result.other == "厂商公开的产品说明"
+    assert result.citations == VALID_CITATIONS
+
+
+@pytest.mark.parametrize(
+    "citations",
+    [
+        [],
+        [{"evidence_index": 2, "quote": "本项目拟投入的养护人员共 12 人"}],
+        [{"evidence_index": 1, "quote": ""}],
+    ],
+    ids=["empty", "wrong-index", "empty-quote"],
+)
+def test_pair_judge_rejects_missing_or_invalid_citations(monkeypatch: pytest.MonkeyPatch, citations):
+    async def fake_chat(messages, **kwargs):
+        return reply("支持", 0.8, citations=citations)
+
+    monkeypatch.setattr(pair_judge.client, "chat", fake_chat)
+    result = _run(pair_judge.judge_pair(draft(), PROVIDER, "m"))
+    assert not result.ok and "不合规" in (result.error or "")
 
 
 def test_pair_judge_rejects_a_bad_stance(monkeypatch: pytest.MonkeyPatch):
@@ -116,16 +174,18 @@ def test_policy_decides_what_goes_to_the_model():
 
 def test_fusion_keeps_grade_when_model_supports():
     item = draft("B3-01", "疑似异常")
-    mid._fuse(item, pair_judge.PairJudgement(ok=True, stance="支持", confidence=0.7, reason="并非模板"))
+    mid._fuse(item, model_judgement(stance="支持", confidence=0.7, reason="并非模板"))
     assert item.grade == "疑似异常"
     assert item.judged_by == "rule+model"
+    assert item.citation_passed is True
+    assert "逐字" in item.citation_note
     assert item.fusion_decision == "规则 + 模型支持 → 保持等级"
     assert "并非模板" in item.reason
 
 
 def test_fusion_raises_one_step_only_for_weak_signal_with_high_confidence():
     item = draft("B1-07", "一般关注")
-    mid._fuse(item, pair_judge.PairJudgement(ok=True, stance="支持", confidence=0.85, reason="同一人编制"))
+    mid._fuse(item, model_judgement(stance="支持", confidence=0.85, reason="同一人编制"))
     assert item.grade == "疑似异常"
     # 弱信号抬档后也到不了最高档
     assert item.grade != "重点核查"
@@ -133,7 +193,7 @@ def test_fusion_raises_one_step_only_for_weak_signal_with_high_confidence():
 
 def test_fusion_lowers_one_step_when_model_finds_another_explanation():
     item = draft("B3-01", "重点核查")
-    mid._fuse(item, pair_judge.PairJudgement(ok=True, stance="削弱", confidence=0.8, reason="厂商公开说明", other="公开"))
+    mid._fuse(item, model_judgement(stance="削弱", confidence=0.8, reason="厂商公开说明", other="公开"))
     assert item.grade == "疑似异常"
     assert item.confidence <= 0.5
     assert item.other_explanations == "公开"
@@ -142,18 +202,71 @@ def test_fusion_lowers_one_step_when_model_finds_another_explanation():
 
 def test_fusion_never_raises_to_the_top_grade():
     item = draft("B1-07", "一般关注")
-    mid._fuse(item, pair_judge.PairJudgement(ok=True, stance="支持", confidence=0.99, reason="确定"))
+    mid._fuse(item, model_judgement(stance="支持", confidence=0.99, reason="确定"))
     assert item.grade == "疑似异常"
 
 
 def test_fusion_keeps_rule_grade_when_model_is_unsure_or_low_confidence():
     for judgement in (
-        pair_judge.PairJudgement(ok=True, stance="不足以判断", confidence=0.9, reason="看不出来"),
-        pair_judge.PairJudgement(ok=True, stance="削弱", confidence=0.3, reason="也许"),
+        model_judgement(stance="不足以判断", confidence=0.9, reason="看不出来"),
+        model_judgement(stance="削弱", confidence=0.3, reason="也许"),
     ):
         item = draft("B3-01", "疑似异常")
         mid._fuse(item, judgement)
         assert item.grade == "疑似异常"
+
+
+@pytest.mark.parametrize(
+    "citations",
+    [
+        [],
+        [{"evidence_index": 1, "quote": ""}],
+        [{"evidence_index": 1, "quote": "本项目拟投入的养护人员共 13 人，均具备相应资格。"}],
+        [{"evidence_index": 2, "quote": "本项目拟投入的养护人员共 12 人，均具备相应资格。"}],
+    ],
+    ids=["empty", "empty-quote", "tampered", "wrong-index"],
+)
+def test_fusion_rejects_invalid_citations_before_fusing(monkeypatch: pytest.MonkeyPatch, citations):
+    def fuse_must_not_run(**kwargs):
+        raise AssertionError("引文未通过时不得进入升降级融合")
+
+    monkeypatch.setattr(mid.fusion, "fuse_pair", fuse_must_not_run)
+    item = draft("B1-07", "一般关注")
+    original_reason = item.reason
+    mid._fuse(item, model_judgement(stance="支持", confidence=0.99, citations=citations))
+
+    assert item.grade == "一般关注"
+    assert item.reason == original_reason
+    assert item.judged_by == "rule"
+    assert item.model_grade is None
+    assert item.citation_passed is False
+    assert "模型结论" in item.citation_note
+    assert item.fusion_decision == "规则结论（引文未逐字校验，模型结论丢弃）"
+
+
+def test_fusion_rejects_a_quote_attributed_to_the_wrong_evidence(monkeypatch: pytest.MonkeyPatch):
+    def fuse_must_not_run(**kwargs):
+        raise AssertionError("错配证据编号时不得进入升降级融合")
+
+    monkeypatch.setattr(mid.fusion, "fuse_pair", fuse_must_not_run)
+    item = draft("B3-01", "重点核查")
+    item.evidence.append(Evidence("d2", "乙.docx", "b2", "乙", 4, None, "另一份文件的真实原文。"))
+    citations = [{"evidence_index": 2, "quote": "本项目拟投入的养护人员共 12 人，均具备相应资格。"}]
+    mid._fuse(item, model_judgement(stance="削弱", confidence=0.9, citations=citations))
+
+    assert item.grade == "重点核查"
+    assert item.citation_passed is False
+    assert item.judged_by == "rule"
+
+
+def test_fusion_accepts_whitespace_only_citation_differences():
+    item = draft("B1-07", "一般关注")
+    citations = [{"evidence_index": 1, "quote": "本项目拟投入的养护人员 共 12 人，均具备相应资格。"}]
+    mid._fuse(item, model_judgement(stance="支持", confidence=0.85, citations=citations))
+
+    assert item.grade == "疑似异常"
+    assert item.citation_passed is True
+    assert item.judged_by == "rule+model"
 
 
 def test_fusion_marks_missing_and_failed_model_honestly():

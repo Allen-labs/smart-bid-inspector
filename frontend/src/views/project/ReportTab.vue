@@ -33,8 +33,13 @@ const notReady = computed(() => {
 /** 重新分析进行中：上一回的成稿照常显示，提示一句 */
 const running = computed(() => Boolean(progress.data.value))
 
-/** 还没有复核的关联组数；已排除的不进报告，不用数 */
-const pendingCount = computed(() => (report.data.value?.issues ?? []).filter((issue) => issue.review_status === 'pending').length)
+/** 待复核按线索计数：正式 JSON 与完整分析同时存在时，也不能退化成关联组数。 */
+const pendingCount = computed(() => {
+  const current = report.data.value
+  if (!current) return 0
+  if (current.clues?.length) return current.clues.filter((clue) => clue.review_status === 'pending').length
+  return current.issues.flatMap((issue) => issue.clues).filter((clue) => current.issues.some((issue) => issue.review_status === 'pending' && issue.clues.some((item) => item.id === clue.id))).length
+})
 
 const exporting = computed(() => exportReport.isPending.value)
 const TOC = [

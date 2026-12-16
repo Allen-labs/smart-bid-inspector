@@ -15,7 +15,7 @@ import logging
 import re
 from itertools import combinations
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.external.models import LEVEL_UNVERIFIED, ExternalFact
@@ -44,6 +44,24 @@ FIELD_ALIASES: dict[str, tuple[str, ...]] = {
     "credit_code": ("credit_code", "统一社会信用代码", "信用代码"),
 }
 _PHONE_CLEAN = re.compile(r"[^\d]")
+
+
+def is_demo_fact(row: ExternalFact) -> bool:
+    """演示标记只认 JSON 布尔值 true；缺失、null 与 false 都不是演示事实。"""
+    return isinstance(row.facts, dict) and row.facts.get("demo") is True
+
+
+def non_demo_facts_query(project_id: str) -> Select[tuple[ExternalFact]]:
+    """项目事实的共享演示隔离条件；``IS NOT TRUE`` 会放行缺失键、null 和 false。"""
+    return select(ExternalFact).where(
+        ExternalFact.project_id == project_id,
+        ExternalFact.facts["demo"].as_boolean().is_not(True),
+    )
+
+
+def confirmed_facts_query(project_id: str) -> Select[tuple[ExternalFact]]:
+    """可供关系、图谱、缓存和评级使用的事实：已核实且不是演示数据。"""
+    return non_demo_facts_query(project_id).where(ExternalFact.level != LEVEL_UNVERIFIED)
 
 
 def _values(facts: dict, key: str) -> list[str]:
@@ -103,16 +121,11 @@ def split_projects(values: list[str]) -> list[str]:
 
 async def project_relations(session: AsyncSession, project_id: str) -> list[dict]:
     """项目下投标人之间的外部关系。source 与 target 是投标人编号。"""
-    rows = list(
-        (
-            await session.execute(
-                select(ExternalFact).where(
-                    ExternalFact.project_id == project_id,
-                    ExternalFact.level != LEVEL_UNVERIFIED,
-                )
-            )
-        ).scalars()
-    )
+    rows = [
+        row
+        for row in (await session.execute(confirmed_facts_query(project_id))).scalars()
+        if not is_demo_fact(row)  # 数据库条件之外再守一道，演示事实绝不进关系计算
+    ]
     if not rows:
         return []
     bidder_ids = list({row.bidder_id for row in rows})

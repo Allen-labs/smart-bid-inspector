@@ -6,7 +6,7 @@
  * 并生成页面要的关系图谱、八项覆盖、推理时间线与报告。
  */
 import { useAuth } from '@/composables/useAuth'
-import { api } from '@/lib/api'
+import { ApiError, api, notifyUnauthorized, offlineError, parseError } from '@/lib/api'
 import { MISSING } from '@/fixtures/catalog'
 import { findingsApi, processApi, requirementsApi, runsApi } from '@/lib/api/inspection'
 import { biddersApi, documentsApi, membersApi, projectsApi } from '@/lib/api/project'
@@ -444,14 +444,36 @@ function buildGroups(clues: Clue[], bidders: Bidder[]): RelationGroup[] {
 function synthesisGroups(clues: Clue[], bidders: Bidder[], synthesis: ProjectJudgement | null): RelationGroup[] | null {
   if (!synthesis || !synthesis.available || !synthesis.groups.length || !synthesis.clueIndex.length) return null
   const byN = new Map<number, Clue>()
+  const byId = new Map(clues.map((clue) => [clue.id, clue]))
+  const nByFinding = new Map<string, number>()
+  const normalizeTitle = (title: string) => title.replace(/\s+/g, ' ').trim()
   for (const item of synthesis.clueIndex) {
-    const clue =
-      clues.find((c) => c.rule_id === item.rule_id && c.title === item.title) ??
-      clues.find((c) => c.rule_id === item.rule_id) ??
-      null
-    if (clue) byN.set(item.n, clue)
+    if (byN.has(item.n)) continue
+    let clue: Clue | null = null
+    if (item.finding_id !== undefined) {
+      // 新运行只认 ID；ID 不存在时不能退回同规则的另一条。
+      clue = byId.get(item.finding_id) ?? null
+    } else {
+      // 历史 describe 标题可能截断，但候选必须唯一；同规则、重复标题均不猜。
+      const title = normalizeTitle(item.title)
+      const candidates = clues.filter(
+        (candidate) =>
+          candidate.rule_id === item.rule_id &&
+          Boolean(title) &&
+          (normalizeTitle(candidate.title) === title || normalizeTitle(candidate.title).startsWith(title)),
+      )
+      clue = candidates.length === 1 ? candidates[0]! : null
+    }
+    if (clue) {
+      byN.set(item.n, clue)
+      nByFinding.set(clue.id, item.n)
+    }
   }
   if (!byN.size) return null
+  const pointNumbers = (point: ProjectJudgement['points'][number]): number[] => {
+    if (point.finding_ids === undefined) return point.clues
+    return point.finding_ids.map((id) => nByFinding.get(id)).filter((n): n is number => n !== undefined)
+  }
   const bidderNames = bidders.map((bidder) => bidder.name)
   const namesOf = (n: number): string[] => {
     const clue = byN.get(n)
@@ -467,21 +489,61 @@ function synthesisGroups(clues: Clue[], bidders: Bidder[], synthesis: ProjectJud
     pointClues: [] as number[],
   }))
   for (const point of synthesis.points) {
-    const names = [...new Set(point.clues.flatMap(namesOf))]
+    const numbers = pointNumbers(point)
+    const names = [...new Set(numbers.flatMap(namesOf))]
     if (!names.length) continue
     const candidates = working.filter((group) => names.every((name) => group.parties.includes(name)))
     if (!candidates.length) continue
-    const overlap = new Map(candidates.map((group) => [group, point.clues.filter((n) => group.chainClues.includes(n)).length]))
+    const overlap = new Map(candidates.map((group) => [group, numbers.filter((n) => group.chainClues.includes(n)).length]))
     const best = Math.max(...overlap.values())
+    const pricing = numbers.some((n) => ['B3-06', 'B3-07', 'B3-08'].includes(byN.get(n)?.rule_id ?? ''))
     const selected =
       best > 0
         ? candidates.filter((group) => overlap.get(group) === best)
-        : candidates.filter((group) => group.parties.length === names.length)
-    if (selected.length === 1) selected[0]!.pointClues.push(...point.clues)
+        : pricing
+          ? candidates.filter((group) => group.parties.length === Math.max(...candidates.map((item) => item.parties.length)))
+          : candidates.filter((group) => group.parties.length === names.length)
+    if (selected.length === 1) selected[0]!.pointClues.push(...numbers)
   }
+
+  const claimed = new Set(working.flatMap((group) => [...group.chainClues, ...group.pointClues]))
+  // 模型有时只给组名和主体，不写 [n]。先按主体集合补齐这些组，避免退回后重复拆组。
+  for (const group of working) {
+    if (group.chainClues.length || group.pointClues.length) continue
+    const parties = new Set(group.parties)
+    const inferred = clues
+      .filter((clue) => {
+        const n = nByFinding.get(clue.id)
+        if (!n || claimed.has(n)) return false
+        const names = namesOf(n)
+        return names.length > 0 && names.every((name) => parties.has(name))
+      })
+      .map((clue) => nByFinding.get(clue.id)!)
+    group.pointClues.push(...inferred)
+    inferred.forEach((n) => claimed.add(n))
+  }
+  // 报价等差、前两名接近和离散度是同一组统计证据；主体集合更大的统计行也归入对应报价组。
+  for (const [n, clue] of byN) {
+    if (claimed.has(n) || !['B3-06', 'B3-07', 'B3-08'].includes(clue.rule_id)) continue
+    const names = namesOf(n)
+    let selected: (typeof working)[number] | null = null
+    let overlap = 0
+    for (const group of working) {
+      const count = group.parties.filter((name) => names.includes(name)).length
+      if (count > overlap) {
+        selected = group
+        overlap = count
+      }
+    }
+    if (selected && overlap > 0) {
+      selected.pointClues.push(n)
+      claimed.add(n)
+    }
+  }
+
   const used = new Set<string>()
   const out: RelationGroup[] = []
-  for (const [index, group] of working.entries()) {
+  for (const group of working) {
     const numbers = [...new Set([...group.chainClues, ...group.pointClues])].sort((a, b) => a - b)
     const members = numbers.map((n) => byN.get(n)).filter((clue): clue is Clue => Boolean(clue) && !used.has(clue!.id))
     if (!members.length) continue
@@ -492,7 +554,6 @@ function synthesisGroups(clues: Clue[], bidders: Bidder[], synthesis: ProjectJud
       .filter((id): id is string => Boolean(id))
     const partyNames = group.parties.filter((name) => bidders.some((bidder) => bidder.name === name))
     out.push(groupFrom(members, partyIds.length ? partyIds : undefined, partyNames.length ? partyNames : undefined))
-    void index
   }
   if (!out.length) return null
   const rest = clues.filter((clue) => !used.has(clue.id))
@@ -815,7 +876,13 @@ function synthesisOf(raw: unknown): ProjectJudgement | null {
     headline: source.headline,
     points: (Array.isArray(source.points) ? source.points : [])
       .filter((point) => point && typeof point.text === 'string')
-      .map((point) => ({ text: point.text, clues: Array.isArray(point.clues) ? point.clues.filter((n: unknown) => Number.isInteger(n)) : [] })),
+      .map((point) => ({
+        text: point.text,
+        clues: Array.isArray(point.clues) ? point.clues.filter((n: unknown) => Number.isInteger(n)) : [],
+        ...(Object.prototype.hasOwnProperty.call(point, 'finding_ids')
+          ? { finding_ids: Array.isArray(point.finding_ids) ? point.finding_ids.filter((id: unknown): id is string => typeof id === 'string' && Boolean(id)) : [] }
+          : {}),
+      })),
     groups: (Array.isArray(source.groups) ? source.groups : [])
       .filter((group) => Array.isArray(group.parties) && group.parties.length >= 2 && typeof group.chain === 'string')
       .map((group) => ({
@@ -837,6 +904,9 @@ function synthesisOf(raw: unknown): ProjectJudgement | null {
       .filter((row) => row && typeof row.title === 'string')
       .map((row, index) => ({
         n: typeof row.n === 'number' ? row.n : index + 1,
+        ...(Object.prototype.hasOwnProperty.call(row, 'finding_id')
+          ? { finding_id: typeof row.finding_id === 'string' ? row.finding_id : '' }
+          : {}),
         rule_id: typeof row.rule_id === 'string' ? row.rule_id : '',
         title: row.title,
         grade: typeof row.grade === 'string' ? row.grade : '',
@@ -1083,36 +1153,44 @@ export const liveSource: Pick<
     ])
     const run = runId ? midRuns(runs).find((item) => item.id === runId && item.status === 'succeeded') : latestFinishedMid(runs)
     if (!run) throw new Error('还没有完成过的分析')
-    // 报告 JSON 里有封面、摘要、问题大类、完整线索、关联关系、复核记录与附录；取不到时退回只用页面侧的分析结果
+    // 正式 JSON 提供成稿字段；完整分析提供关联组、图谱、覆盖、排除数与复核状态，两者都不可省。
     const reportJson = await api<Record<string, any>>(`/runs/${run.id}/report?format=json`).catch(() => null)
-    // 取不到报告 JSON 才回退到完整分析结果；有报告 JSON 时按报告里的线索与汇总组装，不再重复拉同一批接口
-    const result = reportJson ? null : await analysisOf(projectId, run, bidders)
-    const clues = result ? result.groups.flatMap((group) => group.clues) : []
+    const result = await analysisOf(projectId, run, bidders)
+    const clues = result.groups.flatMap((group) => group.clues)
     const reviews = clues
       .flatMap((clue) => clue.review.history)
       .sort((a, b) => b.at.localeCompare(a.at))
-    const analysed = result ? result.categories.filter((item) => item.status === 'analysed').length : 0
+    const analysed = result.categories.filter((item) => item.status === 'analysed').length
     const bidderCount = project.bidder_count || bidders.length
 
     /* ---- 正式报告版面的完整数据 ---- */
     const rawClues: Array<Record<string, any>> = Array.isArray(reportJson?.['线索']) ? (reportJson!['线索'] as Array<Record<string, any>>) : []
-    const clueByRuleTitle = new Map(clues.map((clue) => [`${clue.rule_id}|${clue.title}`, clue]))
-    const clueByRule = new Map<string, Clue>()
-    for (const clue of clues) if (!clueByRule.has(clue.rule_id)) clueByRule.set(clue.rule_id, clue)
+    const clueById = new Map(clues.map((clue) => [clue.id, clue]))
+    const clueByRuleTitle = new Map<string, Clue | null>()
+    const clueKey = (ruleId: string, title: string) => `${ruleId}|${title.replace(/\s+/g, ' ').trim()}`
+    for (const clue of clues) {
+      const key = clueKey(clue.rule_id, clue.title)
+      clueByRuleTitle.set(key, clueByRuleTitle.has(key) ? null : clue)
+    }
     const reportClues = (rawClues.length ? rawClues : (clues as unknown as Array<Record<string, any>>)).map((raw, index): ReportClue => {
       if (typeof raw['编号'] === 'string' && typeof raw['标题'] === 'string') {
-        const matched = clueByRuleTitle.get(`${raw['编号']}|${raw['标题']}`) ?? clueByRule.get(raw['编号']) ?? clues[index]
+        const hasFindingId = Object.prototype.hasOwnProperty.call(raw, 'finding_id')
+        const rawFindingId = typeof raw['finding_id'] === 'string' ? raw['finding_id'] : ''
+        const matched = hasFindingId
+          ? (clueById.get(rawFindingId) ?? null)
+          : (clueByRuleTitle.get(clueKey(raw['编号'], raw['标题'])) ?? null)
+        const reportId = matched?.id ?? (rawFindingId || `r-${index}`)
         const evidence = (Array.isArray(raw['证据']) ? raw['证据'] : []).map((item: Record<string, any>, i: number) => ({
-          id: `${matched?.id ?? raw['编号']}-r${i}`,
+          id: `${reportId}-r${i}`,
           bidder_name: (item['bidder_name'] as string | null) ?? null,
           file_name: (item['file_name'] as string) ?? '材料',
           page_no: Number(item['page_no'] ?? 0),
           quote: (item['quote'] as string) ?? '',
         }))
         return {
-          id: matched?.id ?? `r-${index}`,
+          id: reportId,
           rule_id: raw['编号'],
-          category: matched?.category ?? ('B1' as CategoryKey),
+          category: matched?.category ?? ((raw['编号'].split('-')[0] || 'B1') as CategoryKey),
           category_name: (raw['特征'] as string) || matched?.category || '',
           title: raw['标题'],
           grade: (raw['等级'] as RiskGrade) ?? matched?.grade ?? '暂无法评级',
@@ -1233,7 +1311,7 @@ export const liveSource: Pick<
       summary: {
         bidder_count: bidderCount,
         document_count: project.document_count || documents.length,
-        group_count: result ? result.groups.length : new Set(Array.from(clueByRule.values()).map((clue) => clue.evidence.map((item) => item.bidder_id).filter(Boolean).sort().join('|'))).size,
+        group_count: result.groups.length,
         clue_count: reportClues.length || clues.length,
         excluded_count: result?.excluded_count ?? 0,
         analysed,
@@ -1293,12 +1371,48 @@ export const liveSource: Pick<
       id = latestFinishedMid(runs)?.id
     }
     if (!id) throw new Error('还没有完成过的分析')
+    const expected = {
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      pdf: 'application/pdf',
+    }[format]
+    let response: Response
+    try {
+      response = await fetch(runsApi.reportUrl(id, format), { headers: { Accept: expected } })
+    } catch {
+      throw offlineError('报告导出')
+    }
+    if (!response.ok) {
+      const error = await parseError(response)
+      if (response.status === 401 && error.code === 'AUTH_REQUIRED') notifyUnauthorized()
+      throw error
+    }
+    const contentType = (response.headers.get('Content-Type') ?? '').split(';')[0]!.trim().toLowerCase()
+    if (contentType !== expected) {
+      throw new ApiError('REPORT_CONTENT_TYPE', `导出失败：服务返回的内容类型是 ${contentType || '未知'}，不是 ${expected}`, response.status)
+    }
+    const blob = await response.blob()
+    if (!blob.size) throw new ApiError('REPORT_EMPTY', '导出失败：服务返回了空文件，请稍后重试', response.status, null, true)
+
+    const disposition = response.headers.get('Content-Disposition') ?? ''
+    const encodedName = disposition.match(/filename\*=UTF-8''([^;]+)/i)?.[1]
+    let fileName = `风险分析报告.${format}`
+    if (encodedName) {
+      try {
+        fileName = decodeURIComponent(encodedName)
+      } catch {
+        // 文件名非法不影响已校验的报告内容，使用上面的稳定名称。
+      }
+    }
+    const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
-    anchor.href = runsApi.reportUrl(id, format)
+    anchor.href = url
+    anchor.download = fileName.replace(/[\\/:*?"<>|]/g, '')
     anchor.rel = 'noopener'
     document.body.append(anchor)
     anchor.click()
     anchor.remove()
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000)
   },
 
   async getTenderCheck(projectId, runId): Promise<TenderCheckResult> {

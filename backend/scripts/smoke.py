@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import asyncio
+import os
 import sys
 import time
 from pathlib import Path
@@ -30,8 +31,11 @@ async def main() -> None:
     parser.add_argument("--base-url", default="http://127.0.0.1:8765")
     parser.add_argument("--keep", action="store_true", help="跑完不删除项目")
     parser.add_argument("--username", default="demo-admin", help="登录用户名，默认演示管理员")
-    parser.add_argument("--password", default="Demo@2026", help="登录密码，默认演示账号密码")
+    parser.add_argument("--password", default=None, help="登录密码；也可用 SBI_DEMO_PASSWORD 环境变量")
     args = parser.parse_args()
+    args.password = args.password or os.environ.get("SBI_DEMO_PASSWORD")
+    if not args.password:
+        sys.exit("请用 --password 或 SBI_DEMO_PASSWORD 提供本机验收账号密码；不要把密码写进脚本")
 
     samples = Path(args.samples)
     pdfs = sorted(samples.glob("招标文件/*.pdf")) + sorted(samples.glob("*.pdf"))

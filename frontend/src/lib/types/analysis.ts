@@ -347,10 +347,12 @@ export interface JudgementCount {
   doubtful: number
 }
 
-/** 项目级智能研判里的一条推理：clues 是它依据的线索序号（对应 clueIndex 的 n） */
+/** 项目级智能研判里的一条推理：clues 是展示序号；新运行另带与之一一对应的 Finding.id。 */
 export interface JudgementPoint {
   text: string
   clues: number[]
+  /** 历史运行没有此字段；此时只能在 clueIndex 唯一匹配后回退，不能按排序位置猜测。 */
+  finding_ids?: string[]
 }
 
 /** 项目级智能研判：智能体把线索讲成结论。每条推理都标注了依据的线索，找不到依据的推理不采用 */
@@ -365,7 +367,7 @@ export interface ProjectJudgement {
   search_suggestions: Array<{ target: string; query: string; why: string }>
   stage: string
   /** 研判时看到的线索清单：序号从 1 起 */
-  clueIndex: Array<{ n: number; rule_id: string; title: string; grade: string; parties: string[]; fact: string }>
+  clueIndex: Array<{ n: number; finding_id?: string; rule_id: string; title: string; grade: string; parties: string[]; fact: string }>
   model: string | null
   latency_ms: number
   /** 模型给了、但找不到线索依据而没有采用的推理条数 */

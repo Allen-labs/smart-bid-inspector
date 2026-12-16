@@ -564,7 +564,7 @@ def current_context() -> RunContext | None:
 _SHARED_CACHES: dict[tuple[bool, int, int], ResultCache] = {}
 
 
-def _shared_cache(cfg: "LLMSettings") -> ResultCache:
+def _shared_cache(cfg: LLMSettings) -> ResultCache:
     key = (cfg.cache_enabled, cfg.cache_ttl_s, cfg.cache_max_entries)
     cache = _SHARED_CACHES.get(key)
     if cache is None:

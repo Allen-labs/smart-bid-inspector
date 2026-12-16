@@ -6,7 +6,7 @@
  *   响应对照：招标要求与某一家投标人的响应逐条对照，左侧要求清单、右侧原文上下文。
  * 支持浏览器原生全屏，便于投屏逐条过；原文可随时用全站阅读器打开。
  */
-import { Columns2, Expand, FileText, Minimize2, Scale } from '@lucide/vue'
+import { ChevronDown, Columns2, Expand, FileText, Minimize2, Scale } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 
@@ -14,6 +14,14 @@ import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import GradePill from '@/components/common/GradePill.vue'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import {
+  DropdownMenu,
+  DropdownMenuCheckboxItem,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { useAnalysis, useMaterials } from '@/composables/useData'
 import { compareApi, runsApi } from '@/lib/api/inspection'
 import { documentsApi } from '@/lib/api/project'
@@ -22,14 +30,14 @@ import type { Clue } from '@/lib/types/analysis'
 import type { CompareResult, Matrix, Verdict } from '@/lib/types'
 import { useDocumentViewer } from '@/components/viewer/useDocumentViewer'
 
-const props = defineProps<{ projectId: string }>()
+const props = defineProps<{ projectId: string; runId?: string }>()
 const router = useRouter()
 const viewer = useDocumentViewer()
 
 /* ---------------------------------- 基础数据 ---------------------------------- */
 
 const materials = useMaterials(() => props.projectId)
-const analysis = useAnalysis(() => props.projectId)
+const analysis = useAnalysis(() => props.projectId, () => props.runId)
 
 const bidders = computed(() => materials.data.value?.bidders ?? [])
 const shortOf = computed(() => shortNames(bidders.value.map((bidder) => ({ id: bidder.id, label: bidder.name }))))
@@ -59,6 +67,7 @@ const contentFailed = reactive(new Set<string>())
 
 async function ensureContent(documentId: string | null | undefined): Promise<void> {
   if (!documentId || contentCache.has(documentId) || contentLoading.has(documentId)) return
+  contentFailed.delete(documentId)
   contentLoading.add(documentId)
   try {
     const data = await documentsApi.content(documentId)
@@ -135,11 +144,19 @@ function onResize(): void {
 /* ---------------------------------- 选择投标人 ---------------------------------- */
 
 const chosen = ref<string[]>([])
+const matrixBidder = ref('')
+const chosenNames = computed(() => chosen.value.map((id) => bidders.value.find((bidder) => bidder.id === id)?.name ?? id).join('、'))
 watch(
   bidders,
   (list) => {
-    if (chosen.value.length) return
-    chosen.value = list.slice(0, 2).map((bidder) => bidder.id)
+    const valid = new Set(list.map((bidder) => bidder.id))
+    const retained = chosen.value.filter((id) => valid.has(id))
+    for (const bidder of list) {
+      if (retained.length >= 2) break
+      if (!retained.includes(bidder.id)) retained.push(bidder.id)
+    }
+    chosen.value = retained
+    if (!matrixBidder.value || !valid.has(matrixBidder.value)) matrixBidder.value = list[0]?.id ?? ''
   },
   { immediate: true },
 )
@@ -161,32 +178,46 @@ const compareLoading = ref(false)
 const compareError = ref<unknown>(null)
 const pairIndex = ref(0)
 
+const compareKey = computed(() => `${props.projectId}:${props.runId ?? ''}:${chosen.value.join(',')}`)
+let compareSequence = 0
+let compareActiveKey = ''
+let compareLoadedKey = ''
+
 async function loadCompare(): Promise<void> {
-  if (chosen.value.length < 2) return
+  const ids = chosen.value.slice(0, 3)
+  const key = compareKey.value
+  if (ids.length < 2) {
+    compare.value = null
+    compareError.value = null
+    compareLoading.value = false
+    return
+  }
+  const sequence = ++compareSequence
+  compareActiveKey = key
   compareLoading.value = true
   compareError.value = null
+  if (compareLoadedKey !== key) compare.value = null
   try {
-    compare.value = await compareApi.run(props.projectId, chosen.value, 40)
+    const result = await compareApi.run(props.projectId, ids, 40)
+    if (sequence !== compareSequence || key !== compareKey.value) return
+    compare.value = result
+    compareLoadedKey = key
     pairIndex.value = 0
-    const first = compare.value.rows[0]
+    const first = result.rows[0]
     if (first) {
       void ensureContent(first.a.document_id)
       if (first.b) void ensureContent(first.b.document_id)
       if (first.c) void ensureContent(first.c.document_id)
     }
   } catch (error) {
-    compareError.value = error
+    if (sequence === compareSequence && key === compareKey.value) compareError.value = error
   } finally {
-    compareLoading.value = false
+    if (sequence === compareSequence) {
+      compareLoading.value = false
+      compareActiveKey = ''
+    }
   }
 }
-watch(
-  chosen,
-  (ids) => {
-    if (mode.value === 'text' && ids.length >= 2) void loadCompare()
-  },
-  { deep: true },
-)
 
 const compareBidders = computed(() => compare.value?.bidders ?? [])
 const compareRows = computed(() => compare.value?.rows ?? [])
@@ -309,49 +340,65 @@ const VERDICT_LABEL: Record<string, string> = { 支持: '支持', 推翻: '削�
 
 /* ---------------------------------- 响应对照 ---------------------------------- */
 
-const matrixBidder = ref('')
-watch(
-  bidders,
-  (list) => {
-    if (!matrixBidder.value && list.length) matrixBidder.value = list[0]!.id
-  },
-  { immediate: true },
-)
 const matrix = ref<Matrix | null>(null)
 const matrixLoading = ref(false)
 const matrixError = ref<unknown>(null)
 const responseIndex = ref(0)
 
+const matrixKey = computed(() => `${props.projectId}:${matrixBidder.value}`)
+let matrixSequence = 0
+let matrixActiveKey = ''
+let matrixLoadedKey = ''
+
 async function loadMatrix(): Promise<void> {
-  if (!matrixBidder.value) return
+  const bidderId = matrixBidder.value
+  const key = matrixKey.value
+  if (!bidderId) {
+    matrix.value = null
+    matrixError.value = null
+    matrixLoading.value = false
+    return
+  }
+  const sequence = ++matrixSequence
+  matrixActiveKey = key
   matrixLoading.value = true
   matrixError.value = null
+  if (matrixLoadedKey !== key) matrix.value = null
   try {
-    matrix.value = await runsApi.matrix(props.projectId, matrixBidder.value, 80)
+    const result = await runsApi.matrix(props.projectId, bidderId, 80)
+    if (sequence !== matrixSequence || key !== matrixKey.value) return
+    matrix.value = result
+    matrixLoadedKey = key
     responseIndex.value = 0
-    const first = matrix.value.rows[0]
+    const first = result.rows[0]
     if (first) {
       void ensureContent(first.document_id)
       if (first.match) void ensureContent(first.match.document_id)
     }
   } catch (error) {
-    matrixError.value = error
+    if (sequence === matrixSequence && key === matrixKey.value) matrixError.value = error
   } finally {
-    matrixLoading.value = false
+    if (sequence === matrixSequence) {
+      matrixLoading.value = false
+      matrixActiveKey = ''
+    }
   }
 }
+
+/** 唯一的取数监听：模式或选择变化只触发一次，重复切换不并发打同一请求。 */
 watch(
-  [mode, matrixBidder],
-  () => {
-    if (mode.value === 'response' && matrixBidder.value && !matrix.value) void loadMatrix()
+  [mode, compareKey, matrixKey],
+  ([nextMode, nextCompareKey, nextMatrixKey]) => {
+    if (nextMode === 'text') {
+      if (chosen.value.length >= 2 && nextCompareKey !== compareLoadedKey && nextCompareKey !== compareActiveKey) void loadCompare()
+    } else if (nextMode === 'response') {
+      if (matrixBidder.value && nextMatrixKey !== matrixLoadedKey && nextMatrixKey !== matrixActiveKey) void loadMatrix()
+    } else {
+      propIndex.value = 0
+    }
   },
   { immediate: true },
 )
-watch(matrixBidder, () => {
-  matrix.value = null
-  responseIndex.value = 0
-  if (mode.value === 'response') void loadMatrix()
-})
 
 const matrixRows = computed(() => matrix.value?.rows ?? [])
 const activeResponse = computed(() => matrixRows.value[responseIndex.value] ?? null)
@@ -369,11 +416,6 @@ const FRAME_TONE: Record<Verdict, string> = {
   未响应: 'high',
   无法判断: 'amber',
 }
-const responseCounts = computed(() => {
-  const counts = matrix.value?.counts
-  if (!counts) return []
-  return (Object.entries(counts) as Array<[Verdict, number]>).filter(([, n]) => n > 0)
-})
 const responseWindows = computed(() => {
   const row = activeResponse.value
   if (!row) return { left: [] as WindowItem[], right: [] as WindowItem[] }
@@ -415,7 +457,6 @@ function onFullscreenChange(): void {
 onMounted(() => {
   document.addEventListener('fullscreenchange', onFullscreenChange)
   window.addEventListener('resize', onResize)
-  if (mode.value === 'text' && chosen.value.length >= 2) void loadCompare()
 })
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange)
@@ -424,12 +465,9 @@ onBeforeUnmount(() => {
 })
 
 function switchMode(next: Mode): void {
+  if (next === 'props' && chosen.value.length > 2) chosen.value = chosen.value.slice(0, 2)
   mode.value = next
-  if (next === 'text') {
-    if (!compare.value && chosen.value.length >= 2) void loadCompare()
-    refreshLinks()
-  }
-  if (next === 'response' && !matrix.value && matrixBidder.value) void loadMatrix()
+  if (next === 'text') refreshLinks()
 }
 
 /* ---------------------------------- 打开原件 ---------------------------------- */
@@ -457,54 +495,76 @@ const textFoot = computed(() => {
 
 <template>
   <div ref="root" class="cmp" :class="fullscreen ? 'is-full' : ''">
-    <!-- 模式条 -->
-    <nav class="cmp-modes">
-      <div class="seg" role="tablist" aria-label="对照类型">
-        <button
-          v-for="item in MODES"
-          :key="item.value"
-          type="button"
-          role="tab"
-          :aria-pressed="mode === item.value"
-          :aria-selected="mode === item.value"
-          :class="mode === item.value ? 'on' : ''"
-          @click="switchMode(item.value)"
-        >
-          {{ item.label }}
+    <!-- 两行工具栏：第一行模式与全屏，第二行完整投标人选择 -->
+    <nav class="cmp-modes" aria-label="对照工具">
+      <div class="cmp-toolbar-row">
+        <div class="seg" role="tablist" aria-label="对照类型">
+          <button
+            v-for="item in MODES"
+            :key="item.value"
+            type="button"
+            role="tab"
+            :aria-selected="mode === item.value"
+            :class="mode === item.value ? 'on' : ''"
+            @click="switchMode(item.value)"
+          >
+            {{ item.label }}
+          </button>
+        </div>
+        <span v-if="mode === 'text' && compare" class="tail">
+          达到相似门槛 <b class="num">{{ compare.total ?? compareRows.length }}</b> 组 · 85% 以上高度相似
+        </span>
+        <span v-else-if="mode === 'props' && propRows.length" class="tail">{{ propSame }} 项相同 · {{ propDiff }} 项不同</span>
+        <span v-else-if="mode === 'response' && matrix" class="tail">展示 <b class="num">{{ matrix.shown }}</b> / {{ matrix.total }} 条要求</span>
+        <button type="button" class="full-btn" @click="toggleFullscreen">
+          <component :is="fullscreen ? Minimize2 : Expand" :size="15" :stroke-width="1.75" aria-hidden="true" />
+          {{ fullscreen ? '退出全屏' : '全屏' }}
         </button>
       </div>
 
-      <!-- 投标人选择 -->
-      <span class="lbl">{{ mode === 'response' ? '当前投标人' : mode === 'text' ? '选 2–3 家并排' : '选 2 家对照' }}</span>
-      <div class="bidder-picker">
-        <button
-          v-for="bidder in bidders"
-          :key="bidder.id"
-          type="button"
-          :class="mode === 'response' ? (matrixBidder === bidder.id ? 'on' : '') : chosen.includes(bidder.id) ? 'on' : ''"
-          @click="mode === 'response' ? (matrixBidder = bidder.id) : toggleChosen(bidder.id, mode === 'text' ? 3 : 2)"
-        >
-          {{ bidder.name }}
-        </button>
-      </div>
-
-      <span v-if="mode === 'text' && compare" class="tail">
-        <span>达到相似门槛 <b class="num">{{ compare.total ?? compareRows.length }}</b> 组</span>
-        <span>不低于 85% 高度相似 · 60%–85% 部分相似</span>
-      </span>
-      <span v-else-if="mode === 'props' && propRows.length" class="tail">
-        <span>{{ propSame }} 项相同 · {{ propDiff }} 项不同，都保留原始值</span>
-      </span>
-      <span v-else-if="mode === 'response' && matrix" class="tail">
-        <template v-for="[verdict, n] in responseCounts" :key="verdict">
-          <span class="verdict-chip" :class="VERDICT_TONE[verdict]">{{ verdict }}</span><b class="num">{{ n }}</b>
+      <div class="cmp-toolbar-row picker-row">
+        <span class="lbl">{{ mode === 'response' ? '当前投标人' : mode === 'text' ? '选 2–3 家并排' : '选 2 家对照' }}</span>
+        <template v-if="materials.isPending.value">
+          <Skeleton class="h-8 w-72 max-w-full" />
         </template>
-        <span>展示 <b class="num">{{ matrix.shown }}</b> / {{ matrix.total }} 条 · 上限 {{ matrix.limit }} 条</span>
-      </span>
-      <button type="button" class="full-btn" @click="toggleFullscreen">
-        <component :is="fullscreen ? Minimize2 : Expand" :size="15" :stroke-width="1.75" aria-hidden="true" />
-        {{ fullscreen ? '退出全屏' : '全屏' }}
-      </button>
+        <template v-else-if="materials.isError.value">
+          <span class="picker-error">投标人名单读取失败</span>
+          <button type="button" class="mini-link" @click="materials.refetch()">重试</button>
+        </template>
+        <span v-else-if="!bidders.length" class="selection-names">还没有投标人，请先在材料页上传投标文件。</span>
+        <Select v-else-if="mode === 'response'" v-model="matrixBidder">
+          <SelectTrigger class="h-8 w-[360px] max-w-full text-[13px]" aria-label="选择响应对照投标人">
+            <SelectValue placeholder="选择一家投标人" />
+          </SelectTrigger>
+          <SelectContent class="w-[360px] max-w-[calc(100vw-32px)]">
+            <SelectItem v-for="bidder in bidders" :key="bidder.id" :value="bidder.id" class="whitespace-normal">
+              {{ bidder.name }}
+            </SelectItem>
+          </SelectContent>
+        </Select>
+        <DropdownMenu v-else>
+          <DropdownMenuTrigger as-child>
+            <button type="button" class="bidder-select-trigger" :aria-label="`已选 ${chosen.length} 家投标人，展开修改`">
+              已选 {{ chosen.length }} 家投标人
+              <ChevronDown :size="14" :stroke-width="1.75" aria-hidden="true" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" class="w-[380px] max-w-[calc(100vw-32px)]">
+            <DropdownMenuLabel>{{ mode === 'text' ? '选择 2–3 家，至少保留 2 家' : '选择 2 家，切换新选择会替换最早一家' }}</DropdownMenuLabel>
+            <DropdownMenuCheckboxItem
+              v-for="bidder in bidders"
+              :key="bidder.id"
+              :model-value="chosen.includes(bidder.id)"
+              class="py-2 leading-[1.5]"
+              @update:model-value="toggleChosen(bidder.id, mode === 'text' ? 3 : 2)"
+              @select.prevent
+            >
+              <span class="whitespace-normal break-words">{{ bidder.name }}</span>
+            </DropdownMenuCheckboxItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <span v-if="mode !== 'response' && chosenNames" class="selection-names" :title="chosenNames">{{ chosenNames }}</span>
+      </div>
     </nav>
 
     <!-- ============ 文本对照 ============ -->
@@ -570,6 +630,10 @@ const textFoot = computed(() => {
                 </p>
               </div>
               <p v-else class="para-missing">这家没有匹配到相近段落</p>
+              <p v-if="column.side && contentFailed.has(column.side.document_id)" class="content-warning">
+                原文上下文读取失败，当前只显示命中段落。
+                <button type="button" class="mini-link" @click="ensureContent(column.side?.document_id)">重试</button>
+              </p>
               <div v-if="column.side" class="sim-badge" :class="column.high ? 'high' : ''">
                 相似度 <b class="num">{{ Math.round((column.similarity ?? 0) * 100) }}%</b> · {{ column.high ? '高度相似' : '部分相似' }}
               </div>
@@ -577,7 +641,12 @@ const textFoot = computed(() => {
           </section>
           </template>
         </div>
-        <EmptyState v-else :icon="Columns2" title="选择两家或三家投标人" description="并排对照只列达到相似门槛的段落；需要原始材料已经解析。" />
+        <EmptyState
+          v-else
+          :icon="Columns2"
+          :title="chosen.length < 2 ? '选择两家或三家投标人' : '没有可对照的相近段落'"
+          :description="chosen.length < 2 ? '并排对照只列达到相似门槛的段落；需要原始材料已经解析。' : '当前投标人之间没有达到相似门槛的段落，可更换投标人再试。'"
+        />
       </main>
     </div>
 
@@ -605,6 +674,11 @@ const textFoot = computed(() => {
         </div>
       </aside>
       <main class="cmp-body one">
+        <ErrorNotice v-if="analysis.isError.value" :error="analysis.error.value" @retry="analysis.refetch()" />
+        <div v-else-if="analysis.isPending.value" class="pane-skeleton" aria-hidden="true"><Skeleton class="h-full w-full" /></div>
+        <EmptyState v-else-if="chosen.length < 2" :icon="Columns2" title="选择两家投标人" description="属性对照需要两家投标文件及已完成的投标文件分析。" />
+        <EmptyState v-else-if="!propRows.length" :icon="Columns2" title="没有可对照的文档属性" description="当前两家投标文件没有可配对的属性记录，可更换投标人或先完成分析。" />
+        <template v-else>
         <div class="props">
           <div class="props-h">
             <b>两份投标文件自身的属性</b>
@@ -663,6 +737,7 @@ const textFoot = computed(() => {
             <p>制作机器码、加密锁号、上传地址相同，通常意味着同一台电脑、同一把计价锁、同一个网络出口。</p>
           </div>
         </div>
+        </template>
       </main>
     </div>
 
@@ -747,7 +822,12 @@ const textFoot = computed(() => {
               </div>
             </section>
           </div>
-          <EmptyState v-else :icon="Scale" title="选一家投标人开始对照" description="没有投标人时，先在材料页上传投标文件。" />
+          <EmptyState
+            v-else
+            :icon="Scale"
+            :title="matrixBidder ? '没有可对照的招标要求' : '选一家投标人开始对照'"
+            :description="matrixBidder ? '当前材料没有提取到可对照的要求，可更换投标人或查看招标文件分析结果。' : '没有投标人时，先在材料页上传投标文件。'"
+          />
         </div>
       </div>
       <EmptyState v-else :icon="Scale" title="选一家投标人开始对照" description="没有投标人时，先在材料页上传投标文件。" />
@@ -856,29 +936,50 @@ export default { name: 'CompareView' }
   padding: 0 12px;
   border: 0;
   border-radius: 6px;
-  background: #2f5bd8;
-  color: #fff;
+  border: 1px solid var(--line-strong);
+  background: var(--card);
+  color: var(--foreground);
   font-size: 13px;
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
 }
 .full-btn:hover {
-  background: #2447b8;
+  background: var(--muted);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 .cmp-modes {
+  min-width: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--card);
+}
+.cmp-toolbar-row {
   display: flex;
   align-items: center;
   gap: 12px;
   min-width: 0;
-  min-height: 50px;
-  padding: 7px 16px;
-  border-bottom: 1px solid #e2e6eb;
-  background: #fff;
+  min-height: 48px;
+  padding: 7px 14px;
 }
-.cmp-modes .full-btn {
-  margin-left: 10px;
+.cmp-toolbar-row + .cmp-toolbar-row {
+  border-top: 1px solid var(--border);
+}
+.cmp-toolbar-row .full-btn {
   flex: none;
+}
+.cmp-toolbar-row .tail + .full-btn,
+.cmp-toolbar-row .seg + .full-btn {
+  margin-left: 0;
+}
+.cmp-toolbar-row .full-btn:first-child,
+.cmp-toolbar-row .seg + .full-btn {
+  margin-left: auto;
+}
+.picker-row {
+  min-height: 44px;
+  padding-top: 5px;
+  padding-bottom: 5px;
 }
 .seg {
   display: inline-flex;
@@ -909,37 +1010,44 @@ export default { name: 'CompareView' }
   font-size: 12px;
   white-space: nowrap;
 }
-.bidder-picker {
-  display: flex;
-  gap: 6px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.bidder-picker button {
-  height: 28px;
+.bidder-select-trigger {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 164px;
+  height: 32px;
   padding: 0 10px;
-  border: 1px solid #d5dbe4;
-  border-radius: 5px;
-  background: #fff;
-  color: #465365;
-  font-size: 12px;
-  white-space: nowrap;
-  cursor: pointer;
+  border: 1px solid var(--input);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+  color: var(--foreground);
+  font-size: 13px;
 }
-.bidder-picker button.on {
+.bidder-select-trigger:hover {
   border-color: var(--primary);
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-weight: 500;
+}
+.selection-names {
+  min-width: 0;
+  flex: 1;
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.picker-error {
+  color: var(--destructive);
+  font-size: 12px;
 }
 .cmp-modes .tail {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+  display: block;
+  min-width: 0;
   margin-left: auto;
-  color: #465365;
+  overflow: hidden;
+  color: var(--muted-foreground);
   font-size: 12px;
+  text-overflow: ellipsis;
   white-space: nowrap;
 }
 .cmp-modes .tail b.num {
@@ -1020,7 +1128,6 @@ export default { name: 'CompareView' }
   min-height: 38px;
   padding: 8px 16px;
   border: 0;
-  border-left: 3px solid transparent;
   background: transparent;
   color: #465365;
   font-size: 13px;
@@ -1031,13 +1138,12 @@ export default { name: 'CompareView' }
   background: #f6f8fb;
 }
 .index-list button.on {
-  border-left-color: var(--primary);
   background: #edf1fd;
   color: #17202e;
   font-weight: 500;
 }
 .index-list .n {
-  color: #8b97a8;
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 .index-list button .sim {
@@ -1188,8 +1294,17 @@ export default { name: 'CompareView' }
 }
 .para-missing {
   padding: 14px;
-  color: #667386;
+  color: var(--muted-foreground);
   font-size: 13px;
+}
+.content-warning {
+  margin-top: 10px;
+  color: var(--destructive);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.content-warning .mini-link {
+  margin-left: 6px;
 }
 .sim-badge {
   display: flex;
@@ -1366,7 +1481,6 @@ export default { name: 'CompareView' }
 }
 .req li.on > button {
   background: #edf1fd;
-  box-shadow: inset 3px 0 0 var(--primary);
 }
 .req .k {
   overflow: hidden;
@@ -1489,10 +1603,10 @@ export default { name: 'CompareView' }
 .opinion-chip {
   display: inline-block;
   padding: 1px 7px;
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--gold-soft);
-  color: var(--gold-strong);
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 12px;
   font-weight: 500;
 }
@@ -1535,10 +1649,19 @@ export default { name: 'CompareView' }
     border-top: 1px solid #e2e6eb;
     border-left: 0;
   }
-  .cmp-modes {
-    flex-wrap: wrap;
-    padding-top: 6px;
-    padding-bottom: 6px;
+  .cmp-toolbar-row {
+    gap: 8px;
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+  .cmp-toolbar-row .tail {
+    display: none;
+  }
+  .cmp-toolbar-row .full-btn {
+    margin-left: auto;
+  }
+  .selection-names {
+    min-width: 140px;
   }
 }
 </style>

@@ -116,9 +116,9 @@ const seconds = computed(() => {
 }
 .case-source {
   padding: 13px 24px;
-  border-top: 1px solid #eee4ce;
-  background: #fdfaf3;
-  color: #8e691b;
+  border-top: 1px solid var(--border);
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 13px;
 }
 .case-stats {

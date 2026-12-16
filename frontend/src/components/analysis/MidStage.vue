@@ -1,23 +1,22 @@
 <script setup lang="ts">
 /**
- * 标中：投标文件围标串标。按定稿自上而下——
- * 结论卡 → 六段能力条 → 关联组与证据链（组索引 + 每组证据地图 + 证据链/智能体意见/下一步核实）
- * → 全部线索（按问题类型归纳）→ 分析覆盖与分析过程。
- * 分析进行中时结论卡的位置换成进度；点线索打开证据与复核抽屉。
+ * 标中：项目结论 → 单关联组证据 → 渐进披露的全部线索、覆盖与过程。
+ * 最新结果复用关联组复核抽屉；历史结果使用同一快照的只读抽屉，避免混入最新数据。
  */
 import { Target, Link2, Bot, ScanSearch } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { RouterLink } from 'vue-router'
-
-import GradePill from '@/components/common/GradePill.vue'
 
 import AllCluesTable from '@/components/analysis/AllCluesTable.vue'
 import AnalysisBottom from '@/components/analysis/AnalysisBottom.vue'
 import CapabilityLine from '@/components/analysis/CapabilityLine.vue'
 import CaseConclusion from '@/components/analysis/CaseConclusion.vue'
 import EvidenceMap from '@/components/analysis/EvidenceMap.vue'
+import HistoricalGroupDrawer from '@/components/analysis/HistoricalGroupDrawer.vue'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
+import GradePill from '@/components/common/GradePill.vue'
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import ProgressSteps from '@/components/viz/ProgressSteps.vue'
 import RelationGroupDrawer from '@/views/project/RelationGroupDrawer.vue'
@@ -35,17 +34,14 @@ const props = defineProps<{
   elapsed: number
   canReview: boolean
   historical: boolean
-  /** 六段链路（来自本次运行的追溯接口）；没取到时为空 */
   links?: TraceLink[] | null
-  /** 本次运行的步骤与明细；读取中为 null */
   traceSteps?: TraceStep[] | null
-  /** 从全链路/总览带着线索编号或投标人筛选进入 */
+  traceLoading?: boolean
+  traceError?: unknown
   focusClueId?: string | null
   filterBidder?: string | null
 }>()
-const emit = defineEmits<{ ask: []; trace: []; retry: []; clearFilter: [] }>()
-
-/* ---------------------------------- 关联组与线索 ---------------------------------- */
+const emit = defineEmits<{ ask: []; trace: []; retry: []; retryTrace: []; clearFilter: [] }>()
 
 const GRADE_ORDER: readonly string[] = ['重点核查', '疑似异常', '一般关注', '暂无法评级', '未发现异常']
 const gradeIndexOf = (grade: RiskGrade): number => {
@@ -71,10 +67,8 @@ const shortOf = computed(() => {
   }
   return shortNames([...nodes.values()])
 })
-const shortPair = (group: RelationGroup): string =>
-  group.bidder_ids.map((id) => shortOf.value[id] ?? id).join(' × ')
+const shortPair = (group: RelationGroup): string => group.bidder_ids.map((id) => shortOf.value[id] ?? id).join(' × ')
 
-/** 项目级智能研判里按参与主体匹配这一组的归纳、意见与下一步 */
 const synthesisGroupOf = (group: RelationGroup) => {
   const groups = props.result?.synthesis?.groups ?? []
   const names = new Set(group.bidder_names)
@@ -103,54 +97,62 @@ function nextOf(group: RelationGroup): string {
 }
 const groupGist = (group: RelationGroup): string => {
   const matched = synthesisGroupOf(group)
-  const text = matched?.assessment || group.conclusion
-  return text.split('；')[0]!.replace(/^支持：/, '')
+  return (matched?.assessment || group.conclusion).split('；')[0]!.replace(/^支持：/, '')
 }
 
-/* ---------------------------------- 抽屉联动 ---------------------------------- */
-const drawerOpen = ref(false)
-const drawerGroupId = ref<string | null>(null)
-const drawerFocusClueId = ref<string | null>(null)
-
-function openGroup(groupId: string, clueId: string | null = null) {
-  drawerGroupId.value = groupId
-  drawerFocusClueId.value = clueId
-  drawerOpen.value = true
-}
-
-function openClue(clueId: string) {
-  const group = props.result?.groups.find((item) => item.clues.some((clue) => clue.id === clueId))
-  if (!group) return
-  openGroup(group.id, clueId)
-}
-
+/* 单关联组与抽屉 */
 const activeGroupId = ref<string | null>(null)
 const activeGroup = computed(() => sortedGroups.value.find((group) => group.id === activeGroupId.value) ?? sortedGroups.value[0] ?? null)
 watch(
   sortedGroups,
   (groups) => {
-    if (!groups.length) return
+    if (!groups.length) {
+      activeGroupId.value = null
+      return
+    }
     if (!activeGroupId.value || !groups.some((group) => group.id === activeGroupId.value)) activeGroupId.value = groups[0]!.id
   },
   { immediate: true },
 )
 function pickGroup(groupId: string) {
   activeGroupId.value = groupId
-  document.querySelector(`[data-group-main="${groupId}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' })
 }
 
-/* ---------------------------------- 投标人筛选 ---------------------------------- */
+const drawerOpen = ref(false)
+const drawerGroupId = ref<string | null>(null)
+const drawerFocusClueId = ref<string | null>(null)
+const drawerGroup = computed(() => props.result?.groups.find((group) => group.id === drawerGroupId.value) ?? null)
+
+function openGroup(groupId: string, clueId: string | null = null) {
+  drawerGroupId.value = groupId
+  drawerFocusClueId.value = clueId
+  drawerOpen.value = true
+}
+function openClue(clueId: string) {
+  const group = props.result?.groups.find((item) => item.clues.some((clue) => clue.id === clueId))
+  if (group) openGroup(group.id, clueId)
+}
+
+const nextPendingClue = computed(() => allGoods.value.find((clue) => clue.review.verdict === 'pending') ?? null)
+function openNextPending() {
+  if (props.historical) return
+  if (nextPendingClue.value) openClue(nextPendingClue.value.id)
+}
+const focusedVerdict = computed(() => allGoods.value.find((clue) => clue.id === drawerFocusClueId.value)?.review.verdict ?? null)
+watch(focusedVerdict, (now, before) => {
+  if (!drawerOpen.value || props.historical || before !== 'pending' || now === 'pending') return
+  if (nextPendingClue.value) openClue(nextPendingClue.value.id)
+  else drawerOpen.value = false
+})
+
 const filteredClues = computed(() => {
   const query = props.filterBidder?.trim()
   if (!query) return allGoods.value
   return allGoods.value.filter(
-    (clue) =>
-      clue.title.includes(query) ||
-      clue.evidence.some((item) => (item.bidder_name ?? '').includes(query) || (item.file_name ?? '').includes(query)),
+    (clue) => clue.title.includes(query) || clue.evidence.some((item) => (item.bidder_name ?? '').includes(query) || (item.file_name ?? '').includes(query)),
   )
 })
 
-/* ---------------------------------- 基础信息 ---------------------------------- */
 const conclusion = computed(() => {
   const current = props.result
   if (!current) return ''
@@ -168,10 +170,9 @@ const stats = computed(() => [
 </script>
 
 <template>
-  <div class="flex flex-col gap-0" data-mid-stage>
-    <!-- 分析进行中 -->
+  <div class="flex min-w-0 flex-col" data-mid-stage>
     <section v-if="running" class="panel p-5">
-      <div class="mb-3 flex items-center justify-between">
+      <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 class="text-[15px] font-semibold">分析进行中 · 第 {{ running.step }} 步 / 共 {{ running.step_count }} 步 · {{ running.step_name }}</h2>
         <span class="num text-xs text-muted-foreground">已用 {{ Math.floor(elapsed / 60) }} 分 {{ String(elapsed % 60).padStart(2, '0') }} 秒</span>
       </div>
@@ -181,22 +182,20 @@ const stats = computed(() => [
     <ErrorNotice v-else-if="error && !result" :error="error" @retry="emit('retry')" />
 
     <div v-else-if="loading && !result" class="flex flex-col gap-4" aria-hidden="true">
-      <div class="panel p-5"><Skeleton class="h-44 w-full" /></div>
-      <div class="panel p-5"><Skeleton class="h-16 w-full" /></div>
-      <div class="panel p-5"><Skeleton class="h-80 w-full" /></div>
-      <div class="panel p-5"><Skeleton class="h-72 w-full" /></div>
+      <Skeleton class="h-44 w-full" />
+      <Skeleton class="h-20 w-full" />
+      <Skeleton class="h-80 w-full" />
     </div>
 
     <section v-else-if="!result" class="panel">
       <EmptyState
         :icon="ScanSearch"
         title="还没有分析过"
-        description="上传齐招标文件、各家投标文件与平台导出表后开始分析，这里会给出结论、八项特征的命中情况与逐条线索。"
+        description="上传齐招标文件、各家投标文件与平台导出表后开始分析，这里会给出结论、关联组与逐条线索。"
       />
     </section>
 
     <template v-else>
-      <!-- 一、项目结论 -->
       <CaseConclusion
         :grade="result.grade"
         caption="项目风险等级"
@@ -207,268 +206,312 @@ const stats = computed(() => [
         :scope="result.scope"
       />
 
-      <!-- 二、本次分析六段链路 -->
-      <CapabilityLine v-if="links && links.length" :links="links" />
-      <p v-if="result.synthesis && !result.synthesis.available && result.synthesis.reason" class="capability-note">{{ result.synthesis.reason }}</p>
-
-      <!-- 三、关联组与证据链 -->
       <section class="panel association">
         <header class="panel-h">
-          <h2>关联组与证据链</h2>
-          <span class="note">先看谁和谁有关联，再看依据和下一步</span>
-          <span class="more">共 {{ sortedGroups.length }} 组</span>
+          <div class="min-w-0">
+            <h2>关联组与证据链</h2>
+            <p>从问题最重的组开始，一次核对一组</p>
+          </div>
+          <Button v-if="!historical && nextPendingClue" variant="outline" size="sm" class="shrink-0" @click="openNextPending">
+            复核下一条<span class="num text-xs text-muted-foreground">{{ pendingCount }} 条待复核</span>
+          </Button>
+          <span v-else-if="!historical" class="text-xs text-grade-ok">线索已复核完</span>
+          <span v-else class="text-xs font-medium text-grade-suspect">历史快照只读</span>
         </header>
+
         <div v-if="!sortedGroups.length" class="px-5 py-8 text-[13px] text-muted-foreground">
           {{ result.conclusion || '没有发现关联组。' }}
         </div>
         <div v-else class="association-body">
-          <aside class="group-list">
-            <h3>关联组</h3>
+          <aside class="group-list" aria-label="关联组列表">
             <button
               v-for="group in sortedGroups"
               :key="group.id"
               type="button"
               class="group-item"
               :class="activeGroup?.id === group.id ? 'on' : ''"
+              :aria-pressed="activeGroup?.id === group.id"
               @click="pickGroup(group.id)"
             >
               <span class="gt">{{ shortPair(group) }}</span>
-              <span class="gm">
-                <GradePill :grade="group.grade" />
-                <span class="num">{{ group.clue_count }} 条线索</span>
-              </span>
+              <span class="gm"><GradePill :grade="group.grade" /><span class="num">{{ group.clue_count }} 条线索</span></span>
               <p>{{ groupGist(group) }}</p>
             </button>
           </aside>
 
-          <section
-            v-for="group in sortedGroups"
-            :id="`group-${sortedGroups.indexOf(group) + 1}`"
-            :key="group.id"
-            class="group-main"
-            :data-group-main="group.id"
-          >
+          <section v-if="activeGroup" :id="`group-${sortedGroups.indexOf(activeGroup) + 1}`" class="group-main" :data-group-main="activeGroup.id">
             <div class="group-title">
-              <h3>{{ shortPair(group) }}</h3>
-              <span class="gcount num">{{ group.clue_count }} 条线索 · {{ new Set(group.clues.map((c) => categoryLabel(c.category))).size }} 类问题</span>
+              <div class="min-w-0">
+                <h3>{{ shortPair(activeGroup) }}</h3>
+                <p class="gcount num">{{ activeGroup.clue_count }} 条线索 · {{ new Set(activeGroup.clues.map((c) => categoryLabel(c.category))).size }} 类问题</p>
+              </div>
+              <Button variant="outline" size="xs" class="shrink-0" @click="openGroup(activeGroup.id)">证据与组复核</Button>
             </div>
-            <EvidenceMap :group="group" @clue="openClue" />
+            <EvidenceMap :group="activeGroup" @clue="openClue" />
             <div class="group-insight">
               <div class="insight">
                 <h4><Link2 :size="14" :stroke-width="1.75" aria-hidden="true" />证据链</h4>
-                <p>{{ chainOf(group) }}</p>
+                <p>{{ chainOf(activeGroup) }}</p>
               </div>
               <div class="insight agent">
                 <h4><Bot :size="14" :stroke-width="1.75" aria-hidden="true" />智能体意见</h4>
-                <p>{{ assessmentOf(group) }}</p>
+                <p>{{ assessmentOf(activeGroup) }}</p>
               </div>
               <div class="insight">
                 <h4><Target :size="14" :stroke-width="1.75" aria-hidden="true" />下一步核实</h4>
-                <p>{{ nextOf(group) }}</p>
+                <p>{{ nextOf(activeGroup) }}</p>
               </div>
             </div>
           </section>
         </div>
       </section>
 
-      <!-- 四、全部线索 -->
-      <section class="panel clues-panel">
-        <header class="panel-h">
-          <h2>全部线索</h2>
-          <span class="note">
-            {{ filteredClues.length }} 条，按问题类型归纳 · 规则等级与模型意见分别呈现
-            <template v-if="filterBidder"> · 已按“{{ filterBidder }}”筛选</template>
-          </span>
-          <span class="more">
-            <button v-if="filterBidder" type="button" class="more-btn" @click="emit('clearFilter')">清除筛选</button>
-            <RouterLink :to="`/projects/${projectId}/report`">查看复核记录</RouterLink>
-          </span>
-        </header>
-        <AllCluesTable v-if="filteredClues.length" :clues="filteredClues" @clue="openClue" />
-        <p v-else class="px-5 py-8 text-[13px] text-muted-foreground">没有匹配的线索。</p>
-      </section>
+      <details class="panel disclosure clues-panel" :open="Boolean(filterBidder)">
+        <summary>
+          <span class="summary-title">全部线索</span>
+          <span class="summary-note">{{ filteredClues.length }} 条，按问题大类归纳<template v-if="filterBidder"> · 已按“{{ filterBidder }}”筛选</template></span>
+          <span class="summary-action">展开 / 收起</span>
+        </summary>
+        <div class="disclosure-body">
+          <div v-if="filterBidder" class="filter-line">
+            <span>只显示与“{{ filterBidder }}”相关的线索</span>
+            <button type="button" @click="emit('clearFilter')">清除筛选</button>
+          </div>
+          <AllCluesTable v-if="filteredClues.length" :clues="filteredClues" @clue="openClue" />
+          <EmptyState v-else :icon="ScanSearch" title="没有匹配的线索" description="清除投标人筛选后可查看本次运行的全部线索。" />
+          <div class="clues-foot"><RouterLink :to="`/projects/${projectId}/report`">查看复核记录</RouterLink></div>
+        </div>
+      </details>
 
-      <!-- 五、分析覆盖与分析过程 -->
-      <AnalysisBottom
-        :coverage="result.categories"
-        :missing="result.missing"
-        :steps="traceSteps ?? null"
-        :excluded-count="result.excluded_count"
-        :excluded-notes="result.excluded_notes"
-      />
+      <details class="analysis-more">
+        <summary>
+          <span class="summary-title">分析覆盖与过程</span>
+          <span class="summary-note">六段链路、已核与缺资料项、实际步骤和耗时</span>
+          <span class="summary-action">展开 / 收起</span>
+        </summary>
+        <div class="analysis-more-body">
+          <CapabilityLine v-if="links && links.length" :links="links" />
+          <p v-if="result.synthesis && !result.synthesis.available && result.synthesis.reason" class="capability-note">{{ result.synthesis.reason }}</p>
+          <AnalysisBottom
+            :coverage="result.categories"
+            :missing="result.missing"
+            :steps="traceSteps ?? null"
+            :steps-loading="traceLoading"
+            :steps-error="traceError"
+            :excluded-count="result.excluded_count"
+            :excluded-notes="result.excluded_notes"
+            @retry="emit('retryTrace')"
+          />
+        </div>
+      </details>
 
       <RelationGroupDrawer
+        v-if="!historical"
         v-model:open="drawerOpen"
         :project-id="projectId"
         :group-id="drawerGroupId"
         :focus-clue-id="drawerFocusClueId"
         :can-review="canReview"
       />
+      <HistoricalGroupDrawer v-else v-model:open="drawerOpen" :group="drawerGroup" :focus-clue-id="drawerFocusClueId" />
     </template>
   </div>
 </template>
 
 <style scoped>
-.association {
-  margin-top: 22px;
+.association,
+.clues-panel,
+.analysis-more {
+  margin-top: 16px;
 }
 .panel-h {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
-  min-height: 55px;
-  padding: 14px 20px;
-  border-bottom: 1px solid #e6e9ee;
+  justify-content: space-between;
+  gap: 8px 16px;
+  min-height: 52px;
+  padding: 12px 18px;
+  border-bottom: 1px solid var(--border);
 }
-.panel-h h2 {
-  color: #1a263b;
+.panel-h h2,
+.summary-title {
+  color: var(--foreground);
   font-size: 15px;
   font-weight: 600;
-  white-space: nowrap;
 }
-.panel-h .note {
-  color: #657287;
-  font-size: 13px;
-}
-.panel-h .more {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  color: var(--primary);
-  font-size: 13px;
-  white-space: nowrap;
-}
-.more-btn {
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font-size: 13px;
-  cursor: pointer;
+.panel-h p {
+  margin-top: 2px;
+  color: var(--muted-foreground);
+  font-size: 12px;
 }
 .association-body {
   display: grid;
-  grid-template-columns: 248px minmax(0, 1fr);
-  gap: 0 0;
+  grid-template-columns: 232px minmax(0, 1fr);
 }
 .group-list {
-  grid-column: 1;
-  grid-row: 1 / span 8;
+  min-width: 0;
   border-right: 1px solid var(--border);
-  background: #fafbfd;
-}
-.group-list h3 {
-  padding: 13px 16px 10px;
-  color: #667386;
-  font-size: 12px;
-  font-weight: 500;
+  background: var(--muted);
 }
 .group-item {
   display: block;
   width: 100%;
-  padding: 17px 18px;
+  padding: 14px 16px;
   border: 0;
-  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
   background: transparent;
   text-align: left;
-  cursor: pointer;
 }
 .group-item.on {
-  background: #e9eef7;
+  background: var(--primary-soft);
 }
 .group-item .gt {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: #2d3b54;
+  display: block;
+  color: var(--foreground);
   font-size: 14px;
   font-weight: 600;
   line-height: 1.5;
 }
 .group-item .gm {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-top: 8px;
+  margin-top: 7px;
 }
-.group-item .gm > span:last-child {
-  color: #667386;
+.group-item .gm > span:last-child,
+.group-item p,
+.gcount {
+  color: var(--muted-foreground);
   font-size: 12px;
 }
 .group-item p {
   display: -webkit-box;
-  margin-top: 8px;
+  margin-top: 7px;
   overflow: hidden;
-  color: #667386;
-  font-size: 13px;
   line-height: 1.6;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
 }
 .group-main {
-  grid-column: 2;
   min-width: 0;
-  margin-bottom: 18px;
-  padding-bottom: 4px;
-}
-.group-main:last-child {
-  margin-bottom: 0;
 }
 .group-title {
   display: flex;
   align-items: center;
+  justify-content: space-between;
   gap: 12px;
-  padding: 16px 22px;
+  padding: 14px 18px;
 }
 .group-title h3 {
-  font-size: 19px;
+  overflow-wrap: anywhere;
+  font-size: 17px;
   font-weight: 600;
 }
 .group-title .gcount {
-  color: #667386;
-  font-size: 14px;
+  margin-top: 3px;
 }
 .group-insight {
   display: grid;
-  grid-template-columns: 1.25fr 1.25fr 1fr;
-  margin-top: 18px;
-  border-top: 1px solid #e3e8ef;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 14px;
+  border-top: 1px solid var(--border);
 }
 .insight {
-  padding: 17px 22px 19px;
-  border-right: 1px solid #e5e9ef;
-  background: #fff;
+  min-width: 0;
+  padding: 14px 18px 16px;
+  border-right: 1px solid var(--border);
 }
 .insight:last-child {
   border-right: 0;
 }
 .insight.agent {
-  background: #fdfaf3;
+  background: var(--primary-soft);
 }
 .insight h4 {
   display: flex;
   align-items: center;
   gap: 6px;
   margin-bottom: 6px;
-  color: #35435b;
-  font-size: 14px;
+  color: var(--foreground);
+  font-size: 13px;
   font-weight: 600;
 }
 .insight.agent h4 {
-  color: var(--gold);
+  color: var(--primary);
 }
 .insight p {
-  color: #52617a;
+  color: var(--muted-foreground);
   font-size: 13px;
   line-height: 1.7;
 }
-.clues-panel {
-  margin-top: 22px;
+.disclosure > summary,
+.analysis-more > summary {
+  display: flex;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 12px 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+  box-shadow: var(--shadow-card);
+}
+.disclosure > summary {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.disclosure > summary::-webkit-details-marker,
+.analysis-more > summary::-webkit-details-marker {
+  display: none;
+}
+.summary-note {
+  min-width: 0;
+  flex: 1;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.summary-action {
+  color: var(--primary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.disclosure-body {
+  border-top: 1px solid var(--border);
+}
+.filter-line,
+.clues-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 18px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.filter-line {
+  border-bottom: 1px solid var(--border);
+}
+.filter-line button,
+.clues-foot a {
+  color: var(--primary);
+}
+.clues-foot {
+  justify-content: flex-end;
+  border-top: 1px solid var(--border);
+}
+.analysis-more-body {
+  padding-top: 12px;
 }
 .capability-note {
-  margin-top: 8px;
-  color: #667386;
+  margin: 8px 0 12px;
+  color: var(--muted-foreground);
   font-size: 13px;
 }
 @media (max-width: 1100px) {
@@ -476,19 +519,25 @@ const stats = computed(() => [
     grid-template-columns: 1fr;
   }
   .group-list {
-    grid-row: auto;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     border-right: 0;
     border-bottom: 1px solid var(--border);
   }
-  .group-main {
-    grid-column: 1;
-  }
   .group-insight {
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
+  }
+  .insight {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
   }
   .insight:last-child {
-    border-top: 1px solid #e5e9ef;
-    border-right: 0;
+    border-bottom: 0;
+  }
+}
+@media (max-width: 640px) {
+  .group-list {
+    grid-template-columns: 1fr;
   }
 }
 </style>

@@ -24,7 +24,7 @@ from app.inspection import rule_state as rule_state_module
 from app.inspection.common import Draft, Evidence, Loaded
 from app.inspection.recorder import Recorder
 from app.inspection.rules import MidConfig, load_mid_config
-from app.inspection.tools import Clause, ToolRunner
+from app.inspection.tools import Clause, ToolRunner, verify_quote
 from app.inspection.units import Unit, split_units
 from app.llm import client
 from app.pipeline.parsing import parse
@@ -205,7 +205,7 @@ def _iso(value: str | None) -> datetime | None:
     if not value:
         return None
     try:
-        return datetime.fromisoformat(value.replace("Z", "+00:00"))
+        return datetime.fromisoformat(value)
     except ValueError:
         return None
 
@@ -1020,6 +1020,26 @@ def _is_statutory(rule_id: str) -> bool:
     return bool(rule and rule.statutory)
 
 
+def _validate_citations(draft: Draft, result: pair_judge.PairJudgement) -> tuple[bool, str]:
+    """每条模型引文都必须逐字来自它声明的证据；编号口径与 judge_pair 输入完全一致。"""
+    citations = result.citations
+    if not isinstance(citations, list) or not citations:
+        return False, "模型未提供有效引文，模型结论已丢弃"
+    evidence = draft.evidence[:4]
+    for position, citation in enumerate(citations, start=1):
+        if not isinstance(citation, dict):
+            return False, f"第 {position} 条模型引文格式无效，模型结论已丢弃"
+        evidence_index = citation.get("evidence_index")
+        if type(evidence_index) is not int or not 1 <= evidence_index <= len(evidence):
+            return False, f"第 {position} 条模型引文的证据编号无效，模型结论已丢弃"
+        quote = citation.get("quote")
+        if not isinstance(quote, str) or not quote.strip():
+            return False, f"第 {position} 条模型引文为空，模型结论已丢弃"
+        if not verify_quote(quote, evidence[evidence_index - 1].quote):
+            return False, f"第 {position} 条模型引文未逐字匹配证据 {evidence_index}，模型结论已丢弃"
+    return True, f"{len(citations)} 条模型引文均逐字匹配指定证据"
+
+
 def _fuse(draft: Draft, result: pair_judge.PairJudgement | None) -> None:
     """融合：规则结论与模型结论合成最终等级。模型只回答“是否另有合理解释”，不把线索抬到最高档。"""
     if result is None:
@@ -1029,6 +1049,13 @@ def _fuse(draft: Draft, result: pair_judge.PairJudgement | None) -> None:
     if not result.ok:
         draft.other_explanations = f"{draft.other_explanations} 模型研判失败（{result.error}），以上为规则结论。"
         draft.fusion_decision = "规则结论（模型调用失败）"
+        return
+    citation_passed, citation_note = _validate_citations(draft, result)
+    draft.citation_passed = citation_passed
+    draft.citation_note = citation_note
+    if not citation_passed:
+        # 不设置任何模型意见字段，也绝不调用 fuse_pair：篡改引文不能触发升级或降级。
+        draft.fusion_decision = "规则结论（引文未逐字校验，模型结论丢弃）"
         return
     draft.judged_by = "rule+model"
     draft.model_grade = result.stance

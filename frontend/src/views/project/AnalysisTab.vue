@@ -5,7 +5,6 @@
  * 顶部一条运行信息带（完成时间 + 报告入口）与可折叠的“近期运行记录”；具体版面在 MidStage 与 PreStage。
  */
 import { useQuery, useQueryClient } from '@tanstack/vue-query'
-import { ChevronDown } from '@lucide/vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -13,12 +12,11 @@ import { toast } from 'vue-sonner'
 import DocumentViewerHost from '@/components/project/DocumentViewerHost.vue'
 import EntitiesTab from '@/views/project/EntitiesTab.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
-import GradePill from '@/components/common/GradePill.vue'
 import MidStage from '@/components/analysis/MidStage.vue'
 import CompareView from '@/views/project/CompareView.vue'
 import PreStage from '@/components/analysis/PreStage.vue'
 import TraceView from '@/components/analysis/TraceView.vue'
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu'
+import { Button } from '@/components/ui/button'
 import { useAnalysis, useProgress, useProject, useRunTenderCheck, useRuns, useTenderCheck } from '@/composables/useData'
 import { useAuth } from '@/composables/useAuth'
 import { runsApi } from '@/lib/api/inspection'
@@ -92,6 +90,7 @@ watch(
 
 /** 分析历史：切到哪一次看哪一次；空串表示最近一次 */
 const selectedRunId = ref('')
+const historical = computed(() => Boolean(selectedRunId.value))
 const stageRuns = computed(() => runList.value.filter((run) => stageOf(run) === stage.value))
 const selectedRun = computed(() => {
   if (selectedRunId.value) return stageRuns.value.find((run) => run.id === selectedRunId.value) ?? null
@@ -100,16 +99,17 @@ const selectedRun = computed(() => {
 function selectRun(id: string) {
   const latestId = stageRuns.value.find((run) => run.status === 'finished')?.id ?? ''
   selectedRunId.value = id === latestId ? '' : id
+  if (selectedRunId.value && (view.value === 'relations' || view.value === 'compare')) setView('clues')
 }
 
 const selectedRunIdOfStage = computed(() => (selectedRunId.value ? selectedRunId.value : undefined))
 const midResult = useAnalysis(() => props.projectId, () => (stage.value === 'mid' ? selectedRunIdOfStage.value : undefined))
 const tenderCheck = useTenderCheck(() => props.projectId, () => (stage.value === 'pre' ? selectedRunIdOfStage.value : undefined))
 
-const midLoading = computed(() => midResult.isPending.value && !selectedRunId.value)
-const midError = computed(() => midResult.error.value && !selectedRunId.value)
-const preLoading = computed(() => tenderCheck.isLoading.value && !selectedRunId.value)
-const preError = computed(() => tenderCheck.error.value && !selectedRunId.value)
+const midLoading = computed(() => midResult.isPending.value)
+const midError = computed(() => midResult.error.value)
+const preLoading = computed(() => tenderCheck.isPending.value)
+const preError = computed(() => tenderCheck.error.value)
 
 /** 本次运行的追溯记录（六段链路 + 步骤），供能力条与分析过程使用 */
 const traceRunId = computed(
@@ -219,8 +219,6 @@ const canReview = computed(() => {
   if (detail?.source === 'fixture') return true
   return auth.has('finding.review')
 })
-const historical = computed(() => Boolean(selectedRunId.value))
-
 /** 地址里带的线索编号与投标人筛选（总览/搜索进入） */
 const focusClueId = computed(() => (typeof route.query.clue === 'string' ? route.query.clue : null))
 const filterBidder = computed(() => (typeof route.query.bidder === 'string' ? route.query.bidder : null))
@@ -241,7 +239,7 @@ function shortTime(iso: string | null | undefined): string {
 
 <template>
   <div class="flex flex-col" data-analysis-tab>
-    <!-- 工具栏：左阶段切换，右看法切换 -->
+    <!-- 压缩工具栏：阶段、当前快照与看法共用一行，窄屏自然换行 -->
     <div class="analysis-bar">
       <div class="stage-switch" role="group" aria-label="分析阶段">
         <button
@@ -254,9 +252,18 @@ function shortTime(iso: string | null | undefined): string {
           {{ item.short }} · {{ item.name }}
         </button>
       </div>
+      <div class="current-run" aria-live="polite">
+        <span v-if="selectedRun?.status === 'finished'" class="num">{{ shortTime(selectedRun.finished_at) }}</span>
+        <span v-else-if="selectedRun?.status === 'running'">{{ selectedRun.step_name || '正在分析' }}</span>
+        <span v-else>还没有完成的分析</span>
+        <b v-if="historical">历史快照 · 只读</b>
+        <span v-else-if="selectedRun">最新结果</span>
+        <RouterLink v-if="stage === 'mid' && !historical" :to="`/projects/${projectId}/report`">报告与复核记录</RouterLink>
+      </div>
       <div class="view-switch" role="group" aria-label="分析视图">
         <button
           v-for="option in viewOptions"
+          v-show="!historical || (option.value !== 'relations' && option.value !== 'compare')"
           :key="option.value"
           type="button"
           :aria-pressed="view === option.value"
@@ -264,77 +271,48 @@ function shortTime(iso: string | null | undefined): string {
         >
           {{ option.label }}
         </button>
-        <DropdownMenu>
-          <DropdownMenuTrigger as-child>
-            <button type="button" class="history-trigger">
-              分析历史
-              <ChevronDown :size="13" :stroke-width="1.75" aria-hidden="true" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" class="w-88">
-            <DropdownMenuItem v-for="run in stageRuns" :key="run.id" :disabled="run.status === 'running'" class="gap-2" @click="selectRun(run.id)">
-              <span class="num text-[13px]">{{ shortTime(run.started_at) }}</span>
-              <span class="text-xs text-muted-foreground">{{ run.status === 'running' ? '分析中' : run.status === 'failed' ? '未完成' : '已完成' }}</span>
-              <span class="ml-auto flex items-center gap-2">
-                <span v-if="run.grade" class="text-xs"><GradePill :grade="run.grade" /></span>
-                <span class="num text-xs text-muted-foreground">{{ run.finding_count ?? 0 }} 条</span>
-              </span>
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
       </div>
     </div>
 
-    <!-- 运行信息带 -->
-    <div class="analysis-run-meta">
-      <span v-if="selectedRun && selectedRun.status === 'finished'">
-        已完成 · <span class="num">{{ shortTime(selectedRun.started_at) }}–{{ shortTime(selectedRun.finished_at) }}</span>
-      </span>
-      <span v-else-if="selectedRun && selectedRun.status === 'running'">分析中 · {{ selectedRun.step_name || '正在分析' }}</span>
-      <span v-else>还没有完成的分析</span>
-      <RouterLink v-if="stage === 'mid'" :to="`/projects/${projectId}/report`">查看报告与复核记录</RouterLink>
-      <button v-else type="button" @click="setView('trace')">查看标前分析过程</button>
-    </div>
-
-    <!-- 近期运行记录（折叠） -->
+    <!-- 唯一的运行历史入口：选择后整页只读取该次快照 -->
     <details v-if="historyRows.length" class="run-history">
-      <summary>近期运行记录 <span class="num">{{ historyRows.length }} 次</span></summary>
+      <summary>
+        <span>运行历史 <span class="num">{{ historyRows.length }} 次</span></span>
+        <span>{{ historical ? '正在查看历史快照，返回最新结果可继续复核' : '需要对照旧结果时展开' }}</span>
+      </summary>
       <div class="run-history-wrap">
         <table class="run-history-table">
           <thead>
             <tr>
               <th>完成时间</th>
-              <th>阶段</th>
               <th>结论</th>
               <th class="r">线索</th>
               <th>分析方法</th>
-              <th>本页状态</th>
+              <th class="r">操作</th>
             </tr>
           </thead>
           <tbody>
             <tr v-for="run in historyRows" :key="run.id">
               <td class="num">{{ shortTime(run.finished_at ?? run.started_at) }}</td>
-              <td>{{ stageOf(run) === 'pre' ? '标前' : '标中' }}</td>
               <td>
                 <span v-if="run.grade" :class="GRADE_TONE[run.grade] ?? 'text-muted-foreground'" class="font-medium">{{ run.grade }}</span>
                 <span v-else class="text-muted-foreground">—</span>
               </td>
               <td class="r num">{{ run.finding_count ?? 0 }}</td>
               <td>{{ run.mode ? (MODE_LABEL[run.mode] ?? run.mode) : '—' }}</td>
-              <td>
-                <b v-if="selectedRun && run.id === selectedRun.id" class="run-current">当前展示</b>
-                <span v-else class="text-muted-foreground">历史记录</span>
+              <td class="r">
+                <span v-if="selectedRun && run.id === selectedRun.id" class="run-current">当前展示</span>
+                <Button v-else variant="ghost" size="xs" :disabled="run.status !== 'finished'" @click="selectRun(run.id)">查看此运行</Button>
               </td>
             </tr>
           </tbody>
         </table>
       </div>
-      <p>历史表只读；工作区展示各阶段当前选中的运行，不把历史记录伪装成新的分析。</p>
     </details>
 
-    <EntitiesTab v-if="view === 'relations'" :project-id="projectId" />
+    <EntitiesTab v-if="view === 'relations' && !historical" :project-id="projectId" />
 
-    <CompareView v-else-if="view === 'compare'" :project-id="projectId" />
+    <CompareView v-else-if="view === 'compare'" :project-id="projectId" :run-id="selectedRunIdOfStage" />
 
     <TraceView v-else-if="view === 'trace' && traceRunId" :project-id="projectId" :run-id="traceRunId" @clue="onTraceClue" />
     <ErrorNotice v-else-if="view === 'trace' && stage === 'mid' && midError" :error="midResult.error.value" @retry="midResult.refetch()" />
@@ -351,11 +329,14 @@ function shortTime(iso: string | null | undefined): string {
       :historical="historical"
       :links="traceLinks"
       :trace-steps="traceSteps"
+      :trace-loading="Boolean(traceRunId) && traceQuery.isPending.value"
+      :trace-error="traceQuery.error.value"
       :focus-clue-id="focusClueId"
       :filter-bidder="filterBidder"
       @ask="ask"
       @trace="setView('trace')"
       @retry="midResult.refetch()"
+      @retry-trace="traceQuery.refetch()"
       @clear-filter="clearFilter"
     />
 
@@ -370,11 +351,14 @@ function shortTime(iso: string | null | undefined): string {
       :starting="false"
       :links="traceLinks"
       :trace-steps="traceSteps"
+      :trace-loading="Boolean(traceRunId) && traceQuery.isPending.value"
+      :trace-error="traceQuery.error.value"
       :focus-issue-id="traceJump ? focusClueId : null"
       @ask="ask"
       @trace="setView('trace')"
       @run="startTender"
       @retry="tenderCheck.refetch()"
+      @retry-trace="traceQuery.refetch()"
     />
   </div>
 
@@ -386,15 +370,15 @@ function shortTime(iso: string | null | undefined): string {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 24px;
-  margin-bottom: 12px;
+  gap: 8px 12px;
+  margin-bottom: 10px;
 }
 .stage-switch {
   display: inline-flex;
   gap: 3px;
   padding: 3px;
   border-radius: 6px;
-  background: #eff2f6;
+  background: var(--muted);
 }
 .stage-switch button {
   height: 32px;
@@ -402,7 +386,7 @@ function shortTime(iso: string | null | undefined): string {
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #67778d;
+  color: var(--muted-foreground);
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
@@ -420,7 +404,7 @@ function shortTime(iso: string | null | undefined): string {
   margin-left: auto;
   padding: 3px;
   border-radius: 6px;
-  background: #eff2f6;
+  background: var(--muted);
 }
 .view-switch button {
   height: 32px;
@@ -428,7 +412,7 @@ function shortTime(iso: string | null | undefined): string {
   border: 0;
   border-radius: 5px;
   background: transparent;
-  color: #67778d;
+  color: var(--muted-foreground);
   font-size: 13px;
   white-space: nowrap;
   cursor: pointer;
@@ -438,49 +422,48 @@ function shortTime(iso: string | null | undefined): string {
   color: var(--primary);
   font-weight: 600;
 }
-.view-switch .history-trigger {
-  display: inline-flex;
+.current-run {
+  display: flex;
+  min-width: 0;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 4px;
-  margin-left: 6px;
-  color: #465365;
-  background: #fff;
+  gap: 4px 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
 }
-.analysis-run-meta {
+.current-run b {
+  color: var(--tone-suspect);
+  font-weight: 500;
+}
+.current-run a {
+  color: var(--primary);
+  font-size: 12px;
+  white-space: nowrap;
+}
+.run-history {
+  margin-bottom: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--card);
+}
+.run-history summary {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 20px;
-  margin: -4px 0 14px;
-  color: #6e7e95;
+  justify-content: space-between;
+  gap: 4px 12px;
+  padding: 10px 14px;
+  color: var(--foreground);
+  font-size: 13px;
+  cursor: pointer;
+}
+.run-history summary > span:last-child {
+  color: var(--muted-foreground);
   font-size: 12px;
 }
-.analysis-run-meta a,
-.analysis-run-meta button {
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: var(--primary);
-  font-size: 13px;
-  cursor: pointer;
-}
-.run-history {
-  margin-bottom: 16px;
-  border: 1px solid #dfe4eb;
-  border-radius: 10px;
-  background: #fff;
-  box-shadow: var(--shadow-card);
-}
-.run-history summary {
-  padding: 13px 18px;
-  color: #41546f;
-  font-size: 13px;
-  cursor: pointer;
-}
-.run-history summary span {
-  margin-left: 8px;
-  color: #728197;
+.run-history summary .num {
+  margin-left: 6px;
+  color: var(--muted-foreground);
 }
 .run-history-wrap {
   max-height: 300px;
@@ -512,14 +495,15 @@ function shortTime(iso: string | null | undefined): string {
   border-top: 1px solid #edf0f4;
   font-size: 13px;
 }
-.run-history > p {
-  padding: 10px 18px;
-  border-top: 1px solid #e7ebf0;
-  color: #738297;
-  font-size: 12px;
-}
 .run-current {
   color: var(--primary);
+  font-size: 12px;
   font-weight: 500;
+}
+@media (max-width: 1280px) {
+  .current-run {
+    order: 3;
+    width: 100%;
+  }
 }
 </style>

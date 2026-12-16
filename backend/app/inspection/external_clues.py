@@ -14,11 +14,9 @@
 
 from __future__ import annotations
 
-from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.external import relations
-from app.external.models import LEVEL_UNVERIFIED, ExternalFact
 from app.inspection.common import Draft, Evidence
 from app.inspection.mid import MID
 
@@ -217,15 +215,11 @@ async def fact_coverage(session: AsyncSession, project_id: str) -> dict[str, boo
     覆盖表据此决定“供应商关联关系”“陪标”两类是已核还是未核——有数据而没查出线索是“已核、未发现”，
     没数据才是“未核”。网页检索来的公开信息不在此列（等级是未核实，不能当作登记事实）。
     """
-    rows = list(
-        (
-            await session.execute(
-                select(ExternalFact).where(
-                    ExternalFact.project_id == project_id, ExternalFact.level != LEVEL_UNVERIFIED
-                )
-            )
-        ).scalars()
-    )
+    rows = [
+        row
+        for row in (await session.execute(relations.confirmed_facts_query(project_id))).scalars()
+        if not relations.is_demo_fact(row)
+    ]
     enterprise = False
     history = False
     for row in rows:

@@ -38,7 +38,7 @@ const visible = computed(() => rows.value.slice(0, SHOWN))
       <li v-for="project in visible" :key="project.id" class="border-b border-border/60 last:border-0">
         <RouterLink
           :to="`/projects/${project.id}/analysis`"
-          class="-mx-2 flex items-center gap-3 rounded-sm px-2 py-2.5 transition-colors duration-150 hover:bg-muted"
+          class="flex items-center gap-3 rounded-sm px-2 py-2.5 transition-colors duration-150 hover:bg-muted"
         >
           <GradePill :grade="project.rank === rankOf(project.grade) ? project.grade : project.pre_grade" />
           <span class="min-w-0 flex-1">

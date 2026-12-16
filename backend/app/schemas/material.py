@@ -35,8 +35,10 @@ class ProjectCreate(BaseModel):
     # 业务属性：行业与归口分组，列表按它们展示；不填时列表显示“未填写”
     industry: str | None = Field(default=None, max_length=30)
     group_name: str | None = Field(default=None, max_length=50)
-    # 这次分析要不要用模型研判；不填就是开
+    # 下一次分析的规则、模型与知识召回开关；不填就是开
+    rule_analysis_enabled: bool = True
     model_judgement_enabled: bool = True
+    knowledge_recall_enabled: bool = True
 
 
 class ProjectOut(BaseModel):
@@ -55,7 +57,9 @@ class ProjectOut(BaseModel):
     owner_id: str | None = None
     reviewer_id: str | None = None
     is_sample: bool = False
+    rule_analysis_enabled: bool = True
     model_judgement_enabled: bool = True
+    knowledge_recall_enabled: bool = True
     archived_at: datetime | None = None
 
 
@@ -72,7 +76,9 @@ class ProjectUpdate(BaseModel):
     group_name: str | None = Field(default=None, max_length=50)
     stage: str | None = Field(default=None, max_length=20)
     reviewer_id: str | None = Field(default=None, max_length=32)
+    rule_analysis_enabled: bool | None = None
     model_judgement_enabled: bool | None = None
+    knowledge_recall_enabled: bool | None = None
     archived: bool | None = None
 
 

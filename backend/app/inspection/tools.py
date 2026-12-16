@@ -54,6 +54,7 @@ class ToolRunner:
     domain: str | None = None
     project_id: str | None = None
     rounds: int = 0  # 实际跑了几轮工具
+    knowledge_enabled: bool = True
 
     def schemas(self) -> list[dict]:
         """给模型的工具清单（OpenAI 函数调用格式）。"""
@@ -120,7 +121,9 @@ class ToolRunner:
         return {"found": False, "items": [], "note": "原文件里没有找到这段文字，请只依据给出的条款判断"}
 
     async def search_regulation(self, query: str) -> dict:
-        """检索已发布的法规。知识组未交付或库里没有内容时如实返回不足。"""
+        """检索已发布的法规。项目关闭知识检索时不创建会话、不执行 SQL。"""
+        if not self.knowledge_enabled:
+            return {"insufficient": True, "items": [], "note": "项目设置已关闭法规知识检索，本次不提供法规原文"}
         if recall is None:
             return {"insufficient": True, "items": [], "note": "法规库尚未接入，本次不提供法规原文"}
         if not (query or "").strip():

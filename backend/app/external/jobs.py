@@ -13,7 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core import db
-from app.external import assistance, network, notifications, registry, verifiers
+from app.external import assistance, network, notifications, registry, relations, verifiers
 from app.external.audit import record
 from app.external.clock import now_utc
 from app.external.models import LEVEL_LABEL, ExternalFact, VerificationJob
@@ -193,19 +193,22 @@ async def project_facts(
     page_size: int = 20,
 ) -> dict:
     """项目下已有的外部事实（缓存结果）：每条都带来源、查询时间、数据截至、当前层级。"""
-    stmt = select(ExternalFact).where(ExternalFact.project_id == project_id)
+    # 列表仍展示真实未核/受阻记录，但演示事实与评级入口使用同一个数据库过滤条件。
+    stmt = relations.non_demo_facts_query(project_id)
     if verifier_id:
         stmt = stmt.where(ExternalFact.verifier_id == verifier_id)
     if bidder_id:
         stmt = stmt.where(ExternalFact.bidder_id == bidder_id)
     total = (await session.execute(select(func.count()).select_from(stmt.subquery()))).scalar_one()
-    rows = list(
-        (
+    rows = [
+        row
+        for row in (
             await session.execute(
                 stmt.order_by(ExternalFact.queried_at.desc(), ExternalFact.id).offset((page - 1) * page_size).limit(page_size)
             )
         ).scalars()
-    )
+        if not relations.is_demo_fact(row)
+    ]
     bidder_ids = list({row.bidder_id for row in rows})
     names = {}
     if bidder_ids:

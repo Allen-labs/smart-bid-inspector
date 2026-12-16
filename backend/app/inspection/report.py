@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import io
+import re
 from datetime import datetime
 
 import yaml
@@ -25,13 +26,13 @@ GRADE_ORDER = {"重点关注": 0, "重点核查": 0, "疑似风险": 1, "疑似�
 REVIEW_LABEL = {"pending": "待复核", "accepted": "已采纳", "rejected": "已驳回"}
 
 COVER_HEADERS = ("项目名称", "分析阶段", "编制人", "复核人", "报告日期")
-RELATION_HEADERS = ("主体", "关系", "对象", "证据")
+RELATION_HEADERS = ("主体", "关系", "对象", "证据", "关系类型")
 REVIEW_HEADERS = ("时间", "线索", "动作", "原等级", "新等级", "复核人", "理由")
 EVIDENCE_HEADERS = ("文件", "页码", "摘录")
 CATEGORY_HEADERS = ("问题大类", "线索数", "最高等级", "占比", "涉及规则")
 
 NO_RELATIONS = "已查范围内未发现关联关系"
-RELATION_NOTE = "关联图谱未绘制，降级为“主体、关系、对象、证据”四列表格。"
+RELATION_NOTE = "关联图谱未绘制，降级为关系表格；企业登记关联与文件/行为证据分别标注。"
 NO_REVIEWS = "本次运行尚未复核。"
 NO_EVIDENCE = "没有线索，无证据可索引。"
 
@@ -193,7 +194,15 @@ def _relations(findings: list[Finding]) -> list[dict[str, str]]:
             if row in seen:
                 continue
             seen.add(row)
-            rows.append({"主体": subject, "关系": relation, "对象": target, "证据": where_text})
+            rows.append(
+                {
+                    "主体": subject,
+                    "关系": relation,
+                    "对象": target,
+                    "证据": where_text,
+                    "关系类型": "企业登记关联" if finding.category == "B6" or finding.rule_id.startswith("B6-") else "文件/行为证据",
+                }
+            )
     return rows
 
 
@@ -236,6 +245,99 @@ def _review_dict(review: FindingReview) -> dict:
     }
 
 
+def _normalized_title(value: object) -> str:
+    return " ".join(str(value or "").split())
+
+
+def _citation_view(run: Run, findings: list[Finding]) -> tuple[dict[str, int], list[dict]]:
+    """返回 Finding.id → 展示编号，以及已经按 ID 解析的研判要点。
+
+    新运行只认 finding_id。历史运行没有 ID 时，仅在 rule_id + 标题（含 describe 的截断标题）
+    唯一匹配时回退；重复标题不猜。未映射的线索也会编号，但那些编号绝不反向充当引用关系。
+    """
+    ordered = _sorted(findings)
+    by_id = {finding.id: finding for finding in findings}
+    summary = run.summary or {}
+    judgement = summary.get("judgement") if isinstance(summary.get("judgement"), dict) else {}
+    rows = judgement.get("clues") if isinstance(judgement.get("clues"), list) else []
+    numbers: dict[str, int] = {}
+    number_to_id: dict[int, str] = {}
+    used_numbers: set[int] = set()
+    for position, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            continue
+        raw_n = row.get("n", position)
+        n = int(raw_n) if isinstance(raw_n, int) and not isinstance(raw_n, bool) else 0
+        if n < 1 or n in used_numbers:
+            continue
+        finding: Finding | None = None
+        raw_id = row.get("finding_id")
+        if raw_id:
+            # 提供了 ID 就不能在 ID 失效时退回同规则的另一条。
+            finding = by_id.get(str(raw_id))
+        else:
+            rule_id = str(row.get("rule_id") or "")
+            title = _normalized_title(row.get("title"))
+            candidates = [
+                item
+                for item in findings
+                if item.rule_id == rule_id
+                and title
+                and (_normalized_title(item.title) == title or _normalized_title(item.title).startswith(title))
+            ]
+            if len(candidates) == 1:
+                finding = candidates[0]
+        if finding is None or finding.id in numbers:
+            continue
+        numbers[finding.id] = n
+        number_to_id[n] = finding.id
+        used_numbers.add(n)
+
+    # 仅为未进入研判索引的线索补展示号；不写入 number_to_id，避免制造旧数据引用。
+    next_number = 1
+    for finding in ordered:
+        if finding.id in numbers:
+            continue
+        while next_number in used_numbers:
+            next_number += 1
+        numbers[finding.id] = next_number
+        used_numbers.add(next_number)
+
+    points: list[dict] = []
+    raw_points = judgement.get("points") if isinstance(judgement.get("points"), list) else []
+    for point in raw_points:
+        if not isinstance(point, dict) or not str(point.get("text") or "").strip():
+            continue
+        references: list[int] = []
+        if "finding_ids" in point:
+            raw_ids = point.get("finding_ids") if isinstance(point.get("finding_ids"), list) else []
+            for finding_id in raw_ids:
+                number = numbers.get(str(finding_id))
+                if number is not None and number not in references:
+                    references.append(number)
+        else:
+            raw_clues = point.get("clues") if isinstance(point.get("clues"), list) else []
+            for raw_n in raw_clues:
+                if not isinstance(raw_n, int) or isinstance(raw_n, bool):
+                    continue
+                finding_id = number_to_id.get(raw_n)
+                number = numbers.get(finding_id or "")
+                if number is not None and number not in references:
+                    references.append(number)
+        points.append(
+            {
+                "text": re.sub(r"\s*\[\d{1,3}\]", "", str(point.get("text") or "")).strip(),
+                "references": references,
+                "headline": "",
+            }
+        )
+    if points:
+        points[0]["headline"] = str(judgement.get("headline") or "")
+    elif judgement.get("headline"):
+        points.append({"text": "", "references": [], "headline": str(judgement.get("headline"))})
+    return numbers, points
+
+
 def build_json(
     project: Project, run: Run, findings: list[Finding], steps: list[RunStep], reviews: list[FindingReview]
 ) -> dict:
@@ -253,6 +355,7 @@ def build_json(
         "分析过程": [{"步骤": s.name, "状态": s.status, "明细": s.detail} for s in steps],
         "线索": [
             {
+                "finding_id": f.id,
                 "编号": f.rule_id,
                 "特征": f.category_name,
                 "标题": f.title,
@@ -312,6 +415,8 @@ def build_docx(
     style = doc.styles["Normal"]
     style.font.name = "微软雅黑"
     style.font.size = Pt(10.5)
+    sorted_findings = _sorted(findings)
+    finding_numbers, judgement_points = _citation_view(run, findings)
 
     # 封面：项目名称、阶段、编制人、复核人、日期
     cover_title = doc.add_heading("封面", level=0)
@@ -329,6 +434,15 @@ def build_docx(
 
     doc.add_heading("一、分析摘要", level=1)
     _docx_pairs(doc, _overview(project, run, findings))
+    for point in judgement_points:
+        if point["headline"]:
+            paragraph = doc.add_paragraph()
+            paragraph.add_run("项目级研判：").bold = True
+            paragraph.add_run(point["headline"])
+        if point["text"]:
+            doc.add_paragraph(point["text"])
+        if point["references"]:
+            doc.add_paragraph("依据：线索 " + "、".join(str(number) for number in point["references"]))
 
     doc.add_heading("二、问题大类归纳", level=1)
     category_rows = _category_summary(findings)
@@ -341,8 +455,8 @@ def build_docx(
     doc.add_heading("三、线索清单", level=1)
     if not findings:
         doc.add_paragraph("已查范围内未发现异常。")
-    for index, finding in enumerate(_sorted(findings), start=1):
-        doc.add_heading(f"{index}. [{finding.grade}] {finding.title}", level=2)
+    for finding in sorted_findings:
+        doc.add_heading(f"{finding_numbers[finding.id]}. [{finding.grade}] {finding.title}", level=2)
         for label, value in (
             ("特征与规则", f"{finding.category_name}（{finding.rule_id}）"),
             ("事实", finding.fact or "—"),
@@ -411,6 +525,8 @@ def build_xlsx(
     project: Project, run: Run, findings: list[Finding], steps: list[RunStep], reviews: list[FindingReview]
 ) -> bytes:
     book = Workbook()
+    sorted_findings = _sorted(findings)
+    finding_numbers, judgement_points = _citation_view(run, findings)
 
     cover = book.active
     cover.title = "封面"
@@ -437,10 +553,10 @@ def build_xlsx(
         "复核意见",
     ]
     sheet.append(headers)
-    for index, finding in enumerate(_sorted(findings), start=1):
+    for finding in sorted_findings:
         sheet.append(
             [
-                index,
+                finding_numbers[finding.id],
                 finding.grade,
                 finding.category_name,
                 finding.rule_id,
@@ -463,6 +579,13 @@ def build_xlsx(
     meta.append(["项目", project.name])
     for label, value in _overview(project, run, findings):
         meta.append([label, value])
+    for point in judgement_points:
+        if point["headline"]:
+            meta.append(["项目级研判", point["headline"]])
+        if point["text"]:
+            meta.append(["研判要点", point["text"]])
+        if point["references"]:
+            meta.append(["依据", "线索 " + "、".join(str(number) for number in point["references"])])
     meta.append([])
     meta.append(["未分析事项"])
     for item in (run.summary or {}).get("notes") or ["无"]:
@@ -501,8 +624,8 @@ def build_xlsx(
     for row in relations:
         relation_sheet.append([row[header] for header in RELATION_HEADERS])
     if not relations:
-        relation_sheet.append([NO_RELATIONS, "", "", ""])
-    for column, width in zip("ABCD", (22, 34, 30, 46), strict=True):
+        relation_sheet.append([NO_RELATIONS, "", "", "", ""])
+    for column, width in zip("ABCDE", (22, 34, 30, 46, 18), strict=True):
         relation_sheet.column_dimensions[column].width = width
     relation_sheet.freeze_panes = "A2"
 

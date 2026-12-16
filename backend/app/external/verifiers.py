@@ -21,7 +21,7 @@ import httpx
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.external import credentials, network, reasons, registry
+from app.external import credentials, network, reasons, registry, relations
 from app.external.audit import record
 from app.external.clock import now_utc
 from app.external.models import (
@@ -164,9 +164,8 @@ async def _tier_cache(
     since = now - timedelta(hours=ttl_hours)
     row = (
         await session.execute(
-            select(ExternalFact)
+            relations.confirmed_facts_query(project_id)
             .where(
-                ExternalFact.project_id == project_id,
                 ExternalFact.bidder_id == bidder_id,
                 ExternalFact.verifier_id == setting.code,
                 ExternalFact.level.in_((LEVEL_LIVE, LEVEL_SNAPSHOT)),
@@ -176,7 +175,7 @@ async def _tier_cache(
             .limit(1)
         )
     ).scalars().first()
-    if row is None:
+    if row is None or relations.is_demo_fact(row):
         return None
     facts = dict(row.facts or {})
     facts["cached_from"] = row.level

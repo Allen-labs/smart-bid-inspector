@@ -172,13 +172,13 @@ const colLetter = (index: number): string => {
   return out
 }
 
-async function xlsx(report: AnalysisReport): Promise<void> {
-  const XLSX = await import('xlsx')
-  const book = XLSX.utils.book_new()
+async function xlsx(report: AnalysisReport): Promise<Blob> {
+  const { Workbook } = await import('exceljs')
+  const book = new Workbook()
   const sheet = (name: string, rows: unknown[][], widths: number[]) => {
-    const ws = XLSX.utils.aoa_to_sheet(rows)
-    ws['!cols'] = widths.map((wch) => ({ wch }))
-    XLSX.utils.book_append_sheet(book, ws, name)
+    const ws = book.addWorksheet(name)
+    ws.columns = widths.map((width) => ({ width }))
+    ws.addRows(rows)
     return ws
   }
 
@@ -225,7 +225,7 @@ async function xlsx(report: AnalysisReport): Promise<void> {
     }
   }
   const issueSheet = sheet('线索清单', issueRows, [8, 34, 12, 10, 36, 14, 12, 12, 12, 50, 50, 46, 18])
-  if (issueRows.length > 1) issueSheet['!autofilter'] = { ref: `A1:${colLetter(13)}${issueRows.length}` }
+  if (issueRows.length > 1) issueSheet.autoFilter = `A1:${colLetter(12)}${issueRows.length}`
 
   sheet('关联图谱', [
     ['甲方', '乙方', '特征', '线索数', '证据编号'],
@@ -248,14 +248,18 @@ async function xlsx(report: AnalysisReport): Promise<void> {
       : [['—', '—', '—', '关联组还没有复核']]),
   ], [18, 14, 10, 60])
 
-  XLSX.writeFile(book, `${fileStem(report.project.name)}-线索清单.xlsx`)
+  const buffer = await book.xlsx.writeBuffer()
+  return new Blob([buffer], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
 }
 
-/** 导出。Word 是成稿的风险分析报告，Excel 是线索清单。 */
+/** 导出。Word 是成稿的风险分析报告，Excel 是线索清单；浏览器端不伪装支持 PDF。 */
 export async function exportReportFile(report: AnalysisReport, format: ReportFormat): Promise<void> {
   if (format === 'xlsx') {
-    await xlsx(report)
+    save(await xlsx(report), `${fileStem(report.project.name)}-线索清单.xlsx`)
     return
+  }
+  if (format === 'pdf') {
+    throw new Error('当前数据源不支持浏览器生成 PDF，请使用服务端 PDF 导出或浏览器打印。')
   }
   save(await docx(report), `${fileStem(report.project.name)}-风险分析报告.docx`)
 }

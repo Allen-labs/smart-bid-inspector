@@ -272,10 +272,10 @@ const numbered = computed(() => {
   align-items: center;
   gap: 5px;
   padding: 2px 8px;
-  border: 1px solid var(--gold-border);
+  border: 1px solid var(--border);
   border-radius: 4px;
-  background: var(--gold-soft);
-  color: var(--gold-strong);
+  background: var(--primary-soft);
+  color: var(--primary);
   font-size: 12px;
   font-weight: 500;
   white-space: nowrap;

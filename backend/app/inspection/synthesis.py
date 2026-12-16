@@ -69,9 +69,10 @@ def _parties(draft: Draft) -> list[str]:
 
 
 def describe(drafts: list[Draft]) -> list[dict]:
-    """给模型与界面看的线索索引：序号从 1 起，带上等级、涉及投标人与一句话事实。"""
-    return [
-        {
+    """给模型与界面看的线索索引：展示序号从 1 起，新运行同时携带稳定的 Finding.id。"""
+    rows: list[dict] = []
+    for index, draft in enumerate(drafts, 1):
+        row = {
             "n": index,
             "rule_id": draft.rule_id,
             "title": _text(draft.title, 60),
@@ -79,8 +80,11 @@ def describe(drafts: list[Draft]) -> list[dict]:
             "parties": _parties(draft),
             "fact": _text(draft.fact or draft.reason, MAX_CLUE_CHARS),
         }
-        for index, draft in enumerate(drafts, 1)
-    ]
+        finding_id = draft.finding_id
+        if finding_id:
+            row["finding_id"] = str(finding_id)
+        rows.append(row)
+    return rows
 
 
 def _user(stage: str, rows: list[dict], drafts: list[Draft], summary: dict) -> str:
@@ -139,6 +143,12 @@ def _clean(data: dict, drafts: list[Draft], stage: str) -> tuple[dict, int]:
     known = list(dict.fromkeys(name for draft in drafts for name in _parties(draft)))  # 按线索里出现的先后
     bidders = set(known)
     total = len(drafts)
+    # 只有整批草稿都有真实 ID 时才输出新字段；历史或过渡期数据保持旧结构，绝不按标题猜 ID。
+    finding_ids = (
+        {index: str(draft.finding_id) for index, draft in enumerate(drafts, 1)}
+        if drafts and all(draft.finding_id for draft in drafts)
+        else {}
+    )
 
     def valid(number: Any) -> bool:
         return str(number).isdigit() and 1 <= int(number) <= total
@@ -155,7 +165,11 @@ def _clean(data: dict, drafts: list[Draft], stage: str) -> tuple[dict, int]:
         if stage == "mid" and not clues:
             dropped += 1  # 找不到任何依据的推理不进结论
             continue
-        points.append({"text": text, "clues": clues})
+        point = {"text": text, "clues": clues}
+        if finding_ids:
+            # 与 clues 同序、同长度；99 这类越界引用不会留下“错位”的 ID。
+            point["finding_ids"] = [finding_ids[number] for number in clues]
+        points.append(point)
 
     groups: list[dict] = []
     for item in data.get("groups") or []:

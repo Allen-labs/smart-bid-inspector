@@ -328,13 +328,28 @@ async def test_web_search_api_runs_one_search(client, monkeypatch):
     body = posted.json()
     assert body["ok"] is True and body["backend"] == "searxng"
     assert body["hits"][0]["published"] == "2026-03-04"
-    assert {"title", "url", "snippet", "site", "published"} == set(body["hits"][0])
+    assert {
+        "title",
+        "url",
+        "snippet",
+        "site",
+        "published",
+        "verification_status",
+        "is_verified",
+        "source_url",
+        "fetched_at",
+        "page_excerpt",
+        "subject_consistency",
+        "page_error",
+    } == set(body["hits"][0])
+    assert body["hits"][0]["verification_status"] == websearch.CANDIDATE_LABEL
+    assert body["hits"][0]["is_verified"] is False
     assert body["checked_at"]
     assert calls and calls[0]["query"] == "丙公司 失信" and calls[0]["count"] == 5
 
 
-async def test_project_web_lookup_creates_unverified_facts(client, monkeypatch):
-    """按投标人检索：每家两条固定查询、落一条未分析层级的外部事实。"""
+async def test_project_web_lookup_returns_candidates_without_writing_facts(client, monkeypatch):
+    """按投标人检索只返回候选：每家两条固定查询，人工确认前零事实落库。"""
     project = (
         await client.post(
             "/api/projects", json={"name": f"检索线索-{uuid.uuid4().hex[:8]}", "jurisdiction": "gov"}
@@ -373,20 +388,15 @@ async def test_project_web_lookup_creates_unverified_facts(client, monkeypatch):
     assert calls[0] == "甲公司 中标 公告"
     assert calls[1] == "甲公司 股东 实际控制人"
 
-    # 落库的外部事实：未分析层级、不挂一键检索任务、带检索词与线索列表
+    assert item["queries"] == ["甲公司 中标 公告", "甲公司 股东 实际控制人"]
+    assert item["hits"][0]["verification_status"] == websearch.CANDIDATE_LABEL
+    assert item["hits"][0]["is_verified"] is False
+    assert "人工确认前" in item["notice"]
+
+    # 自动检索只留审计，不写 ExternalFact；人工确认后才可由另外的确认入口建事实。
     factory = db.session_factory()
     async with factory() as session:
         rows = list(
             (await session.execute(select(ExternalFact).where(ExternalFact.project_id == project["id"]))).scalars()
         )
-    assert len(rows) == 1
-    fact = rows[0]
-    assert fact.bidder_id == bidder["id"]
-    assert fact.verifier_id == "web-search"
-    assert fact.level == "unverified"  # 网页摘要是线索：永远不进已确认的事实
-    assert fact.source == "searxng"
-    assert fact.job_id is None
-    assert fact.data_as_of
-    assert fact.facts["queries"] == ["甲公司 中标 公告", "甲公司 股东 实际控制人"]
-    assert fact.facts["results"][0]["url"] == canned.url
-    assert "线索" in fact.facts["notice"]
+    assert rows == []

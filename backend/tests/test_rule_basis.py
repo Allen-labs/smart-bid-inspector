@@ -11,13 +11,9 @@ import re
 from app.inspection.mid import MID
 from app.inspection.rules import load_mid_config, load_pre_rules
 from app.knowledge import seeds as knowledge_seeds
+from app.knowledge.basis import ARTICLE, DOCUMENT_NO, ITEM, TITLE, clause_text, parse_articles, split_basis
 from app.knowledge.items import REGULATION_ALIASES
 
-CN = "一二三四五六七八九十百零"
-TITLE = re.compile(r"《([^》]+)》")
-DOCUMENT_NO = re.compile(r"（[^（）]*）")
-ARTICLE = re.compile(rf"第([{CN}]+)条((?:第（[{CN}]+）项(?:和第（[{CN}]+）项)?)*)")
-ITEM = re.compile(rf"第（([{CN}]+)）项")
 # 没有法规依据的三条规则：判断靠合理性（既有系统、接口兼容、兼投兼中），不对应某一条条文。
 # 新增没有依据的规则时要进来登记，逼着写规则的人想清楚依据在哪里。
 NO_BASIS = {"A1-06", "A5-06", "A7-02"}
@@ -38,50 +34,6 @@ def _regulations() -> dict[str, dict]:
     return index
 
 
-def _split(basis: str) -> list[tuple[str, str, str]]:
-    """依据按《法规名称》切开：[(法规名称, 紧跟的文号括注, 这一处引用的条文), ...]。"""
-    out = []
-    for start in TITLE.finditer(basis):
-        end = basis.find("《", start.end())
-        rest = basis[start.end() : end if end > 0 else len(basis)]
-        number = DOCUMENT_NO.match(rest)
-        articles = rest[number.end() :] if number else rest
-        out.append((start.group(1), number.group(0) if number else "", articles))
-    return out
-
-
-def _refs(articles: str) -> list[tuple[str | None, str | None]]:
-    """一处引用里的条文：[(条, 项), ...]。意见、通知这类文件只编到“第（三）项”，条为空。"""
-    refs: list[tuple[str | None, str | None]] = []
-    leftover = articles
-    for article in ARTICLE.finditer(articles):
-        items = ITEM.findall(article.group(2))
-        refs.extend((article.group(1), item) for item in items) if items else refs.append((article.group(1), None))
-        leftover = leftover.replace(article.group(0), "")
-    refs.extend((None, item) for item in ITEM.findall(leftover))
-    return refs
-
-
-def _clause_text(regulation: dict, article: str | None, item: str | None) -> str | None:
-    """引用到的条文原文；对不上返回 None。"""
-    numbers = {clause["clause_no"]: clause["text"] for clause in regulation["clauses"]}
-    if article and item:
-        with_item = f"第{article}条第（{item}）项"
-        if with_item in numbers:  # 通知类文件：项写进了条文编号
-            return numbers[with_item]
-        if f"第{article}条" in numbers and f"（{item}）" in numbers[f"第{article}条"]:
-            return numbers[f"第{article}条"]
-        return None
-    if article:
-        if f"第{article}条" in numbers:
-            return numbers[f"第{article}条"]
-        # 一条分成几段（同一个条号出现多次）也算引用到了
-        return next((text for number, text in numbers.items() if number.startswith(f"第{article}条第")), None)
-    if item and f"（{item}）" in numbers:
-        return numbers[f"（{item}）"]
-    return None
-
-
 def _check(rule_id: str, basis: str, statutory: bool) -> None:
     index = _regulations()
     unverified = UNVERIFIED.get(rule_id)
@@ -89,13 +41,13 @@ def _check(rule_id: str, basis: str, statutory: bool) -> None:
         assert rule_id in NO_BASIS, f"{rule_id} 没写法规依据"
         return
     texts: list[str] = []
-    for title, _number, articles in _split(basis):
+    for title, _number, articles in split_basis(basis):
         regulation = index.get(title)
         assert regulation is not None, f"{rule_id} 引用的法规不在法规种子里：《{title}》"
-        refs = _refs(articles)
+        refs = parse_articles(articles)
         assert refs, f"{rule_id} 引用《{title}》时没有写到条文"
         for article, item in refs:
-            text = _clause_text(regulation, article, item)
+            text = clause_text(regulation, article, item)
             where = f"第{article or ''}条{f'第（{item}）项' if item else ''}"
             assert text is not None, f"{rule_id} 引用的条文在《{title}》里找不到：{where}"
             texts.append(text)

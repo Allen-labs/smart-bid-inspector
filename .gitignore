@@ -12,4 +12,6 @@ __pycache__/
 # 密钥与本地配置
 .env
 config/llm.probe.json
+# 冻结目录已在仓库；压缩包按需本地生成，不在 Git 里重复存一份
+docs/慧眼识标-演示包-路演冻结版.zip
 

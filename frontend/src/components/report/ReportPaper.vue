@@ -6,14 +6,13 @@
  * → 三、关联图谱 → 四、未分析事项 → 五、复核记录与附录。
  * 打印时只留这张纸，按 A4 出。
  */
-import { computed } from 'vue'
-import { RouterLink } from 'vue-router'
+import { computed, nextTick, ref } from 'vue'
 
 import BrandMark from '@/components/brand/BrandMark.vue'
 import GradePill from '@/components/common/GradePill.vue'
 import { categoryLabel, gradeTone } from '@/lib/grades'
 import { formatTime } from '@/lib/format'
-import type { AnalysisReport, RiskGrade } from '@/lib/types/analysis'
+import type { AnalysisReport, JudgementPoint, ProjectJudgement, ReportClue, RiskGrade } from '@/lib/types/analysis'
 
 const props = defineProps<{ report: AnalysisReport }>()
 
@@ -31,13 +30,88 @@ const cover = computed(() => props.report.cover)
 const metaItems = computed(() => [
   { label: '分析阶段', value: cover.value?.stage ?? '投标文件分析' },
   { label: '采购方式', value: cover.value?.procurement_mode ?? props.report.project.procurement_mode },
-  { label: '经办人', value: cover.value?.compiler ?? props.report.record.operator ?? '—' },
+  {
+    label: cover.value?.compiler && cover.value.compiler !== '系统自动生成' ? '经办人' : '生成方式',
+    value: cover.value?.compiler ?? props.report.record.operator ?? '—',
+  },
   { label: '复核人', value: cover.value?.reviewer ?? props.report.record.reviewer ?? '尚未复核' },
   { label: '报告日期', value: cover.value?.date ?? formatTime(props.report.generated_at, false) },
   { label: '材料范围', value: cover.value?.materials ?? `${props.report.summary.document_count} 份材料` },
 ])
 
 const clues = computed(() => props.report.clues ?? [])
+const compact = ref(false)
+const expandedCategories = ref(new Set<string>())
+const expandedRelations = ref(new Set<string>())
+
+const clueById = computed(() => new Map(clues.value.map((clue) => [clue.id, clue])))
+const clueByRuleTitle = computed(() => {
+  const map = new Map<string, ReportClue | null>()
+  for (const clue of clues.value) {
+    const key = `${clue.rule_id}|${clue.title.replace(/\s+/g, ' ').trim()}`
+    map.set(key, map.has(key) ? null : clue)
+  }
+  return map
+})
+function clueForIndex(row: ProjectJudgement['clueIndex'][number]): ReportClue | null {
+  if (row.finding_id !== undefined) return clueById.value.get(row.finding_id) ?? null
+  const title = row.title.replace(/\s+/g, ' ').trim()
+  const exact = clueByRuleTitle.value.get(`${row.rule_id}|${title}`)
+  if (exact) return exact
+  // 历史 describe 会截断标题；同规则下允许多个候选时绝不猜。
+  const candidates = clues.value.filter(
+    (clue) => clue.rule_id === row.rule_id && Boolean(title) && clue.title.replace(/\s+/g, ' ').trim().startsWith(title),
+  )
+  return candidates.length === 1 ? candidates[0]! : null
+}
+const displayById = computed(() => {
+  const map = new Map<string, number>()
+  const used = new Set<number>()
+  for (const row of props.report.judgement?.clueIndex ?? []) {
+    if (used.has(row.n)) continue
+    const clue = clueForIndex(row)
+    if (!clue || map.has(clue.id)) continue
+    map.set(clue.id, row.n)
+    used.add(row.n)
+  }
+  let next = 1
+  for (const clue of clues.value) {
+    if (map.has(clue.id)) continue
+    while (used.has(next)) next += 1
+    map.set(clue.id, next)
+    used.add(next)
+  }
+  return map
+})
+const findingAnchor = (id: string) => `report-finding-${id}`
+function referenceTargets(point: JudgementPoint): Array<{ id: string; n: number }> {
+  const targets: Array<{ id: string; n: number }> = []
+  const seen = new Set<string>()
+  const add = (clue: ReportClue | null) => {
+    if (!clue || seen.has(clue.id)) return
+    seen.add(clue.id)
+    targets.push({ id: clue.id, n: displayById.value.get(clue.id) ?? 0 })
+  }
+  if (point.finding_ids !== undefined) {
+    for (const id of point.finding_ids) add(clueById.value.get(id) ?? null)
+  } else {
+    for (const n of point.clues) {
+      const row = props.report.judgement?.clueIndex.find((item) => item.n === n)
+      if (row) add(clueForIndex(row))
+    }
+  }
+  return targets
+}
+async function openFinding(id: string) {
+  const clue = clueById.value.get(id)
+  if (!clue) return
+  expandedCategories.value = new Set(expandedCategories.value).add(clue.category_name)
+  await nextTick()
+  const anchor = findingAnchor(id)
+  window.history.replaceState(null, '', `#${anchor}`)
+  document.getElementById(anchor)?.scrollIntoView?.({ block: 'start' })
+}
+
 const pendingCount = computed(() => {
   if (clues.value.length) return clues.value.filter((clue) => clue.review_status === 'pending').length
   return props.report.issues.flatMap((issue) => issue.clues).filter((clue) => props.report.issues.some((i) => i.review_status === 'pending' && i.clues.some((c) => c.id === clue.id))).length
@@ -104,11 +178,12 @@ function shortName(name: string): string {
 
 /* ---------------------------------- 二、线索清单 ---------------------------------- */
 
+const shortTitle = (title: string) => (title.length > 46 ? `${title.slice(0, 46)}…` : title)
 const groups = computed(() => {
-  const map = new Map<string, { name: string; items: Array<{ clue: NonNullable<AnalysisReport['clues']>[number]; n: number }> }>()
-  clues.value.forEach((clue, index) => {
+  const map = new Map<string, { name: string; items: Array<{ clue: ReportClue; n: number }> }>()
+  clues.value.forEach((clue) => {
     const entry = map.get(clue.category_name) ?? { name: clue.category_name, items: [] }
-    entry.items.push({ clue, n: index + 1 })
+    entry.items.push({ clue, n: displayById.value.get(clue.id) ?? 0 })
     map.set(clue.category_name, entry)
   })
   return [...map.values()]
@@ -119,6 +194,16 @@ const REVIEW_LABEL: Record<string, string> = { pending: '待复核', confirmed: 
 
 const relationColumns = computed(() => props.report.relation_columns ?? [])
 const relationRows = computed(() => props.report.relation_rows ?? [])
+const relationSections = computed(() => {
+  const sections = new Map<string, Array<Record<string, string>>>()
+  for (const row of relationRows.value) {
+    const type = row['关系类型'] || '文件/行为证据'
+    const items = sections.get(type) ?? []
+    items.push(row)
+    sections.set(type, items)
+  }
+  return [...sections.entries()].map(([type, rows]) => ({ type, rows }))
+})
 const groupRows = computed(() =>
   props.report.issues.map((issue) => {
     const matched = (props.report.judgement?.groups ?? []).find(
@@ -130,6 +215,7 @@ const groupRows = computed(() =>
       full: issue.bidders.join(' × '),
       grade: issue.grade,
       clues: issue.clues.length,
+      items: issue.clues.map((clue) => ({ id: clue.id, title: clue.title, short: shortTitle(clue.title) })),
       chain: (matched?.chain ?? issue.conclusion).replace(/\[\d+\]/g, '').replace(/\s+([，。；])/g, '$1').trim(),
       next: matched?.next ?? '',
     }
@@ -154,14 +240,22 @@ const appendix = computed(() => props.report.appendix)
 </script>
 
 <template>
-  <article class="paper rp">
+  <article class="paper rp" :class="{ 'rp-compact': compact }">
     <!-- 封面 -->
     <header class="rp-head">
       <div class="rp-brand">
         <BrandMark :size="30" compact />
         <span class="rp-brand-name">慧眼识标</span>
         <span class="rp-rt">风险分析报告</span>
-        <RouterLink class="rp-back no-print" :to="`/projects/${report.project.id}/analysis`">返回项目分析</RouterLink>
+        <button
+          type="button"
+          class="rp-compact-toggle no-print"
+          data-testid="compact-toggle"
+          :aria-pressed="compact"
+          @click="compact = !compact"
+        >
+          {{ compact ? '完整模式' : '紧凑模式' }}
+        </button>
       </div>
       <h1 class="rp-h1">{{ report.project.name }}</h1>
       <div class="rp-meta">
@@ -201,7 +295,16 @@ const appendix = computed(() => props.report.appendix)
             <i class="num">{{ index + 1 }}</i>
             <div>
               {{ noRefs(point.text) }}
-              <div v-if="point.clues.length" class="rp-refs">依据：线索 <b>{{ point.clues.join('、') }}</b></div>
+              <div v-if="referenceTargets(point).length" class="rp-refs">
+                依据：
+                <template v-for="(target, targetIndex) in referenceTargets(point)" :key="target.id">
+                  <a :href="`#${findingAnchor(target.id)}`" @click.prevent="openFinding(target.id)">线索 {{ target.n }}</a>
+                  <span v-if="targetIndex < referenceTargets(point).length - 1">、</span>
+                </template>
+              </div>
+              <div v-else-if="point.clues.length || point.finding_ids?.length" class="rp-refs rp-refs-unresolved">
+                依据：历史引用存在歧义或目标已不存在，未作猜测
+              </div>
             </div>
           </li>
         </ol>
@@ -251,8 +354,9 @@ const appendix = computed(() => props.report.appendix)
       <h2>二、线索清单</h2>
       <p v-if="!groups.length" class="rp-empty">本次分析没有形成线索。</p>
       <template v-for="group in groups" :key="group.name">
-        <h3 class="rp-sub">{{ group.name }}<span class="n num">{{ group.items.length }} 条</span></h3>
-        <div class="rp-tbl-wrap">
+        <details class="rp-category" :open="!compact || expandedCategories.has(group.name)">
+          <summary class="rp-sub">{{ group.name }}<span class="n num">{{ group.items.length }} 条</span></summary>
+          <div class="rp-tbl-wrap">
           <table class="rp-table rp-clue-table">
             <colgroup>
               <col />
@@ -267,10 +371,10 @@ const appendix = computed(() => props.report.appendix)
               </tr>
             </thead>
             <tbody>
-              <tr v-for="{ clue, n } in group.items" :id="`report-clue-${n}`" :key="clue.id">
+              <tr v-for="{ clue, n } in group.items" :id="findingAnchor(clue.id)" :key="clue.id" class="rp-finding">
                 <td>
                   <span class="rp-clue-id">线索 {{ n }} · {{ clue.category_name }}</span>
-                  <b class="rp-clue-title">{{ clue.title }}</b>
+                  <b class="rp-clue-title" :title="clue.title">{{ compact ? shortTitle(clue.title) : clue.title }}</b>
                   <details class="rp-reason">
                     <summary>事实、依据与建议</summary>
                     <dl>
@@ -307,55 +411,60 @@ const appendix = computed(() => props.report.appendix)
               </tr>
             </tbody>
           </table>
-        </div>
+          </div>
+        </details>
       </template>
     </section>
 
     <!-- 三、关联图谱 -->
     <section id="rp-relations" class="rp-sec">
       <h2>三、关联图谱</h2>
-      <div v-if="groupRows.length" class="rp-tbl-wrap">
-        <table class="rp-table">
-          <thead>
-            <tr>
-              <th style="width: 190px">关联组</th>
-              <th style="width: 96px">结论</th>
-              <th class="r" style="width: 60px">线索</th>
-              <th>证据链</th>
-              <th v-if="groupRows.some((row) => row.next)">下一步核实</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="row in groupRows" :key="row.id">
-              <td><b :title="row.full">{{ row.parties }}</b></td>
-              <td><GradePill :grade="row.grade" /></td>
-              <td class="r num">{{ row.clues }}</td>
-              <td>{{ row.chain }}</td>
-              <td v-if="groupRows.some((g) => g.next)">{{ row.next }}</td>
-            </tr>
-          </tbody>
-        </table>
+      <div v-if="groupRows.length" class="rp-groups">
+        <details
+          v-for="row in groupRows"
+          :key="row.id"
+          class="rp-group"
+          :open="!compact || expandedRelations.has(row.id)"
+        >
+          <summary>
+            <span class="rp-group-full" :title="row.full">{{ row.full }}</span>
+            <GradePill :grade="row.grade" />
+            <span class="n num">{{ row.clues }} 条</span>
+          </summary>
+          <div class="rp-group-body">
+            <div class="rp-group-short">主体简称：{{ row.parties }}</div>
+            <p>{{ row.chain }}</p>
+            <ul v-if="row.items.length" class="rp-group-clues">
+              <li v-for="item in row.items" :key="item.id">
+                <a :href="`#${findingAnchor(item.id)}`" :title="item.title" @click.prevent="openFinding(item.id)">{{ item.short }}</a>
+              </li>
+            </ul>
+            <p v-if="row.next"><b>下一步核实：</b>{{ row.next }}</p>
+          </div>
+        </details>
       </div>
-      <p v-else class="rp-empty">已查范围内未发现关联关系。</p>
 
       <template v-if="relationRows.length">
-        <h3 class="rp-sub">主体、关系、对象、证据</h3>
         <p v-if="report.relation_note" class="rp-relation-note">{{ report.relation_note }}</p>
-        <div class="rp-tbl-wrap">
-          <table class="rp-table">
-            <thead>
-              <tr>
-                <th v-for="column in relationColumns" :key="column">{{ column }}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr v-for="(row, index) in relationRows" :key="index">
-                <td v-for="column in relationColumns" :key="column">{{ row[column] }}</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <section v-for="section in relationSections" :key="section.type" class="rp-relation-section">
+          <h3 class="rp-sub">{{ section.type }}<span class="n num">{{ section.rows.length }} 条</span></h3>
+          <div class="rp-tbl-wrap">
+            <table class="rp-table">
+              <thead>
+                <tr>
+                  <th v-for="column in relationColumns" :key="column">{{ column }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(row, index) in section.rows" :key="index">
+                  <td v-for="column in relationColumns" :key="column">{{ row[column] }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
       </template>
+      <p v-if="!groupRows.length && !relationRows.length" class="rp-empty">已查范围内未发现关联关系。</p>
     </section>
 
     <!-- 四、未分析事项 -->
@@ -458,12 +567,15 @@ const appendix = computed(() => props.report.appendix)
   font-size: 14px;
   font-weight: 400;
 }
-.rp-back {
-  color: var(--primary);
-  font-size: 13px;
-  font-weight: 400;
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.rp-compact-toggle {
+  padding: 4px 9px;
+  border: 1px solid #d7dee8;
+  border-radius: 5px;
+  background: #fff;
+  color: #52647d;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
 }
 .rp-h1 {
   margin-top: 34px;
@@ -498,25 +610,9 @@ const appendix = computed(() => props.report.appendix)
   grid-template-columns: 174px minmax(0, 1fr);
   margin: 26px 48px 0;
   overflow: hidden;
-  border: 1px solid var(--tone-high-border);
+  border: 1px solid #dfe4eb;
   border-radius: 10px;
-  background: var(--tone-high-bg);
-}
-.rp-verdict.tone-suspect {
-  border-color: var(--tone-suspect-border);
-  background: var(--tone-suspect-bg);
-}
-.rp-verdict.tone-watch {
-  border-color: var(--tone-watch-border);
-  background: var(--tone-watch-bg);
-}
-.rp-verdict.tone-ok {
-  border-color: var(--tone-ok-border);
-  background: var(--tone-ok-bg);
-}
-.rp-verdict.tone-pending {
-  border-color: var(--tone-pending-border);
-  background: var(--tone-pending-bg);
+  background: #f7f8fa;
 }
 .rp-grade {
   padding: 22px 24px;
@@ -634,9 +730,21 @@ const appendix = computed(() => props.report.appendix)
   color: #667386;
   font-size: 12px;
 }
-.rp-refs b {
+.rp-refs a {
   color: var(--primary);
   font-weight: 500;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.rp-refs-unresolved {
+  color: #7a6a55;
+}
+.rp-finding {
+  scroll-margin-top: 20px;
+}
+.rp-finding:target {
+  background: #f3f6fb;
+  box-shadow: inset 3px 0 0 var(--primary);
 }
 .rp-summary-text p {
   color: #465365;
@@ -913,8 +1021,67 @@ const appendix = computed(() => props.report.appendix)
   color: #667386;
   font-size: 12px;
 }
+.rp-groups {
+  display: grid;
+  gap: 9px;
+}
+.rp-group {
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: #fff;
+}
+.rp-group > summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.rp-group-full {
+  min-width: 0;
+  flex: 1;
+  color: #263a55;
+  font-size: 14px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.rp-group > summary .n {
+  color: #667386;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.rp-group-body {
+  padding: 0 14px 14px;
+  color: #465365;
+  font-size: 13px;
+  line-height: 1.75;
+}
+.rp-group-short {
+  margin-bottom: 5px;
+  color: #73839b;
+  font-size: 12px;
+}
+.rp-group-clues {
+  display: grid;
+  gap: 4px;
+  margin: 9px 0;
+  padding-left: 18px;
+  list-style: disc;
+}
+.rp-group-clues a {
+  color: var(--primary);
+}
+.rp-relation-section {
+  margin-top: 18px;
+}
+.rp-compact .rp-charts {
+  display: none;
+}
+.rp-compact .rp-sec {
+  margin-top: 28px;
+}
 .rp-relation-note {
-  margin-bottom: 13px;
+  margin: 18px 0 0;
   color: #6e7c90;
   font-size: 13px;
 }
@@ -1043,8 +1210,26 @@ const appendix = computed(() => props.report.appendix)
     margin-top: 16px;
     padding: 0;
   }
-  .rp-back {
+  .rp-compact-toggle {
     display: none;
+  }
+  .rp-table {
+    min-width: 0;
+    font-size: 10px;
+  }
+  .rp-finding,
+  .rp-group,
+  .rp-relation-section {
+    break-inside: avoid;
+  }
+  details:not([open]) > :not(summary) {
+    display: block !important;
+  }
+  .rp-category > summary,
+  .rp-group > summary,
+  .rp-reason > summary,
+  .rp-appendix > summary {
+    list-style: none;
   }
 }
 </style>

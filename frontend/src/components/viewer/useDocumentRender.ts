@@ -203,7 +203,7 @@ export function useDocumentRender(props: DocumentRenderProps, options: { enabled
     renderDone = null
     const doc = pdfDoc.value
     pdfDoc.value = null
-    if (doc) void doc.destroy().catch(() => undefined)
+    if (doc) void doc.loadingTask.destroy().catch(() => undefined)
     pageProxy = null
     viewport = null
     pageCount.value = 0
@@ -261,7 +261,7 @@ export function useDocumentRender(props: DocumentRenderProps, options: { enabled
     pdfjs.GlobalWorkerOptions.workerSrc = workerUrl
     const doc = await pdfjs.getDocument({ data: new Uint8Array(buffer) }).promise
     if (token !== loadToken) {
-      void doc.destroy().catch(() => undefined)
+      void doc.loadingTask.destroy().catch(() => undefined)
       return
     }
     pdfDoc.value = doc
@@ -339,7 +339,8 @@ export function useDocumentRender(props: DocumentRenderProps, options: { enabled
       const height = pageProxy.view[3] - pageProxy.view[1]
       ;[y0, y1] = [height - y0, height - y1]
     }
-    const [left, top, right, bottom] = viewport.convertToViewportRectangle([x0, y0, x1, y1]) as number[]
+    const [left, top] = viewport.convertToViewportPoint(x0, y0) as [number, number]
+    const [right, bottom] = viewport.convertToViewportPoint(x1, y1) as [number, number]
     highlight.value = {
       left: Math.min(left, right),
       top: Math.min(top, bottom),
@@ -415,14 +416,17 @@ export function useDocumentRender(props: DocumentRenderProps, options: { enabled
   }
 
   async function loadWorkbook(buffer: ArrayBuffer, token: number) {
-    const XLSX = await import('xlsx')
-    const book = XLSX.read(buffer, { type: 'array' })
+    const { Workbook } = await import('exceljs')
+    const book = new Workbook()
+    await book.xlsx.load(buffer)
     const list: SheetView[] = []
-    for (const name of book.SheetNames) {
-      const sheet = book.Sheets[name]
-      if (!sheet) continue
-      const rows = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, raw: false, defval: '' })
-      list.push(toSheetView(name, rows))
+    for (const sheet of book.worksheets) {
+      const rows: unknown[][] = []
+      sheet.eachRow({ includeEmpty: true }, (row) => {
+        const cells = Array.from({ length: sheet.columnCount }, (_, index) => row.getCell(index + 1).text)
+        rows.push(cells)
+      })
+      list.push(toSheetView(sheet.name, rows))
     }
     if (token !== loadToken) return
     if (!list.length) throw new Error('工作簿里没有工作表')

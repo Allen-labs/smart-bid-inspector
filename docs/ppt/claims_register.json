@@ -1,0 +1,3970 @@
+{
+  "claims": [
+    {
+      "case_id": "lighting",
+      "claim_id": "case:lighting:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "case_summary",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        1
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04",
+        "S05",
+        "S11"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.report",
+          "path": "lighting/report.json",
+          "sha256": "6ba7f1efdeedbf5f1872689400ca7d5a6dac1b491c2a0fa426eae0ce4dc3318e"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        },
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "association_group_count": 3,
+        "bidder_count": 5,
+        "feature_counts": [
+          {
+            "count": 7,
+            "name": "同人编制"
+          },
+          {
+            "count": 4,
+            "name": "文件异常一致"
+          },
+          {
+            "count": 2,
+            "name": "联系人一致"
+          },
+          {
+            "count": 1,
+            "name": "保证金同源"
+          },
+          {
+            "count": 1,
+            "name": "文件相互混装"
+          }
+        ],
+        "finding_count": 15,
+        "pending_review_count": 15,
+        "rating": "重点核查",
+        "unanalysed_count": 3
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:c61500e7dcbc480fb0cebfafbc3acfa4",
+      "finding_id": "c61500e7dcbc480fb0cebfafbc3acfa4",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "一般关注",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B1-07",
+        "title": "投标文件上传 IP 相同（上海昶垣照明工程有限公司、上海澜奕电气设备有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:6cfa3ae33bf44e609e3b7a0ea459e29b",
+      "finding_id": "6cfa3ae33bf44e609e3b7a0ea459e29b",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "规则 + 模型支持 → 保持等级",
+        "grade": "重点核查",
+        "model_confidence": 0.72,
+        "model_opinion": "支持",
+        "review_status": "pending",
+        "rule_id": "B1-01",
+        "title": "文档作者或最后保存者相同（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:7e040ca71ea94c4d9fa8e90933bc7121",
+      "finding_id": "7e040ca71ea94c4d9fa8e90933bc7121",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "规则 + 模型支持 → 保持等级",
+        "grade": "重点核查",
+        "model_confidence": 0.72,
+        "model_opinion": "支持",
+        "review_status": "pending",
+        "rule_id": "B1-02",
+        "title": "文档公司属性相同，且与投标人名称不符（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:33ac8666ef1c4bd5a1a3502274fb93a8",
+      "finding_id": "33ac8666ef1c4bd5a1a3502274fb93a8",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "规则 + 模型支持 → 保持等级",
+        "grade": "重点核查",
+        "model_confidence": 0.72,
+        "model_opinion": "支持",
+        "review_status": "pending",
+        "rule_id": "B1-03",
+        "title": "文档创建时间相差 4.5 分钟（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:b5c0344221054bdb983c6c5a6c9df6f2",
+      "finding_id": "b5c0344221054bdb983c6c5a6c9df6f2",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "规则 + 模型支持 → 保持等级",
+        "grade": "重点核查",
+        "model_confidence": 0.78,
+        "model_opinion": "支持",
+        "review_status": "pending",
+        "rule_id": "B1-04",
+        "title": "编辑会话标识重合度 100%（各 23、23 个）（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:0f0a29ac6a8448f1b2d1b1b2e5c4f620",
+      "finding_id": "0f0a29ac6a8448f1b2d1b1b2e5c4f620",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        1
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "重点核查",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B2-02",
+        "title": "项目成员或联系人姓名相同（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:4c4eb20622974234a53cb81831894b6f",
+      "finding_id": "4c4eb20622974234a53cb81831894b6f",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        1
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "重点核查",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B2-03",
+        "title": "联系方式相同（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:e452693b606f4e3295db9038abe77d14",
+      "finding_id": "e452693b606f4e3295db9038abe77d14",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        1
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04",
+        "A09",
+        "S06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "规则 + 模型支持 → 保持等级",
+        "grade": "重点核查",
+        "model_confidence": 0.72,
+        "model_opinion": "支持",
+        "review_status": "pending",
+        "rule_id": "B3-01",
+        "title": "自主章节文本高度相似（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:6180cc02d9e44e07a6568b7a8edc67e2",
+      "finding_id": "6180cc02d9e44e07a6568b7a8edc67e2",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        1
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "模型不足以判断 → 保持规则等级",
+        "grade": "重点核查",
+        "model_confidence": 0.55,
+        "model_opinion": "不足以判断",
+        "review_status": "pending",
+        "rule_id": "B4-01",
+        "title": "投标文件中出现他方公司名称（上海澜奕电气设备有限公司 的文件含 上海昶垣照明工程有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:5ea2d660a06e40c39f07a6ef5dd40ed8",
+      "finding_id": "5ea2d660a06e40c39f07a6ef5dd40ed8",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "模型不足以判断 → 保持规则等级",
+        "grade": "疑似异常",
+        "model_confidence": 0.55,
+        "model_opinion": "不足以判断",
+        "review_status": "pending",
+        "rule_id": "B3-06",
+        "title": "报价呈等差规律（上海昶垣照明工程有限公司、上海澜奕电气设备有限公司、上海珩屿光电科技有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:0bcb98bb9860430683fdd75db7d1023d",
+      "finding_id": "0bcb98bb9860430683fdd75db7d1023d",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "模型不足以判断 → 保持规则等级",
+        "grade": "一般关注",
+        "model_confidence": 0.55,
+        "model_opinion": "不足以判断",
+        "review_status": "pending",
+        "rule_id": "B3-07",
+        "title": "前两名报价异常接近（上海昶垣照明工程有限公司、上海澜奕电气设备有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:5ecfa01605514c89af198dd5b9e4c080",
+      "finding_id": "5ecfa01605514c89af198dd5b9e4c080",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "模型不足以判断 → 保持规则等级",
+        "grade": "一般关注",
+        "model_confidence": 0.55,
+        "model_opinion": "不足以判断",
+        "review_status": "pending",
+        "rule_id": "B3-08",
+        "title": "报价离散度过低（5 家）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:d5e8099304fc453da7122c57eb68e609",
+      "finding_id": "d5e8099304fc453da7122c57eb68e609",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "模型不足以判断 → 保持规则等级",
+        "grade": "重点核查",
+        "model_confidence": 0.55,
+        "model_opinion": "不足以判断",
+        "review_status": "pending",
+        "rule_id": "B1-06",
+        "title": "制作机器码相同（上海昶垣照明工程有限公司、上海澜奕电气设备有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:127810520aac4484b7c3737cc2f58244",
+      "finding_id": "127810520aac4484b7c3737cc2f58244",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "模型不足以判断 → 保持规则等级",
+        "grade": "重点核查",
+        "model_confidence": 0.55,
+        "model_opinion": "不足以判断",
+        "review_status": "pending",
+        "rule_id": "B1-06",
+        "title": "加密锁号相同（上海澜奕电气设备有限公司、上海己未照明设备有限公司）"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "finding:lighting:856fa6cecb40469385b53850a0bdfa04",
+      "finding_id": "856fa6cecb40469385b53850a0bdfa04",
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [
+        0
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        },
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": true,
+        "fusion_decision": "规则 + 模型支持 → 保持等级",
+        "grade": "重点核查",
+        "model_confidence": 0.85,
+        "model_opinion": "支持",
+        "review_status": "pending",
+        "rule_id": "B10-01",
+        "title": "保证金转出账户相同（上海昶垣照明工程有限公司、上海澜奕电气设备有限公司）"
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "case:office:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "case_summary",
+      "observed_at": "2026-12-16T04:36:18.529951Z",
+      "pages": [
+        0
+      ],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S11",
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "office.run",
+          "path": "office/run.json",
+          "sha256": "958cce5e2ee040679f76ca9f0c101b197d65a701bfdf51040161fc23b40f3c42"
+        },
+        {
+          "kind": "office.report",
+          "path": "office/report.json",
+          "sha256": "7e2ca46da628c22515ceb7b7e670cf7d42942917f1fa0e5a237dc24620c29b8c"
+        },
+        {
+          "kind": "office.trace",
+          "path": "office/trace.json",
+          "sha256": "aaf645c8b015e9708013ece3a2a664418aac5cfa0147638b3da23e90be7629a0"
+        },
+        {
+          "kind": "office.export",
+          "path": "office/export.json",
+          "sha256": "d301daef129f23595c40bfaf1739d7333b237fa3e51efc3c009bca9acc8e92ca"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "association_group_count": 3,
+        "bidder_count": 4,
+        "feature_counts": [
+          {
+            "count": 3,
+            "name": "股东关联"
+          },
+          {
+            "count": 1,
+            "name": "文件异常一致"
+          }
+        ],
+        "finding_count": 4,
+        "pending_review_count": 4,
+        "rating": "疑似异常",
+        "unanalysed_count": 2
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "finding:office:ea51b6b7ddf1432c80c7f34395632043",
+      "finding_id": "ea51b6b7ddf1432c80c7f34395632043",
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.529951Z",
+      "pages": [
+        0
+      ],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04",
+        "A09"
+      ],
+      "source_refs": [
+        {
+          "kind": "office.run",
+          "path": "office/run.json",
+          "sha256": "958cce5e2ee040679f76ca9f0c101b197d65a701bfdf51040161fc23b40f3c42"
+        },
+        {
+          "kind": "office.trace",
+          "path": "office/trace.json",
+          "sha256": "aaf645c8b015e9708013ece3a2a664418aac5cfa0147638b3da23e90be7629a0"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "重点核查",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B6-01",
+        "title": "同一股东、同一实际控制人：上海鼎立电子设备有限公司与上海坤元信息科技有限公司"
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "finding:office:85d0b81ce39f4068be8514586996b860",
+      "finding_id": "85d0b81ce39f4068be8514586996b860",
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.529951Z",
+      "pages": [
+        0
+      ],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "office.run",
+          "path": "office/run.json",
+          "sha256": "958cce5e2ee040679f76ca9f0c101b197d65a701bfdf51040161fc23b40f3c42"
+        },
+        {
+          "kind": "office.trace",
+          "path": "office/trace.json",
+          "sha256": "aaf645c8b015e9708013ece3a2a664418aac5cfa0147638b3da23e90be7629a0"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "疑似异常",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B6-01",
+        "title": "联系电话相同：上海鼎立电子设备有限公司与上海坤元信息科技有限公司"
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "finding:office:05e05f76f03448a599850a74da2a02b3",
+      "finding_id": "05e05f76f03448a599850a74da2a02b3",
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.529951Z",
+      "pages": [
+        0
+      ],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "office.run",
+          "path": "office/run.json",
+          "sha256": "958cce5e2ee040679f76ca9f0c101b197d65a701bfdf51040161fc23b40f3c42"
+        },
+        {
+          "kind": "office.trace",
+          "path": "office/trace.json",
+          "sha256": "aaf645c8b015e9708013ece3a2a664418aac5cfa0147638b3da23e90be7629a0"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "一般关注",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B3-08",
+        "title": "报价离散度过低（4 家）"
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "finding:office:981e37f9f8444fc98b8089b086383733",
+      "finding_id": "981e37f9f8444fc98b8089b086383733",
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.529951Z",
+      "pages": [
+        0
+      ],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "office.run",
+          "path": "office/run.json",
+          "sha256": "958cce5e2ee040679f76ca9f0c101b197d65a701bfdf51040161fc23b40f3c42"
+        },
+        {
+          "kind": "office.trace",
+          "path": "office/trace.json",
+          "sha256": "aaf645c8b015e9708013ece3a2a664418aac5cfa0147638b3da23e90be7629a0"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "疑似异常",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B6-01",
+        "title": "注册地址相同：上海鼎立电子设备有限公司与上海衡通办公设备有限公司"
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "case:property:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "case_summary",
+      "observed_at": "2026-12-16T04:36:18.662494Z",
+      "pages": [
+        0
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S11",
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "property.run",
+          "path": "property/run.json",
+          "sha256": "e8dac5de1452af8255555ec4f22477305b59be89ad33bfb674deb433a2ee5d7c"
+        },
+        {
+          "kind": "property.report",
+          "path": "property/report.json",
+          "sha256": "5a405635bef89350357e3c2e07d6824fd33725027236e785c374bd3f33e33e8c"
+        },
+        {
+          "kind": "property.trace",
+          "path": "property/trace.json",
+          "sha256": "ba1551406166a03312f84628d16e50c9fe2c26ad88aec72ddb57af38365904a4"
+        },
+        {
+          "kind": "property.export",
+          "path": "property/export.json",
+          "sha256": "89002f19c584f3f42143e83248758b3e6c24c2808bcf0e02ac426f407ebbdecd"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "association_group_count": 4,
+        "bidder_count": 4,
+        "feature_counts": [
+          {
+            "count": 3,
+            "name": "文件异常一致"
+          },
+          {
+            "count": 1,
+            "name": "同人编制"
+          },
+          {
+            "count": 1,
+            "name": "陪标"
+          }
+        ],
+        "finding_count": 5,
+        "pending_review_count": 5,
+        "rating": "疑似异常",
+        "unanalysed_count": 1
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "finding:property:c5efbbc3183e4117872971e8f453fa3f",
+      "finding_id": "c5efbbc3183e4117872971e8f453fa3f",
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.662494Z",
+      "pages": [
+        0
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04",
+        "A09"
+      ],
+      "source_refs": [
+        {
+          "kind": "property.run",
+          "path": "property/run.json",
+          "sha256": "e8dac5de1452af8255555ec4f22477305b59be89ad33bfb674deb433a2ee5d7c"
+        },
+        {
+          "kind": "property.trace",
+          "path": "property/trace.json",
+          "sha256": "ba1551406166a03312f84628d16e50c9fe2c26ad88aec72ddb57af38365904a4"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "疑似异常",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B3-06",
+        "title": "报价呈等差规律（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司）"
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "finding:property:39a70a9f58de484cb92f0ed63211ff2b",
+      "finding_id": "39a70a9f58de484cb92f0ed63211ff2b",
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.662494Z",
+      "pages": [
+        0
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "property.run",
+          "path": "property/run.json",
+          "sha256": "e8dac5de1452af8255555ec4f22477305b59be89ad33bfb674deb433a2ee5d7c"
+        },
+        {
+          "kind": "property.trace",
+          "path": "property/trace.json",
+          "sha256": "ba1551406166a03312f84628d16e50c9fe2c26ad88aec72ddb57af38365904a4"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "一般关注",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B3-07",
+        "title": "前两名报价异常接近（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司）"
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "finding:property:26ccd725bb764780a69cbc882e9b83ae",
+      "finding_id": "26ccd725bb764780a69cbc882e9b83ae",
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.662494Z",
+      "pages": [
+        0
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "property.run",
+          "path": "property/run.json",
+          "sha256": "e8dac5de1452af8255555ec4f22477305b59be89ad33bfb674deb433a2ee5d7c"
+        },
+        {
+          "kind": "property.trace",
+          "path": "property/trace.json",
+          "sha256": "ba1551406166a03312f84628d16e50c9fe2c26ad88aec72ddb57af38365904a4"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "一般关注",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B3-08",
+        "title": "报价离散度过低（4 家）"
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "finding:property:3f6b42ab3cdd48e1a122fcbf0dea554b",
+      "finding_id": "3f6b42ab3cdd48e1a122fcbf0dea554b",
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.662494Z",
+      "pages": [
+        0
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "property.run",
+          "path": "property/run.json",
+          "sha256": "e8dac5de1452af8255555ec4f22477305b59be89ad33bfb674deb433a2ee5d7c"
+        },
+        {
+          "kind": "property.trace",
+          "path": "property/trace.json",
+          "sha256": "ba1551406166a03312f84628d16e50c9fe2c26ad88aec72ddb57af38365904a4"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "一般关注",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B1-07",
+        "title": "投标文件上传 IP 相同（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司、上海瑞和设施管理有限公司）"
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "finding:property:a56683d4fdf8410582bf3c6c4186b504",
+      "finding_id": "a56683d4fdf8410582bf3c6c4186b504",
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "finding",
+      "observed_at": "2026-12-16T04:36:18.662494Z",
+      "pages": [
+        0
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "property.run",
+          "path": "property/run.json",
+          "sha256": "e8dac5de1452af8255555ec4f22477305b59be89ad33bfb674deb433a2ee5d7c"
+        },
+        {
+          "kind": "property.trace",
+          "path": "property/trace.json",
+          "sha256": "ba1551406166a03312f84628d16e50c9fe2c26ad88aec72ddb57af38365904a4"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "citation_passed": null,
+        "fusion_decision": "规则结论（未经模型研判）",
+        "grade": "重点核查",
+        "model_confidence": null,
+        "model_opinion": null,
+        "review_status": "pending",
+        "rule_id": "B8-01",
+        "title": "跨项目反复共同参投：上海嘉禾物业服务有限公司与上海安泰物业管理有限公司"
+      }
+    },
+    {
+      "case_id": "clean",
+      "claim_id": "case:clean:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "786ecbf1d7dffcb57d8511ec35910cb80354c3bb00d745eefb2e9dfc4c313feb",
+        "e6f7b199f2cc1cd3824b26ecca3f380fdf7b9f1f25eda1df5f02252730d9f41e",
+        "423b585acc2abbf0af0ead9e5134ca927870b11d31b2e94ad765866887c8d2d3",
+        "d869e9f4581e71606bc555a56545d64211be7133ef6965fd62293a35b9d8d608",
+        "3da6f82e2a933c0cdc82e47dc48c12afb2d7350aac53dd88addd02ca39efa383",
+        "e98594de775377293b5fb1ccc012eff9510e93e141471d4f2e79a3ad6184a79f",
+        "c3e5b0befe572e637cb6bc0b4ee70311075d08029ca50a0365524a0f1f51a7e2",
+        "aac7148ac81a5efc67361ad3abb59f08419127b7b69930d4ad34ebf196ceb2c4"
+      ],
+      "kind": "case_summary",
+      "observed_at": "2026-12-16T04:36:18.686769Z",
+      "pages": [],
+      "run_id": "41569edce5704a3bb5da50315fcd496c",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S11",
+        "A03",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "clean.run",
+          "path": "clean/run.json",
+          "sha256": "ccbe2c5a1ee1beb3a649feefcc4a664e2a058f4840eaa667979fb941173932a9"
+        },
+        {
+          "kind": "clean.report",
+          "path": "clean/report.json",
+          "sha256": "34c6ca52938c66653929fb5df29a8bc321535909a13c58b602f54fb4a8156b1f"
+        },
+        {
+          "kind": "clean.trace",
+          "path": "clean/trace.json",
+          "sha256": "f59a19833ea5341dd8eeb0fa22780fabda56a90ce5f1949c2ddd2d28d0794a12"
+        },
+        {
+          "kind": "clean.export",
+          "path": "clean/export.json",
+          "sha256": "4e7af00ce8a93d6e2e8b0d189698337847b2fe26c17888bc9d830a0bd5c62a92"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "association_group_count": 0,
+        "bidder_count": 4,
+        "feature_counts": [],
+        "finding_count": 0,
+        "pending_review_count": 0,
+        "rating": "未发现异常",
+        "unanalysed_count": 3
+      }
+    },
+    {
+      "case_id": null,
+      "claim_id": "screenshot:overview",
+      "finding_id": null,
+      "input_sha256": [],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:31.106851+00:00",
+      "pages": [
+        "总览"
+      ],
+      "run_id": null,
+      "screenshot_sha256": [
+        "1c39c0b591ccdea8ef2d1701e6d243b706480432257636631ab25857d61d3156"
+      ],
+      "slide_ids": [
+        "S02"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/1c39c0b591ccdea8ef2d1701e6d243b706480432257636631ab25857d61d3156.png",
+          "sha256": "1c39c0b591ccdea8ef2d1701e6d243b706480432257636631ab25857d61d3156"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "总览",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "screenshot:analysis",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:33.822701+00:00",
+      "pages": [
+        "主案例分析"
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [
+        "e554cc229727e58aa76ac8229f2e081bd591e8eb20dc405e52356ddcbf05bcdb"
+      ],
+      "slide_ids": [
+        "S05",
+        "S06"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/e554cc229727e58aa76ac8229f2e081bd591e8eb20dc405e52356ddcbf05bcdb.png",
+          "sha256": "e554cc229727e58aa76ac8229f2e081bd591e8eb20dc405e52356ddcbf05bcdb"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "主案例分析",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "screenshot:comparison",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:39.205913+00:00",
+      "pages": [
+        "文本对照"
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [
+        "16a7c236698afce4a45a5579441ee0ac8cc0b6071872461981dc748db051bba3"
+      ],
+      "slide_ids": [
+        "S06"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/16a7c236698afce4a45a5579441ee0ac8cc0b6071872461981dc748db051bba3.png",
+          "sha256": "16a7c236698afce4a45a5579441ee0ac8cc0b6071872461981dc748db051bba3"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "文本对照",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "screenshot:report",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:36.499614+00:00",
+      "pages": [
+        "风险分析报告"
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [
+        "4a29961b5785cba305ce2ef24b90924e16d69947b880c097b7053249186bdfd6"
+      ],
+      "slide_ids": [
+        "S09"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/4a29961b5785cba305ce2ef24b90924e16d69947b880c097b7053249186bdfd6.png",
+          "sha256": "4a29961b5785cba305ce2ef24b90924e16d69947b880c097b7053249186bdfd6"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "风险分析报告",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "screenshot:knowledge",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:41.908683+00:00",
+      "pages": [
+        "知识库"
+      ],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [
+        "2cd1b6dff3832685d51421937242cb259e6910a78e8d0e5886a4d93d95a47842"
+      ],
+      "slide_ids": [
+        "S03",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/2cd1b6dff3832685d51421937242cb259e6910a78e8d0e5886a4d93d95a47842.png",
+          "sha256": "2cd1b6dff3832685d51421937242cb259e6910a78e8d0e5886a4d93d95a47842"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "知识库",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": null,
+      "claim_id": "screenshot:login",
+      "finding_id": null,
+      "input_sha256": [],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:21.739764+00:00",
+      "pages": [
+        "登录页（未登录）"
+      ],
+      "run_id": null,
+      "screenshot_sha256": [
+        "68490a167c4c270a3992ee979288cb9fb1da85d83379058b930669fcd6bfcd3b"
+      ],
+      "slide_ids": [
+        "S07"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/68490a167c4c270a3992ee979288cb9fb1da85d83379058b930669fcd6bfcd3b.png",
+          "sha256": "68490a167c4c270a3992ee979288cb9fb1da85d83379058b930669fcd6bfcd3b"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "登录页（未登录）",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "screenshot:office",
+      "finding_id": null,
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:44.638293+00:00",
+      "pages": [
+        "办公终端分析"
+      ],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [
+        "7c89e587a3700c3837333f13bf9575c3b02a2bd442ce9bfbfc737092868ebf66"
+      ],
+      "slide_ids": [
+        "S11",
+        "A03"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/7c89e587a3700c3837333f13bf9575c3b02a2bd442ce9bfbfc737092868ebf66.png",
+          "sha256": "7c89e587a3700c3837333f13bf9575c3b02a2bd442ce9bfbfc737092868ebf66"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "办公终端分析",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "property",
+      "claim_id": "screenshot:property",
+      "finding_id": null,
+      "input_sha256": [
+        "a97f4d499d92139de8c8a4c996045f523b35eb8553adf46ed316d770e458ba79",
+        "67b44b76c3267ef639f61fe6a2013404da44bcba1017322d6fb49a4a4c7024d0",
+        "78a589d1581422380babaabb34f80b63cf8c439d78befeac819e1c9ca52a2261",
+        "27e8bf04cfe3f334c3119fed528163719cedd07d8ed61a2f802d1f34470a69cc",
+        "d68f6d73eec9fa4075486c7b15520364a56f5a8061cd86428e6297da8c90f75f",
+        "deb169c764149021bfb56094af4ceb5799245a8126497714740f915ee3b4cedd",
+        "40def46856ac44e0f00497fa8593066d2eac50949ba3dd3d2a0540909eceff60",
+        "808926f5b4102d09381f413352b00912def90d8e0880a1ea6139881661db467f",
+        "f9707c05ea8ed4d6b147fedd15909b4e82edef188c838049963f346395f276f5"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:47.339146+00:00",
+      "pages": [
+        "园区物业分析"
+      ],
+      "run_id": "7f00653d04364944bae7b9d269efd816",
+      "screenshot_sha256": [
+        "ae7675752bc8eef087895c99b19ae03ac74fe28ed805a092128960f0d1431664"
+      ],
+      "slide_ids": [
+        "S11",
+        "A03"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/ae7675752bc8eef087895c99b19ae03ac74fe28ed805a092128960f0d1431664.png",
+          "sha256": "ae7675752bc8eef087895c99b19ae03ac74fe28ed805a092128960f0d1431664"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "园区物业分析",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "clean",
+      "claim_id": "screenshot:clean",
+      "finding_id": null,
+      "input_sha256": [
+        "786ecbf1d7dffcb57d8511ec35910cb80354c3bb00d745eefb2e9dfc4c313feb",
+        "e6f7b199f2cc1cd3824b26ecca3f380fdf7b9f1f25eda1df5f02252730d9f41e",
+        "423b585acc2abbf0af0ead9e5134ca927870b11d31b2e94ad765866887c8d2d3",
+        "d869e9f4581e71606bc555a56545d64211be7133ef6965fd62293a35b9d8d608",
+        "3da6f82e2a933c0cdc82e47dc48c12afb2d7350aac53dd88addd02ca39efa383",
+        "e98594de775377293b5fb1ccc012eff9510e93e141471d4f2e79a3ad6184a79f",
+        "c3e5b0befe572e637cb6bc0b4ee70311075d08029ca50a0365524a0f1f51a7e2",
+        "aac7148ac81a5efc67361ad3abb59f08419127b7b69930d4ad34ebf196ceb2c4"
+      ],
+      "kind": "screenshot",
+      "observed_at": "2026-12-16T04:43:50.061601+00:00",
+      "pages": [
+        "教学楼维修分析"
+      ],
+      "run_id": "41569edce5704a3bb5da50315fcd496c",
+      "screenshot_sha256": [
+        "4a3c881ccae49e2eda1a60aa14380f75a383928179d5bd3b362e085d433cfc02"
+      ],
+      "slide_ids": [
+        "S11",
+        "A04"
+      ],
+      "source_refs": [
+        {
+          "kind": "screenshot",
+          "path": "evidence/assets/4a3c881ccae49e2eda1a60aa14380f75a383928179d5bd3b362e085d433cfc02.png",
+          "sha256": "4a3c881ccae49e2eda1a60aa14380f75a383928179d5bd3b362e085d433cfc02"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "height": 900,
+        "page": "教学楼维修分析",
+        "width": 1440
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "capabilities:rules",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "capabilities",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S07",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "标前 35、标中 20；B7 仅人工核验，不反推",
+        "fact": "55 条登记 · 54 自动 + 1 人工",
+        "key": "rules",
+        "name": "规则库",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "capabilities:knowledge",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "capabilities",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S07",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "按指定法规及条款精确召回，不以相似结果凑数",
+        "fact": "19 部法规 · 115 条原文",
+        "key": "knowledge",
+        "name": "知识库",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "capabilities:graph",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "capabilities",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S07",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "依赖企业快照或已核验外部事实",
+        "fact": "股权、人员与地址",
+        "key": "graph",
+        "name": "实体图谱",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "capabilities:agent",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "capabilities",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S07",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "主案例 12 条真实模型意见均通过逐字校验",
+        "fact": "逐条意见与引文校验",
+        "key": "agent",
+        "name": "智能体",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "capabilities:web",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "capabilities",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S07",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "依赖检索源；离线零请求，不参与评级",
+        "fact": "公开网页候选（未核实）",
+        "key": "web",
+        "name": "全网检索",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "capabilities:trace",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "capabilities",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S07",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "解析、规则、模型、检索、定级与复核可追踪",
+        "fact": "11 个 RunStep · 六环追踪",
+        "key": "trace",
+        "name": "全链路留痕",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:材料解析",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "9 种扩展名，保留页码、文档属性与原文",
+        "name": "材料解析",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:规则比对",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "54 条自动执行；B7 仅人工核验",
+        "name": "规则比对",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:外部事实",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "企业快照与历史记录，依赖已核实数据",
+        "name": "外部事实",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:逐条意见",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "模型引文逐字校验后才进入融合",
+        "name": "逐条意见",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:判定表定级",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "模型不直接决定项目风险等级",
+        "name": "判定表定级",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:输出前自查",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "核对线索、双方出处和摘要一致性",
+        "name": "输出前自查",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:知识召回",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "精确匹配法规名称与条款，无匹配不冒充命中",
+        "name": "知识召回",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:公开网页候选",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "可选；只作未核实候选，不参与评级",
+        "name": "公开网页候选",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:项目归纳",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "按稳定 Finding ID 关联摘要与清单",
+        "name": "项目归纳",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "pipeline:人工复核",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "pipeline",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A01"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "复核理由、人员、时间与历史记录",
+        "name": "人工复核",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "conflict_policy:升级",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "conflict_policy",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "模型不能凭空升级；新发现只进入待核实",
+        "name": "升级",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "conflict_policy:引文",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "conflict_policy",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "空引用、错编号、篡改均不采用模型意见",
+        "name": "引文",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "conflict_policy:定级",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "conflict_policy",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "等级由判定表计算，模型不直接给项目定级",
+        "name": "定级",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "conflict_policy:缺资料",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "conflict_policy",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "如实标未分析，不把未知写成正常",
+        "name": "缺资料",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "conflict_policy:公开候选",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "conflict_policy",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S08",
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "未经人工确认不得转为 ExternalFact",
+        "name": "公开候选",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "deployment:应用架构",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "deployment",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "Vue 3 + FastAPI，前后端同源交付",
+        "name": "应用架构",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "deployment:数据与图",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "deployment",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "PostgreSQL / pgvector / Kuzu，运行状态可检查",
+        "name": "数据与图",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "deployment:部署验收",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "deployment",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "生产认证态与公开检索源状态需独立验证",
+        "name": "部署验收",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "security:凭据",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "security",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "密钥仅走环境配置，不进入证据、日志或 PPT",
+        "name": "凭据",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "security:模拟事实",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "security",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "demo 事实不进入 B6/B8、实体图、缓存或评级",
+        "name": "模拟事实",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "security:公开候选",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "security",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "只保存未核实候选，未经确认不写 ExternalFact",
+        "name": "公开候选",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "security:原件权限",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "security",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "受保护页面与导出执行权限和复核控制",
+        "name": "原件权限",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "comparison:判定依据",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "comparison",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S04",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "dimension": "判定依据",
+        "generic_agent": "模型自由生成",
+        "state": "current",
+        "system": "规则先行，模型意见经引文校验"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "comparison:风险定级",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "comparison",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S04",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "dimension": "风险定级",
+        "generic_agent": "模型一次给出",
+        "state": "current",
+        "system": "判定表计算，模型不直接定级"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "comparison:证据回查",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "comparison",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S04",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.report",
+          "path": "lighting/report.json",
+          "sha256": "6ba7f1efdeedbf5f1872689400ca7d5a6dac1b491c2a0fa426eae0ce4dc3318e"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "dimension": "证据回查",
+        "generic_agent": "引用可能不可回查",
+        "state": "current",
+        "system": "Finding ID + 页码原文 + 输入哈希"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "comparison:缺资料",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "comparison",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S04",
+        "A08"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.report",
+          "path": "lighting/report.json",
+          "sha256": "6ba7f1efdeedbf5f1872689400ca7d5a6dac1b491c2a0fa426eae0ce4dc3318e"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "dimension": "缺资料",
+        "generic_agent": "可能被当成没问题",
+        "state": "current",
+        "system": "如实标未分析并保留补料入口"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "boundaries:认定边界",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "boundaries",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.report",
+          "path": "lighting/report.json",
+          "sha256": "6ba7f1efdeedbf5f1872689400ca7d5a6dac1b491c2a0fa426eae0ce4dc3318e"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "线索不替代招标人与监管部门认定",
+        "name": "认定边界",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "boundaries:外部事实",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "boundaries",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "依赖企业快照或已核验历史记录",
+        "name": "外部事实",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "boundaries:公开检索",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "boundaries",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "仅未核实候选；依赖检索源与人工确认",
+        "name": "公开检索",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "boundaries:扫描件",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "boundaries",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "dependency",
+      "value": {
+        "detail": "OCR 页数与识别质量需人工复核",
+        "name": "扫描件",
+        "state": "dependency"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "planned_items:权威登记接入",
+      "finding_id": null,
+      "input_sha256": [],
+      "kind": "planned_items",
+      "observed_at": null,
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10",
+        "A06"
+      ],
+      "source_refs": [],
+      "state": "planned",
+      "value": {
+        "detail": "在线接入权威企业登记与更完整历史投标数据",
+        "name": "权威登记接入",
+        "state": "planned"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "planned_items:行业规则包",
+      "finding_id": null,
+      "input_sha256": [],
+      "kind": "planned_items",
+      "observed_at": null,
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10",
+        "A06"
+      ],
+      "source_refs": [],
+      "state": "planned",
+      "value": {
+        "detail": "扩展行业与地方规则、标准和案例内容",
+        "name": "行业规则包",
+        "state": "planned"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "planned_items:B7 自动识别（规划）",
+      "finding_id": null,
+      "input_sha256": [],
+      "kind": "planned_items",
+      "observed_at": null,
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S10",
+        "A06"
+      ],
+      "source_refs": [],
+      "state": "planned",
+      "value": {
+        "detail": "取得直接约定证据后实现 B7 自动识别",
+        "name": "B7 自动识别（规划）",
+        "state": "planned"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "report_outputs:网页报告",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "report_outputs",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S09",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.report",
+          "path": "lighting/report.json",
+          "sha256": "6ba7f1efdeedbf5f1872689400ca7d5a6dac1b491c2a0fa426eae0ce4dc3318e"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "摘要、分类线索、关系、未分析事项与复核记录",
+        "name": "网页报告",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "report_outputs:Word 报告",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "report_outputs",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S09",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "可编辑正式文书，引用与 Finding ID 一致",
+        "name": "Word 报告",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "report_outputs:Excel 清单",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "report_outputs",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S09",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "分类线索与复核工作表，可筛选继续处理",
+        "name": "Excel 清单",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "report_outputs:PDF 报告",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "report_outputs",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S09",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "A4 固化版，已检查文件签名与 Content-Type",
+        "name": "PDF 报告",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "environment:数据性质",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "environment",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "虚构材料上的真实系统运行，不是客户生产案例",
+        "name": "数据性质",
+        "state": "current",
+        "version": "构造材料"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "environment:主案例",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "environment",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "真实模型；12 条引文通过、3 条未送模型",
+        "name": "主案例",
+        "state": "current",
+        "version": "rule+model"
+      }
+    },
+    {
+      "case_id": "office",
+      "claim_id": "environment:其他案例",
+      "finding_id": null,
+      "input_sha256": [
+        "48a240a423e4758fcd44263631b1b00587ed82ea8dd259ece2eb52c8a5988de3",
+        "dc5afc04c1c2768f11aef1b59591dd7c4850398256597872f23eb9b79b044479",
+        "976906ac6b6e8f2a74c60d2ec5b7d0231c2e0f9aa7f38466b37e2f0839f963bd",
+        "4fa1d316c4d4c428f804530ee5342aae47cc303249e89a96dcc49a3dafefe57c",
+        "8b05293baa2a893f96adb3202ca41a1fa61359c86ca7e0897456fcec1dceebd6",
+        "1a060b95b9772867c86e5b41a4d82d147a3335c745b4380f3f7354d1efe599a1",
+        "e1173d44205c28c737e7fe5dc43c340e72506964c8b07dceb3ff723c55735f82",
+        "8accbab87788845c7bc549971d056a1cc977c1a010fa83813129bf5064a4c387",
+        "350ab818405e45703ee08c6908af22e99ffc3efa25b62e0676e46a0bfe003c40"
+      ],
+      "kind": "environment",
+      "observed_at": "2026-12-16T04:36:18.529951Z",
+      "pages": [],
+      "run_id": "9af14e76832740b8a273aebf963e215e",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "office.run",
+          "path": "office/run.json",
+          "sha256": "958cce5e2ee040679f76ca9f0c101b197d65a701bfdf51040161fc23b40f3c42"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "纯规则模式，不宣称四组都调用真实模型",
+        "name": "其他案例",
+        "state": "current",
+        "version": "rule"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "environment:公开检索",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "environment",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A06"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.trace",
+          "path": "lighting/trace.json",
+          "sha256": "1a4c2b441a74c85217b0ce81cc4c67aa7acb67d5f8b295104d74e986c7243e8a"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "detail": "本批项目离线，未发起公开网页请求",
+        "name": "公开检索",
+        "state": "current",
+        "version": "offline"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "fusion_matrix:1",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "fusion_matrix",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "fusion_result": "重点核查",
+        "handling": "引文通过后保留规则等级",
+        "model_opinion": "支持",
+        "rule_grade": "重点核查",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "fusion_matrix:2",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "fusion_matrix",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "fusion_result": "只降一级",
+        "handling": "强规则被反对只降一级并留痕，不直接否决",
+        "model_opinion": "削弱",
+        "rule_grade": "重点核查",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "fusion_matrix:3",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "fusion_matrix",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "fusion_result": "一般关注",
+        "handling": "模型不升级，转人工核实",
+        "model_opinion": "不足以判断",
+        "rule_grade": "一般关注",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "fusion_matrix:4",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "fusion_matrix",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A02"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "fusion_result": "不采用模型意见",
+        "handling": "空、错、篡改均不得改变等级",
+        "model_opinion": "引文无效",
+        "rule_grade": "任意",
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "rules:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "rules",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S03",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "automatic": 54,
+        "details": [
+          {
+            "basis": "投标文件属性与法定情形",
+            "code": "B1-01",
+            "name": "文档作者或最后保存者相同"
+          },
+          {
+            "basis": "manual_only：需要直接约定材料",
+            "code": "B7-01",
+            "name": "约定特定中标"
+          }
+        ],
+        "manual": 1,
+        "mid": 20,
+        "pre": 35,
+        "state": "current",
+        "total": 55,
+        "version": "commercial-roadshow-v3"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "formats:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "formats",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S03",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "items": [
+          "PDF",
+          "DOCX",
+          "XLSX",
+          "CSV",
+          "TXT",
+          "MD",
+          "HTML",
+          "HTM",
+          "JSON"
+        ],
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "knowledge:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "knowledge",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "S03",
+        "A05"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.run",
+          "path": "lighting/run.json",
+          "sha256": "953ad303ad5f0edd939daaf5bd64a830626890414afc0f6b083467d3b0b56600"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "articles": 115,
+        "details": [
+          {
+            "status": "已发布原文",
+            "title": "政府采购货物和服务招标投标管理办法"
+          }
+        ],
+        "note": "指定法规及条款精确召回",
+        "regulations": 19,
+        "state": "current"
+      }
+    },
+    {
+      "case_id": "lighting",
+      "claim_id": "performance:summary",
+      "finding_id": null,
+      "input_sha256": [
+        "cc7788ad3609b1df28c7bb1e7cf345a470a965be1b1ac68807c06077170a04ef",
+        "b3cfb8ceb0f2ed6d880899c4fd5107eb86ae75a50a88c5823ad9037a44b86c9c",
+        "44c8384ea82f95af66895dd94ca9edd9b40772bbd5dcfdbfd52df1823538db09",
+        "96a2a649a8aab24103b8560dc7c57fc67284e3727a46459243ebe1ac59b840c2",
+        "bb02e53d4c629a1e495ed4f06fe81a294742438badb3f1d0f922b667a632c635",
+        "96041580ca3c70e466e6873f8f97e1e301b441a29086af8fd8023b970897f842",
+        "febdd7c3984fe567692bd18c37ac3cb243b625eb07a218c12f2f43d55554d112",
+        "0c825e8c18477f3de140ac548bb8c8e49f2523454c05c58371f91f702bec3ea5",
+        "52d1b19c5bed069a1210e0c0a1f5158e37bbc581cd6ebff6b4d3a26743ed272f"
+      ],
+      "kind": "performance",
+      "observed_at": "2026-12-16T04:34:47.623613Z",
+      "pages": [],
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+      "screenshot_sha256": [],
+      "slide_ids": [
+        "A07"
+      ],
+      "source_refs": [
+        {
+          "kind": "lighting.export",
+          "path": "lighting/export.json",
+          "sha256": "93446a9fc70852db6f6b4350e6fb56be4a001725b2eb9137c38f10333be8199c"
+        }
+      ],
+      "state": "current",
+      "value": {
+        "conditions": {
+          "公开检索": "离线",
+          "口径": "首个主要内容呈现，p50 / p95",
+          "数据": "四组构造材料",
+          "环境": "本机 1440×900，5 轮"
+        },
+        "measurements": [
+          {
+            "condition": "本机 1440×900，5 轮，热缓存",
+            "metric": "总览首个内容呈现（热）",
+            "unit": "ms",
+            "value": 666
+          },
+          {
+            "condition": "本机 1440×900，5 轮，热缓存",
+            "metric": "分析首个内容呈现（热）",
+            "unit": "ms",
+            "value": 660
+          },
+          {
+            "condition": "本机 1440×900，5 轮，热缓存",
+            "metric": "报告首个内容呈现（热）",
+            "unit": "ms",
+            "value": 519
+          },
+          {
+            "condition": "本机 1440×900，5 轮，热缓存",
+            "metric": "对照首个内容呈现（热）",
+            "unit": "ms",
+            "value": 474
+          },
+          {
+            "condition": "本机 1440×900，首轮清缓存",
+            "metric": "分析首个内容呈现（冷）",
+            "unit": "ms",
+            "value": 1365
+          },
+          {
+            "condition": "本机 1440×900，首轮清缓存",
+            "metric": "报告首个内容呈现（冷）",
+            "unit": "ms",
+            "value": 1424
+          }
+        ],
+        "state": "current",
+        "summary": "本机热路径 p95 为 474–666ms；冷路径单独记录。不是生产环境或全文件处理性能认证。"
+      }
+    }
+  ],
+  "claims_sha256": "184e483fc14804bf05044deaae8bafea7e6d277af74e25c27dd6d8b450122282",
+  "evidence_id": "38e07eaf1945f8efb26daa124d93dcbd7baf66cf3d608cd0c057d0129f5c7fb6",
+  "schema_version": "1.0"
+}

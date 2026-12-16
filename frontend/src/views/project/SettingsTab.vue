@@ -8,7 +8,7 @@
  * - 删除不可逆，二次确认里写明会删掉什么、保留什么。
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { Archive, ArchiveRestore, Bot, CircleAlert, Cpu, Globe, Trash2, Users } from '@lucide/vue'
+import { Archive, ArchiveRestore, BookOpen, CircleAlert, Cpu, Globe, ListChecks, Trash2, Users } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -35,7 +35,7 @@ import { networkApi } from '@/lib/api/external'
 import { projectsApi } from '@/lib/api/project'
 import { formatTime, PROCUREMENT_MODES } from '@/lib/format'
 import { INDUSTRIES, PROJECT_STATUS } from '@/lib/grades'
-import type { Jurisdiction } from '@/lib/types/project'
+import type { Jurisdiction, ProjectUpdate } from '@/lib/types/project'
 
 const props = defineProps<{ projectId: string }>()
 const emit = defineEmits<{ deleted: [] }>()
@@ -44,6 +44,14 @@ const router = useRouter()
 const auth = useAuth()
 const project = useProject(() => props.projectId)
 const detail = computed(() => project.data.value)
+// 展示模型只保留卡片/报告需要的字段；设置必须读原始 Project，才能拿到完整开关与 group_name。
+const settingsQuery = useQuery({
+  queryKey: computed(() => ['project', props.projectId, 'settings']),
+  queryFn: () => projectsApi.get(props.projectId),
+  enabled: computed(() => Boolean(props.projectId)),
+  retry: false,
+})
+const settingsProject = computed(() => settingsQuery.data.value)
 
 const canConfigure = computed(() => auth.has('project.configure'))
 const archived = computed(() => Boolean(detail.value?.archived_at))
@@ -73,15 +81,15 @@ const form = ref({
 })
 
 watch(
-  detail,
+  settingsProject,
   (value) => {
     if (!value) return
     form.value = {
       name: value.name,
       procurement_mode: value.procurement_mode || '',
-      jurisdiction: (value.jurisdiction as Jurisdiction) ?? 'gov',
-      industry: (value as unknown as { industry?: string | null }).industry ?? '',
-      group_name: (value as unknown as { group?: string | null }).group === '未分组' ? '' : ((value as unknown as { group?: string }).group ?? ''),
+      jurisdiction: value.jurisdiction ?? 'gov',
+      industry: value.industry ?? '',
+      group_name: value.group_name ?? '',
     }
   },
   { immediate: true },
@@ -111,9 +119,13 @@ const saveInfo = useMutation({
 
 /* ---------------------------------- 分析开关 ---------------------------------- */
 
-const modelMutation = useMutation({
-  mutationFn: (enabled: boolean) =>
-    projectsApi.update(props.projectId, { model_judgement_enabled: enabled } as never),
+type AnalysisSwitchPatch = Pick<
+  ProjectUpdate,
+  'rule_analysis_enabled' | 'model_judgement_enabled' | 'knowledge_recall_enabled'
+>
+
+const analysisMutation = useMutation({
+  mutationFn: (patch: AnalysisSwitchPatch) => projectsApi.update(props.projectId, patch),
   onSuccess: () => {
     refresh()
     toast.success('已保存；下一次分析按这个设置执行')
@@ -164,7 +176,7 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
 </script>
 
 <template>
-  <div v-if="detail" class="flex flex-col gap-4">
+  <div v-if="detail && settingsProject" class="flex flex-col gap-4">
     <!-- 归档提示条 -->
     <div
       v-if="archived"
@@ -250,20 +262,58 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
           <div class="grid gap-3">
             <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
               <span class="flex min-w-0 gap-3">
-                <Cpu :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                <ListChecks :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
                 <span class="min-w-0">
-                  <span class="block text-[13px] font-medium text-foreground">调用模型复核线索</span>
+                  <span class="block text-[13px] font-medium text-foreground">自动规则分析</span>
                   <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                    开启后，规则比对出的弱信号与需排除公共素材的线索将送模型复核一次；关闭则仅执行规则比对，报告中注明“未送模型”。
+                    共登记 55 条规则：54 条自动分析，1 条（B7-01）仅人工核验，且不从中标结果或报价排序反推事先约定。关闭规则前请先关闭模型复核。
                   </span>
                 </span>
               </span>
               <Switch
-                :model-value="detail.model_judgement_enabled !== false"
+                :model-value="settingsProject.rule_analysis_enabled !== false"
                 class="mt-0.5 shrink-0"
-                :disabled="!canConfigure || archived"
+                :disabled="!canConfigure || archived || analysisMutation.isPending.value"
+                aria-label="自动规则分析"
+                @update:model-value="(value) => analysisMutation.mutate({ rule_analysis_enabled: Boolean(value) })"
+              />
+            </label>
+
+            <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
+              <span class="flex min-w-0 gap-3">
+                <Cpu :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                <span class="min-w-0">
+                  <span class="block text-[13px] font-medium text-foreground">调用模型复核线索</span>
+                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
+                    开启后，标前/标中规则线索与项目归纳可调用模型；关闭后逐条复核和项目归纳均不调用模型，仅保留规则结果。
+                  </span>
+                </span>
+              </span>
+              <Switch
+                :model-value="settingsProject.model_judgement_enabled !== false"
+                class="mt-0.5 shrink-0"
+                :disabled="!canConfigure || archived || analysisMutation.isPending.value"
                 aria-label="调用模型复核线索"
-                @update:model-value="(value) => modelMutation.mutate(Boolean(value))"
+                @update:model-value="(value) => analysisMutation.mutate({ model_judgement_enabled: Boolean(value) })"
+              />
+            </label>
+
+            <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
+              <span class="flex min-w-0 gap-3">
+                <BookOpen :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
+                <span class="min-w-0">
+                  <span class="block text-[13px] font-medium text-foreground">法规知识召回</span>
+                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
+                    开启后按规则依据精确召回已发布法规，并允许模型使用法规检索工具；关闭后两条知识检索路径都跳过。
+                  </span>
+                </span>
+              </span>
+              <Switch
+                :model-value="settingsProject.knowledge_recall_enabled !== false"
+                class="mt-0.5 shrink-0"
+                :disabled="!canConfigure || archived || analysisMutation.isPending.value"
+                aria-label="法规知识召回"
+                @update:model-value="(value) => analysisMutation.mutate({ knowledge_recall_enabled: Boolean(value) })"
               />
             </label>
 
@@ -287,19 +337,6 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
                 @update:model-value="(value) => networkMutation.mutate(value ? 'restricted' : 'offline')"
               />
             </label>
-
-            <div class="flex items-start justify-between gap-4 rounded-md border border-dashed border-border px-4 py-3.5">
-              <span class="flex min-w-0 gap-3">
-                <Bot :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-muted-foreground" aria-hidden="true" />
-                <span class="min-w-0">
-                  <span class="block text-[13px] font-medium text-foreground">智能体读取本项目上下文</span>
-                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                    默认开启：在项目页面内提问时，智能体会结合本项目的线索、材料与知识库作答；在项目之外提问不附带项目上下文。
-                  </span>
-                </span>
-              </span>
-              <Switch :model-value="true" disabled class="mt-0.5 shrink-0" aria-label="智能体带上这个项目的上下文" />
-            </div>
 
             <p class="flex items-start gap-1.5 text-xs leading-[1.6] text-muted-foreground">
               <CircleAlert :size="13" :stroke-width="1.75" class="mt-0.5 shrink-0" aria-hidden="true" />

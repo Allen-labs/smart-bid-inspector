@@ -15,9 +15,7 @@ import { ApiError } from '@/lib/api'
 import EmptyState from '@/components/common/EmptyState.vue'
 import ErrorNotice from '@/components/common/ErrorNotice.vue'
 import PageHeader from '@/components/common/PageHeader.vue'
-import MiniBars from '@/components/common/MiniBars.vue'
 import Panel from '@/components/common/Panel.vue'
-import StatBand, { type StatBandItem } from '@/components/common/StatBand.vue'
 import CredentialDialog from '@/components/retrieval/CredentialDialog.vue'
 import ManualQueryDialog from '@/components/retrieval/ManualQueryDialog.vue'
 import RefreshPlansPanel from '@/components/retrieval/RefreshPlansPanel.vue'
@@ -40,7 +38,6 @@ import { errorText } from '@/lib/api'
 import { networkApi } from '@/lib/api/external'
 import { formatTime } from '@/lib/format'
 import type { ManualQueryInput, RetrievalSourceInput, SourceStatus } from '@/lib/types/agent'
-import CountUp from '@/components/viz/CountUp.vue'
 
 const auth = useAuth()
 const canConfigure = computed(() => auth.has('external.configure'))
@@ -114,28 +111,6 @@ const statusCounts = computed<Record<StatusFilter, number>>(() => {
   return counts
 })
 
-const retrievalStats = computed<StatBandItem[]>(() => {
-  if (!platform.value) return []
-  return [
-    { label: '检索源', value: sources.value.length, unit: '个', tone: 'primary' },
-    { label: '可用', value: statusCounts.value.available, unit: '个', tone: statusCounts.value.available ? 'ok' : 'muted' },
-    { label: '需要凭据', value: statusCounts.value.needs_credentials, unit: '个', tone: statusCounts.value.needs_credentials ? 'suspect' : 'muted' },
-    { label: '只能人工查询', value: statusCounts.value.manual, unit: '个' },
-    { label: '已停用', value: statusCounts.value.disabled, unit: '个', tone: 'muted' },
-    { label: '检索记录', value: records.value.length, unit: '条' },
-  ]
-})
-
-const sourceBars = computed(() =>
-  (['available', 'needs_credentials', 'manual', 'disabled'] as const).map((key) => ({
-    label: STATUS_LABEL[key],
-    value: statusCounts.value[key],
-    tone: (key === 'available' ? 'ok' : key === 'needs_credentials' ? 'suspect' : key === 'disabled' ? 'muted' : 'brand') as 'ok' | 'suspect' | 'muted' | 'brand',
-    active: statusFilter.value === key,
-    hint: `${STATUS_LABEL[key]}：${statusCounts.value[key]} 个`,
-  })),
-)
-
 const statusOptions = computed<SegmentOption[]>(() => [
   { value: 'all', label: '全部', count: statusCounts.value.all },
   { value: 'available', label: STATUS_LABEL.available, count: statusCounts.value.available },
@@ -143,11 +118,6 @@ const statusOptions = computed<SegmentOption[]>(() => [
   { value: 'manual', label: STATUS_LABEL.manual, count: statusCounts.value.manual },
   { value: 'disabled', label: STATUS_LABEL.disabled, count: statusCounts.value.disabled },
 ])
-
-/** 顶部三个状态数：点了下面的列表只看这一类，再点一次回到全部 */
-function toggleStatus(value: Exclude<StatusFilter, 'all'>) {
-  statusFilter.value = statusFilter.value === value ? 'all' : value
-}
 
 const GROUP_ORDER = ['企业工商', '股东高管', '信用', '资质', '法规标准', '招采公告', '司法', '历史中标', '其他']
 
@@ -295,19 +265,8 @@ const updateMutation = useMutation({
       <ErrorNotice v-else-if="platformQuery.error.value" :error="platformQuery.error.value" @retry="platformQuery.refetch()" />
 
       <template v-else-if="platform">
-        <StatBand :items="retrievalStats" />
-
-        <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
-          <div class="min-w-0 xl:col-span-3">
-            <Panel title="检索源构成" description="点一下只看这一类">
-              <MiniBars :rows="sourceBars" clickable @select="(label) => { const found = (['available','needs_credentials','manual','disabled'] as const).find((k) => STATUS_LABEL[k] === label); if (found) statusFilter = statusFilter === found ? 'all' : found }" />
-            </Panel>
-          </div>
-          <div class="min-w-0 xl:col-span-9">
-            <!-- 全网检索：检索能力状态 + 按投标人检索 -->
-            <WebSearchPanel />
-          </div>
-        </div>
+        <!-- 全网检索保留能力与查询主表达；源状态只在下方筛选条计数 -->
+        <WebSearchPanel />
 
         <!-- 联网开关 + 当前模式 + 三个状态数 -->
         <section class="panel flex flex-col gap-5 px-5 py-4 xl:flex-row xl:items-center xl:justify-between" aria-label="联网开关与检索源状态">
@@ -344,25 +303,6 @@ const updateMutation = useMutation({
             </div>
           </div>
 
-          <div class="grid grid-cols-3 gap-1 xl:divide-x xl:divide-border">
-            <button
-              v-for="value in ['available', 'needs_credentials', 'manual'] as const"
-              :key="value"
-              type="button"
-              class="rounded-md px-4 py-1.5 text-left transition-colors duration-150 hover:bg-muted/60 focus-visible:outline-2 focus-visible:outline-primary"
-              :class="statusFilter === value ? 'bg-primary-soft' : ''"
-              :aria-pressed="statusFilter === value"
-              :aria-label="`只看${STATUS_LABEL[value]}的检索源，共 ${statusCounts[value]} 个`"
-              @click="toggleStatus(value)"
-            >
-              <p class="text-[28px] leading-none font-semibold tracking-tight text-foreground tabular-nums">
-                <CountUp :value="statusCounts[value]" />
-              </p>
-              <p class="mt-1.5 text-xs" :class="statusFilter === value ? 'font-medium text-primary' : 'text-muted-foreground'">
-                {{ STATUS_LABEL[value] }}
-              </p>
-            </button>
-          </div>
         </section>
 
         <!-- 检索源列表 -->

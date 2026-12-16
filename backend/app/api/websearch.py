@@ -1,13 +1,7 @@
-"""全网检索的 HTTP 层：检索状态、单次检索、按投标人检索并落线索。
+"""全网检索 HTTP 层：只返回公开网页候选，人工确认前不写 ExternalFact。
 
-这一层只做三件事：解析请求、调用 app/external/websearch.py 的业务函数、把结果拼成前端要的形状。
-出网判断、检索源选择、留痕都在 websearch 模块里，这里不重写。
-
-如实说明：
-- 检索到的是公开网页摘要，是「线索」不是已确认的事实：这里落的外部事实一律是未分析层级，
-  不参与关系推理，报告里引用时必须带原文链接；
-- 没有任何检索源可用（网关离线、未配置、缺凭据）时返回 409 WEB_SEARCH_UNAVAILABLE，
-  而不是假装检索成功；单次查询的临时失败（超时、连不上）照常返回，由界面展示原因。
+出网判断、检索源选择、页面摘录与留痕都在 external/websearch.py；这里只解析请求并拼响应。
+检索能力未配置时返回 409，单次网络失败如实返回，均不伪造候选或事实。
 """
 
 from __future__ import annotations
@@ -24,7 +18,6 @@ from app.core import db
 from app.core.errors import AppError, invalid, not_found
 from app.external import access, websearch
 from app.external.clock import now_utc
-from app.external.models import LEVEL_UNVERIFIED, ExternalFact
 from app.models import Bidder, Project
 
 log = logging.getLogger("inspector")
@@ -33,8 +26,7 @@ router = APIRouter(tags=["websearch"])
 
 # 每家投标人固定检索这两类信息：中标记录与股权控制关系
 LOOKUP_QUERIES = ("中标 公告", "股东 实际控制人")
-MAX_FACT_RESULTS = 10  # 每家投标人存进外部事实的线索条数上限
-MAX_FACT_SNIPPET = 200
+MAX_CANDIDATE_RESULTS = 10  # 每家投标人最多返回的候选条数
 
 
 def _user(request: Request):
@@ -49,6 +41,13 @@ def _hit_payload(hit: websearch.SearchHit) -> dict:
         "snippet": hit.snippet,
         "site": hit.site,
         "published": hit.published,
+        "verification_status": hit.verification_status,
+        "is_verified": hit.is_verified,
+        "source_url": hit.source_url,
+        "fetched_at": hit.fetched_at,
+        "page_excerpt": hit.page_excerpt,
+        "subject_consistency": hit.subject_consistency,
+        "page_error": hit.page_error,
     }
 
 
@@ -58,12 +57,15 @@ class WebSearchRequest(BaseModel):
     query: str = Field(min_length=1, max_length=200)
     project_id: str | None = Field(default=None, max_length=32)
     count: int = Field(default=8, ge=1, le=10)
+    subject: str | None = Field(default=None, max_length=200)
+    fetch_pages: bool = False
 
 
 class WebLookupRequest(BaseModel):
     """按投标人检索的入参：不填就检索项目里的全部投标人。"""
 
     bidder_ids: list[str] | None = None
+    fetch_pages: bool = False
 
 
 def _unavailable(outcome: websearch.SearchOutcome) -> bool:
@@ -88,12 +90,14 @@ async def run_web_search(
         await access.ensure_project(session, access.actor_of(request), body.project_id)
         if await session.get(Project, body.project_id) is None:
             raise not_found("项目", body.project_id)
-    outcome = await websearch.web_search(
+    outcome = await websearch.web_candidates(
         body.query,
         session=session,
         user=_user(request),
         project_id=body.project_id,
         count=body.count,
+        subject=body.subject,
+        fetch_pages=body.fetch_pages,
     )
     # 出网留痕要落库；检索本身不写业务表
     await session.commit()
@@ -105,6 +109,7 @@ async def run_web_search(
         "hits": [_hit_payload(hit) for hit in outcome.hits],
         "error": outcome.error,
         "reason": outcome.reason,
+        "notice": websearch.FACT_NOTICE,
         "checked_at": now_utc().isoformat(),
     }
 
@@ -116,11 +121,7 @@ async def project_web_lookup(
     request: Request,
     session: AsyncSession = Depends(db.get_session),
 ) -> dict:
-    """按投标人检索公开网页：每家固定查「中标 公告」与「股东 实际控制人」两类。
-
-    每家投标人落一条外部事实，层级固定是未分析：网页摘要是线索，
-    不参与关系推理，也不得直接写进结论。检索能力不可用时返回 409。
-    """
+    """按投标人返回公开网页候选；只写检索审计，不写 ExternalFact、不参与评级。"""
     actor = access.actor_of(request)
     await access.ensure_project(session, actor, project_id)
     if await session.get(Project, project_id) is None:
@@ -140,8 +141,14 @@ async def project_web_lookup(
     for bidder in bidders:
         queries = [f"{bidder.name} {tail}" for tail in LOOKUP_QUERIES]
         outcomes = [
-            await websearch.web_search(
-                query, session=session, user=user, project_id=project_id, count=6
+            await websearch.web_candidates(
+                query,
+                session=session,
+                user=user,
+                project_id=project_id,
+                count=6,
+                subject=bidder.name,
+                fetch_pages=body.fetch_pages,
             )
             for query in queries
         ]
@@ -159,39 +166,15 @@ async def project_web_lookup(
                 seen_urls.add(hit.url)
                 hits.append(hit)
         errors = "；".join(outcome.error for outcome in outcomes if outcome.error and not outcome.ok)
-        facts = {
-            "queries": queries,
-            "results": [
-                {
-                    "title": hit.title,
-                    "url": hit.url,
-                    "snippet": hit.snippet[:MAX_FACT_SNIPPET],
-                    "site": hit.site,
-                }
-                for hit in hits[:MAX_FACT_RESULTS]
-            ],
-            "notice": websearch.FACT_NOTICE,
-        }
-        session.add(
-            ExternalFact(
-                project_id=project_id,
-                bidder_id=bidder.id,
-                verifier_id="web-search",
-                level=LEVEL_UNVERIFIED,
-                source=(backend_name or "web-search")[:300],
-                queried_at=now,
-                data_as_of=now.date().isoformat(),
-                facts=facts,
-                job_id=None,
-            )
-        )
         total_hits += len(hits)
         items.append(
             {
                 "bidder_id": bidder.id,
                 "bidder_name": bidder.name,
                 "ok": bool(hits),
-                "hits": [_hit_payload(hit) for hit in hits[:MAX_FACT_RESULTS]],
+                "hits": [_hit_payload(hit) for hit in hits[:MAX_CANDIDATE_RESULTS]],
+                "queries": queries,
+                "notice": websearch.FACT_NOTICE,
                 "error": errors,
             }
         )

@@ -89,7 +89,7 @@
     --color-scope-ok: var(--scope-ok);
     --color-scope-pending: var(--scope-pending);
 
-    /* 慧眼金：只表示“智能体的研判”和导航的当前位置。不表示风险，不用在普通按钮上 */
+    /* 旧 gold 类名的兼容别名：实际统一映射到慧眼蓝，不再使用金色 */
     --color-gold: var(--gold);
     --color-gold-strong: var(--gold-strong);
     --color-gold-bright: var(--gold-bright);
@@ -151,12 +151,12 @@
     --ring: #2f5bd8;
     --radius: 6px;
 
-    /* 慧眼金：白底上的金要深一档才看得清；亮金只用在下方的墨蓝底上 */
-    --gold: #a86f14;
-    --gold-strong: #8a5a0c;
-    --gold-bright: #e6bd68;
-    --gold-soft: #fdf6e6;
-    --gold-border: #f1dfb4;
+    /* 兼容旧类名：智能体与一般操作共用主色，不另设金色语义 */
+    --gold: var(--primary);
+    --gold-strong: var(--primary-hover);
+    --gold-bright: #a9c0f5;
+    --gold-soft: var(--primary-soft);
+    --gold-border: #c6d2f2;
 
     /* 侧栏：墨蓝的机身外框。全站只有它与示波屏是深色，上面的文字用亮色 */
     --sidebar: #1c2536;
@@ -166,7 +166,7 @@
     --sidebar-accent: rgba(255, 255, 255, 0.08);
     --sidebar-accent-foreground: #ffffff;
     --sidebar-border: rgba(255, 255, 255, 0.08);
-    --sidebar-ring: var(--gold-bright);
+    --sidebar-ring: var(--ring);
 
     /* 示波屏：深夜蓝的屏底（不是墨黑），信号青只在这里用 */
     --ink: #141c2b;
@@ -242,11 +242,11 @@
     --input: #37435a;
     --ring: #8fadf5;
 
-    --gold: #e6bd68;
-    --gold-strong: #f1cf8a;
-    --gold-bright: #e6bd68;
-    --gold-soft: rgba(230, 189, 104, 0.12);
-    --gold-border: rgba(230, 189, 104, 0.34);
+    --gold: var(--primary);
+    --gold-strong: #c1d0fa;
+    --gold-bright: var(--primary);
+    --gold-soft: var(--primary-soft);
+    --gold-border: var(--line-strong);
 
     --sidebar: #121a26;
     --sidebar-foreground: #a3aec4;

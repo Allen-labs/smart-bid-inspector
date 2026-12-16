@@ -42,7 +42,7 @@ def register(*extensions: str):
 # 每次都要跑 PyMuPDF / OCR，几十页的文件就是几秒。按 路径 + 修改时间 + 大小 做键，
 # 文件被替换后自然失效；缓存对象只读使用，返回深拷贝防御调用方意外修改。
 _CACHE_MAX = 24
-_CACHE: "OrderedDict[tuple[str, int, int], ParsedDocument]" = OrderedDict()
+_CACHE: OrderedDict[tuple[str, int, int], ParsedDocument] = OrderedDict()
 
 
 def parse(path: str | Path) -> ParsedDocument:

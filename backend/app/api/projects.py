@@ -54,11 +54,21 @@ async def _to_out(session: AsyncSession, rows: list[Project]) -> list[ProjectOut
             owner_id=p.owner_id,
             reviewer_id=p.reviewer_id,
             is_sample=p.is_sample,
+            rule_analysis_enabled=getattr(p, "rule_analysis_enabled", True),
             model_judgement_enabled=p.model_judgement_enabled,
+            knowledge_recall_enabled=getattr(p, "knowledge_recall_enabled", True),
             archived_at=p.archived_at,
         )
         for p in rows
     ]
+
+
+def _validate_analysis_combination(rule_enabled: bool, model_enabled: bool) -> None:
+    if not rule_enabled and model_enabled:
+        raise invalid(
+            "规则分析已关闭时不能开启模型研判",
+            detail="模型以规则线索为输入；请先开启规则分析，或同时关闭模型研判",
+        )
 
 
 async def _get(session: AsyncSession, project_id: str) -> Project:
@@ -121,13 +131,16 @@ async def project_stats(request: Request, session: AsyncSession = Depends(get_se
 
 @router.post("", response_model=ProjectOut, status_code=201)
 async def create_project(body: ProjectCreate, session: AsyncSession = Depends(get_session)) -> ProjectOut:
+    _validate_analysis_combination(body.rule_analysis_enabled, body.model_judgement_enabled)
     project = Project(
         name=body.name.strip(),
         procurement_mode=body.procurement_mode,
         jurisdiction=body.jurisdiction.value,
-        industry=(body.industry or None),
-        group_name=(body.group_name or None),
+        industry=(body.industry or "").strip()[:30] or None,
+        group_name=(body.group_name or "").strip()[:50] or None,
+        rule_analysis_enabled=body.rule_analysis_enabled,
         model_judgement_enabled=body.model_judgement_enabled,
+        knowledge_recall_enabled=body.knowledge_recall_enabled,
     )
     session.add(project)
     await session.commit()
@@ -159,14 +172,31 @@ async def update_project(
     if project.archived_at is not None and not unarchiving:
         raise conflict("项目已归档，不能再修改", detail="如需继续处理，请先取消归档")
 
+    # 按补丁应用后的完整状态校验，不能只看本次请求里有没有另一个开关。
+    next_rule = (
+        fields["rule_analysis_enabled"]
+        if fields.get("rule_analysis_enabled") is not None
+        else getattr(project, "rule_analysis_enabled", True)
+    )
+    next_model = (
+        fields["model_judgement_enabled"]
+        if fields.get("model_judgement_enabled") is not None
+        else project.model_judgement_enabled
+    )
+    _validate_analysis_combination(next_rule, next_model)
+
     # 审计要记“改之前是什么”，必须在修改前取
     before = {
         "name": project.name,
         "procurement_mode": project.procurement_mode,
         "jurisdiction": project.jurisdiction,
+        "industry": project.industry,
+        "group_name": project.group_name,
         "reviewer_id": project.reviewer_id,
         "stage": project.stage,
+        "rule_analysis_enabled": getattr(project, "rule_analysis_enabled", True),
         "model_judgement_enabled": project.model_judgement_enabled,
+        "knowledge_recall_enabled": getattr(project, "knowledge_recall_enabled", True),
         "archived_at": project.archived_at.isoformat() if project.archived_at else None,
     }
 
@@ -176,10 +206,15 @@ async def update_project(
         project.procurement_mode = (fields["procurement_mode"] or "").strip()[:50] or None
     if "jurisdiction" in fields and fields["jurisdiction"]:
         project.jurisdiction = fields["jurisdiction"].value
+    if "industry" in fields:
+        project.industry = (fields["industry"] or "").strip()[:30] or None
+    if "group_name" in fields:
+        project.group_name = (fields["group_name"] or "").strip()[:50] or None
 
-    if "model_judgement_enabled" in fields and fields["model_judgement_enabled"] is not None:
-        # 项目级开关：下一次分析按它决定要不要把线索送模型
-        project.model_judgement_enabled = bool(fields["model_judgement_enabled"])
+    # 项目级开关：只影响下一次分析，历史运行保存自己的快照。
+    for key in ("rule_analysis_enabled", "model_judgement_enabled", "knowledge_recall_enabled"):
+        if fields.get(key) is not None:
+            setattr(project, key, bool(fields[key]))
 
     if "reviewer_id" in fields:
         if fields["reviewer_id"]:
@@ -223,8 +258,13 @@ async def update_project(
             "name": project.name,
             "procurement_mode": project.procurement_mode,
             "jurisdiction": project.jurisdiction,
+            "industry": project.industry,
+            "group_name": project.group_name,
             "reviewer_id": project.reviewer_id,
             "stage": project.stage,
+            "rule_analysis_enabled": getattr(project, "rule_analysis_enabled", True),
+            "model_judgement_enabled": project.model_judgement_enabled,
+            "knowledge_recall_enabled": getattr(project, "knowledge_recall_enabled", True),
             "archived_at": project.archived_at.isoformat() if project.archived_at else None,
         },
         ip=request.client.host if request.client else None,

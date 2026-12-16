@@ -436,6 +436,9 @@ async def export_report(
     format: str = Query("docx", pattern="^(docx|xlsx|json|pdf)$"),
     session: AsyncSession = Depends(db.get_session),
 ) -> Response:
+    # 所有格式共用同一道门禁，并且必须早于任何报告生成器：未完成的数据不能伪装成正式文件。
+    if run.status != "succeeded":
+        raise conflict("只有审查成功的运行才能导出报告", detail=f"当前状态：{run.status}")
     run_id = run.id
     project = await session.get(Project, run.project_id)
     steps = list(

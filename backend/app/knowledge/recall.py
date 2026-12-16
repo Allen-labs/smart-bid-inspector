@@ -21,8 +21,10 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.errors import invalid
+from app.knowledge import basis as basis_parser
 from app.knowledge import chunks as chunk_service
 from app.knowledge.constants import COLLECTIONS, LAYER_WEIGHTS, LAYERS
+from app.knowledge.items import REGULATION_ALIASES
 
 log = logging.getLogger("inspector")
 
@@ -279,6 +281,75 @@ def _mark_conflicts(hits: list[dict]) -> None:
             )
 
 
+_ALIAS_GROUPS = tuple(
+    {basis_parser.normalize_title(name) for name in (title, *aliases)}
+    for title, aliases in REGULATION_ALIASES.items()
+)
+
+
+def _title_keys(title: str) -> set[str]:
+    """一部法规的全称、去国名前缀简称与登记别名，全部映射到同一组匹配键。"""
+    keys = {basis_parser.normalize_title(title)}
+    for group in _ALIAS_GROUPS:
+        if keys & group:
+            keys.update(group)
+    return keys
+
+
+def _same_regulation(cited_title: str, stored_title: str) -> bool:
+    cited = basis_parser.normalize_title(cited_title)
+    return bool(cited) and bool(_title_keys(cited_title) & _title_keys(stored_title))
+
+
+async def _exact_basis_search(
+    session: AsyncSession,
+    query: str,
+    *,
+    collections: list[str] | None,
+    layers: list[str] | None,
+    domain: str | None,
+    project_id: str | None,
+    at: date | None,
+    top_k: int,
+) -> list[dict]:
+    """只按明确依据取已发布原文；此路径没有分词、向量或语义检索兜底。"""
+    references = basis_parser.parse_basis(query)
+    if not references:
+        return []
+    collections = [value for value in (collections or []) if value]
+    for value in collections:
+        if value not in COLLECTIONS:
+            raise invalid(f"未知的知识集合：{value}", detail="可选：" + "、".join(COLLECTIONS))
+    if collections and "regulation" not in collections:
+        return []
+
+    scope_sql, scope_params = _scope_sql(layers, domain, project_id)
+    validity_sql, validity_params = _validity_sql(at)
+    # 先按发布状态、有效范围和知识层级取法规块，再在 Python 中做规范化名称与条款的精确匹配。
+    # 不使用标题 LIKE：简称“招标投标法”绝不能误中“招标投标法实施条例”。
+    sql = f"""
+    SELECT c.id AS chunk_id, c.item_id, c.version_id, c.text, c.page_no, c.bbox, c.clause_no,
+           i.title, i.collection, i.layer, i.replaced_by, 1.0 AS score
+    FROM kb_chunks c
+    JOIN knowledge_items i ON i.id = c.item_id AND i.published_version_id = c.version_id
+    WHERE i.collection = 'regulation' AND {scope_sql} AND {validity_sql}
+    ORDER BY i.title, c.id
+    """
+    result = await session.execute(text(sql), {**scope_params, **validity_params})
+    rows = list(result.all())
+    hits: list[dict] = []
+    seen: set[str] = set()
+    for reference in references:
+        for row in rows:
+            if row.chunk_id in seen or not _same_regulation(reference.title, row.title):
+                continue
+            if basis_parser.clause_matches(row.clause_no, row.text, reference.article, reference.item):
+                seen.add(row.chunk_id)
+                hits.append(_row_to_hit(row))
+    top_k = max(1, min(int(top_k or 5), MAX_TOP_K))
+    return hits[:top_k]
+
+
 async def recall(
     session: AsyncSession,
     query: str,
@@ -289,21 +360,35 @@ async def recall(
     *,
     layers: list[str] | None = None,
     at: date | None = None,
+    exact_basis: bool = False,
 ) -> list[dict]:
     """给引擎组用：候选召回、检索法规工具。
 
     返回 [{text, title, item_id, chunk_id, page_no, bbox, clause_no, score, insufficient}]。
     契约里的参数一个不少；layers 与 at 是补充的可选参数，不传时行为与契约一致。
+    exact_basis=True 时只取 query 明确列出的法规名称和条款；无法解析或没有精确结果就是空列表。
     """
-    hits = await search(
-        session,
-        query=query,
-        collections=collections,
-        layers=layers,
-        domain=domain,
-        project_id=project_id,
-        at=at,
-        top_k=top_k,
-    )
+    if exact_basis:
+        hits = await _exact_basis_search(
+            session,
+            query,
+            collections=collections,
+            layers=layers,
+            domain=domain,
+            project_id=project_id,
+            at=at,
+            top_k=top_k,
+        )
+    else:
+        hits = await search(
+            session,
+            query=query,
+            collections=collections,
+            layers=layers,
+            domain=domain,
+            project_id=project_id,
+            at=at,
+            top_k=top_k,
+        )
     keys = ("text", "title", "item_id", "chunk_id", "page_no", "bbox", "clause_no", "score", "insufficient")
     return [{key: hit[key] for key in keys} for hit in hits]

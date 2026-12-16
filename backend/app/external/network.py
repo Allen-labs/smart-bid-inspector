@@ -223,8 +223,10 @@ async def set_project(session: AsyncSession, project_id: str, mode: str, user, n
     """改项目级联网策略：不能比全局更宽。"""
     if mode not in NET_MODES:
         raise ValueError(f"联网策略只能是 {'、'.join(NET_MODE_LABEL[item] for item in NET_MODES)}")
-    current = await effective_mode(session, project_id)
-    if NET_RANK.get(mode, 0) > NET_RANK.get(current, 0):
+    # 上限始终跟全局比，不能跟项目当前值比：否则 offline -> restricted 会被误拒，
+    # 而全局已是 offline 时又可能把项目当前值当成放宽上限。
+    global_mode = (await global_policy(session)).mode
+    if NET_RANK.get(mode, 0) > NET_RANK.get(global_mode, 0):
         raise ValueError("项目级策略不能比全局更宽")
     row = await project_policy(session, project_id)
     before = row.mode if row is not None else None

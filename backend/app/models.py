@@ -44,8 +44,11 @@ class Project(Base):
     owner_id: Mapped[str | None] = mapped_column(String(32), index=True)
     reviewer_id: Mapped[str | None] = mapped_column(String(32))
     is_sample: Mapped[bool] = mapped_column(default=False)
-    # 本次项目分析是否用模型研判：默认开；关掉时只用规则比对，报告里注明“未送模型”
+    # 下一次项目分析的独立开关：默认全开；只影响新运行，不改历史结论。
+    # 规则是模型研判的输入底座，因此“规则关 + 模型开”会在 API 与运行入口明确拒绝。
+    rule_analysis_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     model_judgement_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    knowledge_recall_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

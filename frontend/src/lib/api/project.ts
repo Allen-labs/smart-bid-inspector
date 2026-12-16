@@ -30,7 +30,7 @@ export const projectsApi = {
   stats: () => api<ProjectStats>('/projects/stats'),
   get: (id: string) => api<Project>(`/projects/${id}`),
   create: (body: ProjectCreate) => api<Project>('/projects', { method: 'POST', json: body }),
-  /** 改名称、指定复核人、推进阶段、归档 */
+  /** 改名称、行业与分组、指定复核人、三项分析开关、推进阶段与归档 */
   update: (id: string, body: ProjectUpdate) => api<Project>(`/projects/${id}`, { method: 'PATCH', json: body }),
   remove: (id: string) => api<void>(`/projects/${id}`, { method: 'DELETE' }),
 }
