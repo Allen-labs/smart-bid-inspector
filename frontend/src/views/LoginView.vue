@@ -5,7 +5,7 @@
  * 保留登录、首次设置管理员、服务正在启动三种状态的处理；登录成功后回到来处。
  * 启动命令与路径只放进“技术细节”折叠区。
  */
-import { ArrowRight, Check, LoaderCircle, RefreshCw } from '@lucide/vue'
+import { ArrowRight, Check, LoaderCircle, PlayCircle, RefreshCw } from '@lucide/vue'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -13,6 +13,7 @@ import { toast } from 'vue-sonner'
 import BrandMark from '@/components/brand/BrandMark.vue'
 import LoginScope from '@/components/login/LoginScope.vue'
 import TechNote from '@/components/wizard/TechNote.vue'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Alert } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -35,6 +36,7 @@ const error = ref('')
 const offline = ref(false)
 const submitting = ref(false)
 const retrying = ref(false)
+const demoOpen = ref(false)
 
 const initializing = computed(() => !auth.state.value.initialized)
 
@@ -231,6 +233,11 @@ async function submitSetup(): Promise<void> {
             </button>
 
             <p class="lgp-help">忘记密码请联系管理员</p>
+            <button type="button" class="lgp-demo" @click="demoOpen = true">
+              <PlayCircle :size="17" :stroke-width="1.75" aria-hidden="true" />
+              查看演示
+              <span>约 70 秒</span>
+            </button>
           </template>
         </form>
       </div>
@@ -239,6 +246,22 @@ async function submitSetup(): Promise<void> {
         <Check :size="13" :stroke-width="1.75" aria-hidden="true" />
         内网部署 · 数据不出域
       </div>
+
+      <Dialog v-model:open="demoOpen">
+        <DialogContent class="max-h-[92vh] gap-0 overflow-hidden p-0 sm:max-w-[960px]">
+          <DialogHeader class="border-b border-border px-6 py-4 text-left">
+            <DialogTitle>慧眼识标 · 完整流程演示</DialogTitle>
+            <DialogDescription>新建项目 → 上传招标与投标材料 → 分析 → 生成报告</DialogDescription>
+          </DialogHeader>
+          <div class="bg-slate-950">
+            <video class="aspect-[16/10] w-full" controls playsinline preload="metadata" poster="/demo/closed-loop-poster.jpg">
+              <source src="/demo/closed-loop.mp4" type="video/mp4" />
+              当前浏览器不支持视频播放。
+            </video>
+          </div>
+          <p class="px-6 py-3 text-xs leading-5 text-muted-foreground">演示使用构造项目数据，展示从新建项目到报告导出的完整流程；实际结果以现场材料与运行记录为准。</p>
+        </DialogContent>
+      </Dialog>
     </main>
   </div>
 </template>
@@ -354,6 +377,32 @@ async function submitSetup(): Promise<void> {
 .lgp-submit:disabled {
   opacity: 0.6;
   cursor: default;
+}
+.lgp-demo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 42px;
+  margin-top: 22px;
+  border: 1px solid #c9d1dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #2447b8;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.lgp-demo span {
+  color: #8592a5;
+  font-size: 12px;
+  font-weight: 400;
+}
+.lgp-demo:hover {
+  border-color: #2f5bd8;
+  background: #f5f8fe;
 }
 .lgp-help {
   margin: 18px 0 0;

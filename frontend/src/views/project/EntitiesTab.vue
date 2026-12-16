@@ -279,7 +279,7 @@ const grouped = computed(() => {
         <div class="flex min-w-0 items-start gap-2.5">
           <GitBranch :size="15" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
           <div class="min-w-0">
-            <p class="text-[13px] font-semibold text-foreground">实体关系（这里）</p>
+            <p class="text-[13px] font-semibold text-foreground">实体关系</p>
             <p class="mt-1 text-xs leading-[1.65] text-muted-foreground">
               把公司、人员、账户、设备连成图，回答“这几家是什么关系、被哪个主体连起来”。
             </p>

@@ -85,7 +85,7 @@ function talk() {
     <div class="space-y-4">
       <PageHeader
         title="智能体"
-        description="模型在分析里做了什么、按什么边界做事、接了哪些能力。右下角小智能体随页面保留上下文，不占页面宽度。"
+        description="查看模型对线索的逐条意见、能力边界与历史会话。"
       >
         <template #actions>
           <Button @click="talk">

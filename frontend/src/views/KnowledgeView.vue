@@ -162,7 +162,7 @@ function openItem(item: KnowledgeItem) {
       <div class="grid grid-cols-1 items-start gap-4 xl:grid-cols-12">
         <!-- 左：材料沉淀；分类与数量只在页签表达一次 -->
         <div class="flex min-w-0 flex-col gap-4 xl:col-span-3">
-          <Panel title="材料沉淀" description="分析完成后自动进库，同一份只沉淀一次">
+          <Panel title="材料沉淀" description="分析完成后自动入库">
             <div class="flex flex-col gap-2.5">
               <Select v-model="ingestProject">
                 <SelectTrigger class="h-9 w-full text-[13px]">
