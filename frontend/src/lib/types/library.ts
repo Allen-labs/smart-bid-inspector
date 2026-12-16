@@ -79,3 +79,16 @@ export interface RuleLibrarySource {
   /** 停用、启用或调整强度。下一次分析起生效，已出的结论与报告不变 */
   updateRule(code: string, input: RuleInput): Promise<Rule>
 }
+
+
+/** 规则模板：一组规则的启停与强度配置，可按项目加载 */
+export interface RuleTemplate {
+  id: string
+  name: string
+  description: string
+  builtin: boolean
+  rules: Record<string, { enabled?: boolean; strength?: RuleStrength }>
+  enabled_count: number
+  strong_count: number
+  updated_at?: string | null
+}

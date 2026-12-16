@@ -6,7 +6,7 @@
  * 没有维护权限时整页只读；规则包导入走 /api/knowledge/rules/import。
  */
 import { useMutation, useQuery, useQueryClient } from '@tanstack/vue-query'
-import { BookOpen, ChevronDown, ChevronRight, Gavel, Lock, RotateCcw, Search, SlidersHorizontal, Upload } from '@lucide/vue'
+import { BookOpen, ChevronDown, ChevronRight, Gavel, Layers, Lock, RotateCcw, Search, SlidersHorizontal, Upload } from '@lucide/vue'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { toast } from 'vue-sonner'
@@ -19,6 +19,7 @@ import Panel from '@/components/common/Panel.vue'
 import RuleCategoryOverview from '@/components/rules/RuleCategoryOverview.vue'
 import RuleDetailRow from '@/components/rules/RuleDetailRow.vue'
 import RulePackImportDialog from '@/components/rules/RulePackImportDialog.vue'
+import RuleTemplateDialog from '@/components/rules/RuleTemplateDialog.vue'
 import { ruleGradeClasses, sanitizeRuleText, STAGE_LABEL, STRENGTH_LABEL } from '@/components/rules/ruleLabels'
 import { Button } from '@/components/ui/button'
 import { Pagination } from '@/components/ui/pagination'
@@ -54,6 +55,7 @@ const library = computed(() => libraryQuery.data.value ?? null)
 
 /** 导入规则包（POST /api/knowledge/rules/import） */
 const importOpen = ref(false)
+const templateOpen = ref(false)
 
 /** 一条规则的启停或强度改动：成功后让规则库重新拉取，界面上立刻看到后端的最新值 */
 const updateMutation = useMutation({
@@ -232,6 +234,10 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
             <span class="num">版本 {{ library.version }}</span>
           </span>
           <!-- 导入接口要求规则维护权限，没有权限的人不给入口，免得点了才知道不行 -->
+          <Button v-if="canMaintain" variant="outline" @click="templateOpen = true">
+            <Layers :size="15" :stroke-width="1.75" aria-hidden="true" />
+            规则模板
+          </Button>
           <Button v-if="canMaintain" variant="outline" @click="importOpen = true">
             <Upload :size="15" :stroke-width="1.75" aria-hidden="true" />
             导入规则包
@@ -486,5 +492,6 @@ function onRowKeydown(event: KeyboardEvent, code: string) {
       </template>
     </div>
     <RulePackImportDialog v-model:open="importOpen" />
+    <RuleTemplateDialog v-model:open="templateOpen" />
   </AppShell>
 </template>

@@ -113,6 +113,15 @@ export const internalApi = {
   },
 }
 
+/** 从项目的企业信息快照导入企业资料（幂等，不重复写入） */
+export const companyApi = {
+  importSnapshots: (projectId?: string) =>
+    api<{ imported: number; skipped: number; total: number; projects: number }>(
+      `/knowledge/company/import${projectId ? `?project_id=${encodeURIComponent(projectId)}` : ''}`,
+      { method: 'POST' },
+    ),
+}
+
 /** 一个项目沉淀了哪些材料 */
 export const ingestApi = {
   run: (projectId: string) => api<{ ingested: number; skipped: number; total: number }>(`/projects/${projectId}/knowledge/ingest`, { method: 'POST' }),

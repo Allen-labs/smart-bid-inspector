@@ -39,6 +39,7 @@ class ProjectCreate(BaseModel):
     rule_analysis_enabled: bool = True
     model_judgement_enabled: bool = True
     knowledge_recall_enabled: bool = True
+    rule_template_id: str | None = None
 
 
 class ProjectOut(BaseModel):
@@ -60,6 +61,7 @@ class ProjectOut(BaseModel):
     rule_analysis_enabled: bool = True
     model_judgement_enabled: bool = True
     knowledge_recall_enabled: bool = True
+    rule_template_id: str | None = None
     archived_at: datetime | None = None
 
 
@@ -79,6 +81,7 @@ class ProjectUpdate(BaseModel):
     rule_analysis_enabled: bool | None = None
     model_judgement_enabled: bool | None = None
     knowledge_recall_enabled: bool | None = None
+    rule_template_id: str | None = None
     archived: bool | None = None
 
 

@@ -1232,4 +1232,41 @@ const appendix = computed(() => props.report.appendix)
     list-style: none;
   }
 }
+
+/* 可读性升级：正文、表格与依据区加大字号和行距，报告一屏读起来更清楚 */
+.rp-sec { margin-top: 44px; }
+.rp-sec h2 { margin-bottom: 20px; padding-bottom: 12px; font-size: 21px; }
+.rp-verdict .hd { font-size: 21px; line-height: 1.65; }
+.rp-verdict .wy { margin-top: 10px; font-size: 14px; line-height: 1.75; }
+.rp-meta b { font-size: 15px; }
+.rp-ol li { padding: 12px 0; font-size: 15px; line-height: 1.85; }
+.rp-ol i { width: 24px; height: 24px; font-size: 13px; }
+.rp-refs { margin-top: 6px; font-size: 13px; }
+.rp-side li { font-size: 13px; }
+.rp-chart li { font-size: 13px; }
+.rp-chart h3, .rp-side h3 { font-size: 15px; }
+.rp-chart li b { font-size: 14px; }
+.rp-sub { font-size: 16px; }
+.rp-table { font-size: 13px; line-height: 1.75; }
+.rp-table th { padding: 10px 12px; }
+.rp-table td { padding: 12px; }
+.rp-table tbody tr:nth-child(even) { background: #fafbfd; }
+.rp-clue-title { font-size: 15px; line-height: 1.7; }
+.rp-reason summary { font-size: 14px; }
+.rp-reason dl > div { font-size: 14px; line-height: 1.75; }
+.rp-evidence-item blockquote { font-size: 14px; line-height: 1.85; }
+.rp-review-status { font-size: 14px; }
+.rp-group > summary { padding-top: 4px; padding-bottom: 4px; }
+.rp-group-full { font-size: 15px; }
+.rp-group-body { font-size: 14px; line-height: 1.8; }
+.rp-group-short { font-size: 13px; }
+.rp-call { padding: 18px 20px; font-size: 14px; line-height: 1.8; }
+.rp-call b { font-size: 16px; }
+.rp-appendix dl > div { font-size: 14px; line-height: 1.75; }
+.rp-foot { margin-top: 40px; padding-top: 16px; font-size: 12px; }
+@media (max-width: 760px) {
+  .rp-sec { margin-top: 32px; }
+  .rp-ol li { font-size: 14px; }
+  .rp-table { font-size: 12px; }
+}
 </style>

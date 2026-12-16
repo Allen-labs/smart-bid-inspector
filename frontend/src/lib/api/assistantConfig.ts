@@ -59,6 +59,8 @@ export interface ConversationPage {
 
 export const assistantConfigApi = {
   skills: async () => (await api<{ items: AssistantSkill[] }>('/assistant/skills')).items,
+  createSkill: (body: { name: string; description?: string; prompt: string; enabled?: boolean }) =>
+    api<AssistantSkill>('/assistant/skills', { method: 'POST', json: body }),
   updateSkill: (
     key: string,
     body: { enabled?: boolean; name?: string; description?: string; prompt?: string },

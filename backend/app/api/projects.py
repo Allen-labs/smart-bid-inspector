@@ -57,6 +57,7 @@ async def _to_out(session: AsyncSession, rows: list[Project]) -> list[ProjectOut
             rule_analysis_enabled=getattr(p, "rule_analysis_enabled", True),
             model_judgement_enabled=p.model_judgement_enabled,
             knowledge_recall_enabled=getattr(p, "knowledge_recall_enabled", True),
+            rule_template_id=getattr(p, "rule_template_id", None),
             archived_at=p.archived_at,
         )
         for p in rows
@@ -141,6 +142,7 @@ async def create_project(body: ProjectCreate, session: AsyncSession = Depends(ge
         rule_analysis_enabled=body.rule_analysis_enabled,
         model_judgement_enabled=body.model_judgement_enabled,
         knowledge_recall_enabled=body.knowledge_recall_enabled,
+        rule_template_id=body.rule_template_id,
     )
     session.add(project)
     await session.commit()
@@ -197,6 +199,7 @@ async def update_project(
         "rule_analysis_enabled": getattr(project, "rule_analysis_enabled", True),
         "model_judgement_enabled": project.model_judgement_enabled,
         "knowledge_recall_enabled": getattr(project, "knowledge_recall_enabled", True),
+        "rule_template_id": getattr(project, "rule_template_id", None),
         "archived_at": project.archived_at.isoformat() if project.archived_at else None,
     }
 
@@ -210,6 +213,8 @@ async def update_project(
         project.industry = (fields["industry"] or "").strip()[:30] or None
     if "group_name" in fields:
         project.group_name = (fields["group_name"] or "").strip()[:50] or None
+    if "rule_template_id" in fields:
+        project.rule_template_id = (fields["rule_template_id"] or "").strip()[:32] or None
 
     # 项目级开关：只影响下一次分析，历史运行保存自己的快照。
     for key in ("rule_analysis_enabled", "model_judgement_enabled", "knowledge_recall_enabled"):

@@ -15,12 +15,13 @@ from app.core.config import get_settings
 from app.external import network as network_policy
 from app.inspection import external_clues, mid, pre, self_check, synthesis
 from app.inspection import policy as policy_module
+from app.inspection import rule_templates as template_service
 from app.inspection.common import Draft, Loaded
 from app.inspection.recorder import Recorder, RunCancelled
 from app.inspection.tools import ToolRunner
 from app.knowledge.rules import rule_states
 from app.llm.client import first_provider
-from app.models import Bidder, Document, Finding, Project, Run, RunStep
+from app.models import Bidder, Document, Finding, Project, RuleTemplate, Run, RunStep
 
 log = logging.getLogger("inspector")
 
@@ -178,6 +179,17 @@ async def execute_run(run_id: str) -> None:
                 rule_state = await rule_states(rule_session)
         except Exception as exc:  # noqa: BLE001 - 规则库读不出来不影响分析，按规则包默认值执行
             log.warning("读取规则库的启停与强度失败，按规则包默认设置分析：%s: %s", type(exc).__name__, str(exc)[:160])
+        # 项目加载的规则模板：在标准规则状态之上覆盖，只影响本项目的新运行。
+        try:
+            async with factory() as tpl_session:
+                tpl_project = await tpl_session.get(Project, project_id)
+                tpl_id = getattr(tpl_project, "rule_template_id", None) if tpl_project is not None else None
+                if tpl_id:
+                    tpl = await tpl_session.get(RuleTemplate, tpl_id)
+                    if tpl is not None:
+                        rule_state = template_service.merge_rule_state(rule_state, tpl.rules or {})
+        except Exception as exc:  # noqa: BLE001 - 模板读取失败不拦分析
+            log.warning("读取规则模板失败，按规则库状态执行：%s: %s", type(exc).__name__, str(exc)[:160])
         if not rule_on:
             # 关闭规则且关闭模型是合法的“本次不自动分析”：不偷偷退回规则，也不把空结果写成未发现异常。
             drafts = []

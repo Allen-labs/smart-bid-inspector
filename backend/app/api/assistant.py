@@ -723,6 +723,13 @@ class SkillUpdate(BaseModel):
     prompt: str | None = Field(default=None, max_length=8000)
 
 
+class SkillIn(BaseModel):
+    name: str = Field(min_length=1, max_length=80)
+    description: str = Field(default="", max_length=300)
+    prompt: str = Field(min_length=1, max_length=8000)
+    enabled: bool = True
+
+
 class McpIn(BaseModel):
     id: str | None = None
     name: str = Field(min_length=1, max_length=80)
@@ -801,6 +808,40 @@ async def list_skills(session: AsyncSession = Depends(db.get_session)) -> dict:
             }
             for row in rows
         ]
+    }
+
+
+@router.post("/skills", status_code=201)
+async def create_skill(body: SkillIn, request: Request, session: AsyncSession = Depends(db.get_session)) -> dict:
+    """新增自定义技能（或从文件导入技能）：保存后即可在对话中生效。"""
+    try:
+        row = await assistant_settings.create_skill(
+            session,
+            name=body.name,
+            description=body.description,
+            prompt=body.prompt,
+            enabled=body.enabled,
+        )
+    except ValueError as exc:
+        raise invalid(str(exc)) from None
+    await record(
+        session,
+        _current_user(request),
+        "assistant.skill_create",
+        "assistant_skill",
+        row.key,
+        None,
+        {"name": row.name, "prompt_chars": len(row.prompt)},
+    )
+    await session.commit()
+    return {
+        "key": row.key,
+        "name": row.name,
+        "description": row.description,
+        "prompt": row.prompt,
+        "enabled": row.enabled,
+        "builtin": row.builtin,
+        "updated_at": row.updated_at.isoformat() if row.updated_at else None,
     }
 
 

@@ -49,6 +49,8 @@ class Project(Base):
     rule_analysis_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     model_judgement_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
     knowledge_recall_enabled: Mapped[bool] = mapped_column(Boolean, default=True)
+    # 本项目加载的规则模板（rule_templates.id）；为空时按标准规则库状态执行
+    rule_template_id: Mapped[str | None] = mapped_column(String(32))
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_by: Mapped[str | None] = mapped_column(String(50))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
@@ -278,6 +280,20 @@ class AssistantMessage(Base):
     role: Mapped[str] = mapped_column(String(20))  # user | assistant
     text: Mapped[str] = mapped_column(Text, default="")
     tools: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class RuleTemplate(Base):
+    """规则模板：一组规则的启停与强度配置，可按项目加载，避免不同批次互相覆盖。"""
+
+    __tablename__ = "rule_templates"
+
+    id: Mapped[str] = mapped_column(String(32), primary_key=True, default=new_id)
+    name: Mapped[str] = mapped_column(String(120))
+    description: Mapped[str] = mapped_column(Text, default="")
+    rules: Mapped[dict] = mapped_column(JSON, default=dict)
+    builtin: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_by: Mapped[str | None] = mapped_column(String(64))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 

@@ -99,6 +99,34 @@ async def list_skills(session: AsyncSession) -> list[AssistantSkill]:
     return list((await session.execute(select(AssistantSkill).order_by(AssistantSkill.key))).scalars())
 
 
+async def create_skill(
+    session: AsyncSession,
+    *,
+    name: str,
+    description: str = "",
+    prompt: str,
+    enabled: bool = False,
+) -> AssistantSkill:
+    """新增一条自定义技能（非内置）：生成稳定 key，打开后拼进系统提示词。"""
+    import uuid
+
+    clean_name = (name or "").strip()[:80]
+    if not clean_name or not (prompt or "").strip():
+        raise ValueError("技能名称与提示词不能为空")
+    key = f"custom-{uuid.uuid4().hex[:10]}"
+    row = AssistantSkill(
+        key=key,
+        name=clean_name,
+        description=(description or "").strip()[:300],
+        prompt=prompt.strip()[:8000],
+        enabled=bool(enabled),
+        builtin=False,
+    )
+    session.add(row)
+    await session.flush()
+    return row
+
+
 async def update_skill(
     session: AsyncSession,
     key: str,

@@ -30,6 +30,7 @@ export interface Project {
   model_judgement_enabled?: boolean
   /** 下一次运行是否召回法规知识，并开放模型法规检索工具；默认开 */
   knowledge_recall_enabled?: boolean
+  rule_template_id?: string | null
   archived_at?: string | null
 }
 
@@ -60,6 +61,7 @@ export interface ProjectUpdate {
   model_judgement_enabled?: boolean
   /** 法规知识召回开关：同时控制确定性召回与模型法规检索工具 */
   knowledge_recall_enabled?: boolean
+  rule_template_id?: string | null
   archived?: boolean
 }
 

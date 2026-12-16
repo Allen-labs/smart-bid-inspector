@@ -32,6 +32,7 @@ import { useAuth } from '@/composables/useAuth'
 import { useProject } from '@/composables/useData'
 import { errorText } from '@/lib/api'
 import { networkApi } from '@/lib/api/external'
+import { rulesApi } from '@/lib/api/rules'
 import { projectsApi } from '@/lib/api/project'
 import { formatTime, PROCUREMENT_MODES } from '@/lib/format'
 import { INDUSTRIES, PROJECT_STATUS } from '@/lib/grades'
@@ -52,6 +53,14 @@ const settingsQuery = useQuery({
   retry: false,
 })
 const settingsProject = computed(() => settingsQuery.data.value)
+
+const templatesQuery = useQuery({
+  queryKey: ['rules', 'templates'],
+  queryFn: () => rulesApi.templates(),
+  enabled: computed(() => Boolean(props.projectId)),
+  retry: false,
+})
+const templates = computed(() => templatesQuery.data.value ?? [])
 
 const canConfigure = computed(() => auth.has('project.configure'))
 const archived = computed(() => Boolean(detail.value?.archived_at))
@@ -78,6 +87,7 @@ const form = ref({
   jurisdiction: 'gov' as Jurisdiction,
   industry: '',
   group_name: '',
+  rule_template_id: 'builtin-standard',
 })
 
 watch(
@@ -90,6 +100,7 @@ watch(
       jurisdiction: value.jurisdiction ?? 'gov',
       industry: value.industry ?? '',
       group_name: value.group_name ?? '',
+      rule_template_id: value.rule_template_id || 'builtin-standard',
     }
   },
   { immediate: true },
@@ -109,6 +120,7 @@ const saveInfo = useMutation({
       jurisdiction: form.value.jurisdiction,
       industry: form.value.industry || null,
       group_name: form.value.group_name.trim() || null,
+      rule_template_id: form.value.rule_template_id || null,
     }),
   onSuccess: () => {
     refresh()
@@ -366,6 +378,21 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
               <dd class="num text-foreground">{{ detail.document_count }} 份 · {{ detail.bidder_count }} 家</dd>
             </div>
           </dl>
+        </Panel>
+
+        <Panel title="规则模板" description="加载指定规则模板，避免不同项目规则开关相互冲突">
+          <div class="grid gap-2">
+            <Select v-model="form.rule_template_id" :disabled="!canConfigure || archived || saveInfo.isPending.value">
+              <SelectTrigger class="h-9 w-full text-[13px]" aria-label="选择规则模板">
+                <SelectValue placeholder="标准模板（全量规则）" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem v-if="!templates.length" value="builtin-standard">标准模板（全量规则）</SelectItem>
+                <SelectItem v-for="item in templates" :key="item.id" :value="item.id">{{ item.name }}</SelectItem>
+              </SelectContent>
+            </Select>
+            <p class="text-xs leading-[1.6] text-muted-foreground">保存项目信息后生效，仅影响下一次分析。管理员可在规则库用自然语言生成新模板。</p>
+          </div>
         </Panel>
 
         <Panel title="项目成员" description="仅显示本项目相关人员">

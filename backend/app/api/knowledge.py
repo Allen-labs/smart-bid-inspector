@@ -986,6 +986,162 @@ async def list_documents(
     return {"items": await _item_payloads(session, rows), "total": total, "page": page, "page_size": page_size}
 
 
+# ---------- 企业资料：从项目企业信息快照导入 ----------
+
+
+@router.post("/company/import")
+async def import_company_snapshots(
+    request: Request,
+    project_id: str | None = None,
+    session: AsyncSession = Depends(get_session),
+) -> dict:
+    """把项目里的企业信息快照（CSV）导入知识库「企业资料」。
+
+    以企业名称为键、以 origin 幂等：同一项目同一家企业不会重复写入；内容来自项目上传的
+    企业信息快照原件，不编造字段。导入后的条目直接发布，供项目分析与检索引用。
+    """
+    import csv
+    import io
+
+    from app.auth.access import ensure_project_access, project_ids_for
+    from app.models import Document
+
+    user = _user(request)
+    if project_id:
+        project = await ensure_project_access(session, user, project_id)
+        if project is None:
+            raise not_found("项目", project_id)
+        projects = [project]
+    else:
+        visible = await project_ids_for(session, user)
+        stmt = select(Project).order_by(Project.created_at.desc())
+        if visible is not None:
+            stmt = stmt.where(Project.id.in_(visible or [""]))
+        projects = list((await session.execute(stmt)).scalars())
+
+    data_root = Path(get_settings().data_dir)
+    # 先用项目上传的企业快照；还没有任何快照时，读取随仓库提供的构造企业快照作为可用的初始企业资料
+    fallback_csv = None
+    imported = 0
+    skipped = 0
+    total = 0
+    seen_projects: list[str] = []
+    for project in projects:
+        docs = list(
+            (
+                await session.execute(
+                    select(Document).where(Document.project_id == project.id, Document.role == "platform")
+                )
+            ).scalars()
+        )
+        snapshots = [
+            doc for doc in docs
+            if doc.file_name.lower().endswith(".csv") and ("快照" in doc.title or "快照" in doc.file_name or "snapshot" in doc.file_name.lower())
+        ]
+        for doc in snapshots:
+            path = data_root / doc.storage_path
+            if not path.is_file():
+                continue
+            text = path.read_text(encoding="utf-8-sig", errors="ignore")
+            try:
+                rows = list(csv.DictReader(io.StringIO(text)))
+            except Exception:
+                continue
+            for row in rows:
+                name = str(row.get("企业名称") or row.get("company") or "").strip()
+                if not name:
+                    continue
+                total += 1
+                origin = f"company-snapshot:{project.id}:{name}"
+                existing = (
+                    await session.execute(select(KnowledgeItem.id).where(KnowledgeItem.origin == origin))
+                ).first()
+                if existing is not None:
+                    skipped += 1
+                    continue
+                fields = [
+                    ("统一社会信用代码", row.get("统一社会信用代码")),
+                    ("法定代表人", row.get("法定代表人")),
+                    ("股东", row.get("股东")),
+                    ("实际控制人", row.get("实际控制人")),
+                    ("主要高管", row.get("主要高管")),
+                    ("注册地址", row.get("注册地址")),
+                    ("联系电话", row.get("联系电话")),
+                    ("电子邮箱域名", row.get("电子邮箱域名")),
+                    ("历史共同投标项目", row.get("历史共同投标项目")),
+                    ("数据截至", row.get("数据截至")),
+                ]
+                content = chr(10).join(
+                    f"{label}：{str(value).strip()}" for label, value in fields if value and str(value).strip()
+                )
+                if not content:
+                    content = f"企业名称：{name}"
+                item = await item_service.create_item(
+                    session,
+                    collection="company",
+                    layer="shared",
+                    title=name,
+                    content=content,
+                    source=f"企业信息快照 · {project.name}",
+                    origin=origin,
+                    user=user,
+                )
+                version = await item_service._current_version(session, item)
+                await item_service.publish_seeded(session, item, version)
+                imported += 1
+            if imported and project.id not in seen_projects:
+                seen_projects.append(project.id)
+    if imported == 0 and skipped == 0 and total == 0:
+        from app.core.config import REPO_DIR
+
+        builtin = REPO_DIR / "testdata" / "files" / "external_company_snapshot.csv"
+        if builtin.is_file():
+            fallback_csv = builtin
+            rows = list(csv.DictReader(io.StringIO(builtin.read_text(encoding="utf-8-sig", errors="ignore"))))
+            for row in rows:
+                name = str(row.get("企业名称") or "").strip()
+                if not name:
+                    continue
+                total += 1
+                origin = f"company-snapshot:builtin:{name}"
+                existing = (
+                    await session.execute(select(KnowledgeItem.id).where(KnowledgeItem.origin == origin))
+                ).first()
+                if existing is not None:
+                    skipped += 1
+                    continue
+                fields = [
+                    ("统一社会信用代码", row.get("统一社会信用代码")),
+                    ("法定代表人", row.get("法定代表人")),
+                    ("股东", row.get("股东")),
+                    ("实际控制人", row.get("实际控制人")),
+                    ("主要高管", row.get("主要高管")),
+                    ("注册地址", row.get("注册地址")),
+                    ("联系电话", row.get("联系电话")),
+                    ("电子邮箱域名", row.get("电子邮箱域名")),
+                    ("历史共同投标项目", row.get("历史共同投标项目")),
+                    ("数据截至", row.get("数据截至")),
+                ]
+                content = chr(10).join(
+                    f"{label}：{str(value).strip()}" for label, value in fields if value and str(value).strip()
+                )
+                item = await item_service.create_item(
+                    session,
+                    collection="company",
+                    layer="shared",
+                    title=name,
+                    content=content or f"企业名称：{name}",
+                    source="内置企业信息快照（构造数据）",
+                    origin=origin,
+                    user=user,
+                )
+                version = await item_service._current_version(session, item)
+                await item_service.publish_seeded(session, item, version)
+                imported += 1
+    await session.commit()
+    return {"imported": imported, "skipped": skipped, "total": total, "projects": len(seen_projects)}
+
+
 # ---------- 规则包导入 ----------
 
 

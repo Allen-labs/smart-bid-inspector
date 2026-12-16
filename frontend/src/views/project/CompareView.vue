@@ -107,8 +107,10 @@ function scrollToHit(container: HTMLElement | null): void {
   hit?.scrollIntoView({ block: 'center' })
 }
 
-/** 文本对照的连线：按左右两侧命中段落的实际位置画曲线 */
+/** 文本对照的连线：按左右两侧命中段落的实际位置画曲线；滚动、缩放、内容变化后同步重算 */
 const linkLines = ref<Array<{ x1: number; y1: number; x2: number; y2: number }>>([])
+let linkFrame = 0
+let linkObserver: ResizeObserver | null = null
 function measureLinks(): void {
   const host = root.value?.querySelector<HTMLElement>('.text-pair')
   if (!host) {
@@ -116,29 +118,42 @@ function measureLinks(): void {
     return
   }
   const base = host.getBoundingClientRect()
-  const hits = [...host.querySelectorAll<HTMLElement>('[data-text-pane] .para.hit')]
+  const panes = [...host.querySelectorAll<HTMLElement>('[data-text-pane]')]
+  const hits: HTMLElement[] = []
+  for (const pane of panes) {
+    const hit = pane.querySelector<HTMLElement>('.para.hit')
+    if (hit) hits.push(hit)
+  }
   const lines: Array<{ x1: number; y1: number; x2: number; y2: number }> = []
   for (let i = 1; i < hits.length; i += 1) {
     const prev = hits[i - 1]!.getBoundingClientRect()
     const cur = hits[i]!.getBoundingClientRect()
     lines.push({
-      x1: prev.right - base.left,
+      x1: Math.max(0, prev.right - base.left),
       y1: prev.top + prev.height / 2 - base.top,
-      x2: cur.left - base.left,
+      x2: Math.min(base.width, cur.left - base.left),
       y2: cur.top + cur.height / 2 - base.top,
     })
   }
   linkLines.value = lines
 }
+function scheduleLinks(): void {
+  if (linkFrame) cancelAnimationFrame(linkFrame)
+  linkFrame = requestAnimationFrame(() => {
+    linkFrame = 0
+    measureLinks()
+  })
+}
 function refreshLinks(): void {
   void nextTick(() => {
-    window.setTimeout(measureLinks, 80)
+    window.setTimeout(scheduleLinks, 40)
+    window.setTimeout(scheduleLinks, 180)
   })
 }
 let resizeTimer: number | undefined
 function onResize(): void {
   if (resizeTimer) window.clearTimeout(resizeTimer)
-  resizeTimer = window.setTimeout(measureLinks, 120)
+  resizeTimer = window.setTimeout(scheduleLinks, 80)
 }
 
 /* ---------------------------------- 选择投标人 ---------------------------------- */
@@ -260,6 +275,8 @@ watch(pairIndex, (index) => {
   for (const side of [row.a, row.b, row.c]) if (side) void ensureContent(side.document_id)
   refreshLinks()
 })
+watch(compareRows, () => refreshLinks())
+watch(mode, (next) => { if (next === 'text') refreshLinks() })
 
 /* ---------------------------------- 属性对照 ---------------------------------- */
 
@@ -457,11 +474,21 @@ function onFullscreenChange(): void {
 onMounted(() => {
   document.addEventListener('fullscreenchange', onFullscreenChange)
   window.addEventListener('resize', onResize)
+  // capture 阶段监听所有面板滚动，滚动条拖动时连线也实时对齐
+  window.addEventListener('scroll', scheduleLinks, true)
+  if (typeof ResizeObserver !== 'undefined' && root.value) {
+    linkObserver = new ResizeObserver(scheduleLinks)
+    linkObserver.observe(root.value)
+  }
 })
 onBeforeUnmount(() => {
   document.removeEventListener('fullscreenchange', onFullscreenChange)
   window.removeEventListener('resize', onResize)
+  window.removeEventListener('scroll', scheduleLinks, true)
+  linkObserver?.disconnect()
+  linkObserver = null
   if (resizeTimer) window.clearTimeout(resizeTimer)
+  if (linkFrame) cancelAnimationFrame(linkFrame)
 })
 
 function switchMode(next: Mode): void {
@@ -625,9 +652,14 @@ const textFoot = computed(() => {
             </header>
             <div class="pane-body" data-text-pane>
               <div v-if="column.window.length" class="sheet">
+                <div class="sheet-meta">
+                  <span class="sheet-file">{{ column.side?.file_name ?? column.name }}</span>
+                  <span>{{ column.side?.page_no ? `原件第 ${column.side.page_no} 页` : '文档属性' }}</span>
+                </div>
                 <p v-for="(item, index) in column.window" :key="index" class="para" :class="item.hit ? 'hit' : ''">
                   {{ item.text }}
                 </p>
+                <div class="sheet-foot">{{ column.short }} · {{ column.side?.page_no ? `第 ${column.side.page_no} 页` : '文档属性' }}</div>
               </div>
               <p v-else class="para-missing">这家没有匹配到相近段落</p>
               <p v-if="column.side && contentFailed.has(column.side.document_id)" class="content-warning">
@@ -1255,23 +1287,52 @@ export default { name: 'CompareView' }
 }
 .sheet {
   min-height: 100%;
-  padding: 26px 30px;
+  padding: 28px 34px 22px;
   background: #fff;
-  border: 1px solid #e2e6eb;
-  box-shadow: 0 1px 2px rgba(23, 32, 46, 0.04);
+  border: 1px solid #d9dfe7;
+  box-shadow: 0 6px 20px rgba(23, 32, 46, 0.08);
+}
+.sheet-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 20px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #e6e9ee;
+  color: #7a8697;
+  font-size: 11px;
+}
+.sheet-file {
+  min-width: 0;
+  overflow: hidden;
+  color: #465365;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.sheet-foot {
+  margin-top: 22px;
+  padding-top: 10px;
+  border-top: 1px solid #eef1f5;
+  color: #96a1b1;
+  font-size: 11px;
+  text-align: center;
 }
 .para {
   margin: 0 0 12px;
   padding: 4px 8px;
   border-radius: 4px;
-  color: #2c3a50;
-  font-size: 13.5px;
-  line-height: 1.9;
+  color: #273449;
+  font-size: 14px;
+  line-height: 2;
+  text-align: justify;
 }
 .para.hit {
-  border: 1.5px dashed #c53a2c;
-  background: #fdf4f2;
+  border: 2px solid #c53a2c;
+  background: #fdf3f1;
   color: #17202e;
+  box-shadow: 0 0 0 3px rgba(197, 58, 44, 0.08);
 }
 .para.hit.navy {
   border-color: var(--primary);

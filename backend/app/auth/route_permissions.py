@@ -132,10 +132,13 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("GET", "/api/assistant/judgements", None),
     # ---- 规则库：看规则与命中要登录即可；停用、调强度要有规则维护权限 ----
     ("GET", "/api/rules", None),
+    ("GET", "/api/rules/templates", None),
+    ("POST", "/api/rules/templates/nl", RULE_MAINTAIN),
     ("PUT", "/api/rules/{code}", RULE_MAINTAIN),
     # ---- 知识库（契约 §3.6，知识组） ----
     ("GET", "/api/knowledge/collections", None),
     ("GET", "/api/knowledge/items", None),
+    ("POST", "/api/knowledge/company/import", RULE_MAINTAIN),
     ("POST", "/api/knowledge/items", RULE_MAINTAIN),
     ("DELETE", "/api/knowledge/items/{item_id}", RULE_MAINTAIN),
     ("GET", "/api/knowledge/items/{item_id}", None),
@@ -227,6 +230,7 @@ ROUTES: tuple[tuple[str, str, str | tuple[str, ...] | None], ...] = (
     ("DELETE", "/api/assistant/conversations/{conversation_id}", None),
     # 技能与 MCP 服务：改配置要管理员
     ("GET", "/api/assistant/skills", None),
+    ("POST", "/api/assistant/skills", USER_MANAGE),
     ("PUT", "/api/assistant/skills/{key}", USER_MANAGE),
     ("GET", "/api/assistant/mcp", None),
     ("POST", "/api/assistant/mcp", USER_MANAGE),

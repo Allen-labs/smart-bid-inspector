@@ -17,11 +17,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.workbench import _latest_runs
 from app.auth.access import project_ids_for
 from app.core import db
+from app.inspection import rule_templates as template_service
 from app.inspection.packs import default_pack_id
 from app.inspection.rules import MidRule, Rule, load_mid_config, load_pre_rules
 from app.knowledge import rules as rule_service
 from app.knowledge.models import KnowledgeItem
-from app.models import Finding
+from app.models import Finding, RuleTemplate
 
 router = APIRouter(prefix="/rules", tags=["rules"])
 
@@ -108,3 +109,64 @@ async def update_rule(code: str, body: RuleUpdate, request: Request, session: As
     await rule_service.update_by_code(session, code, enabled=body.enabled, strength=body.strength, user=_user(request))
     visible = await project_ids_for(session, _user(request))
     return next(item for item in await _library_view(session, visible, None) if item["code"] == code)
+
+
+# ---------- 规则模板 ----------
+
+
+class TemplateNLBody(BaseModel):
+    text: str = ""
+    name: str = ""
+
+
+@router.get("/templates")
+async def list_templates(session: AsyncSession = Depends(db.get_session)) -> dict:
+    rows = await template_service.list_templates(session)
+    await session.commit()
+    items = []
+    for row in rows:
+        enabled, strong = template_service.template_counts(row.rules or {})
+        items.append(
+            {
+                "id": row.id,
+                "name": row.name,
+                "description": row.description,
+                "builtin": row.builtin,
+                "rules": row.rules or {},
+                "enabled_count": enabled,
+                "strong_count": strong,
+                "updated_at": row.created_at.isoformat() if row.created_at else None,
+            }
+        )
+    return {"items": items, "total": len(items)}
+
+
+@router.post("/templates/nl", status_code=201)
+async def create_template_from_text(body: TemplateNLBody, request: Request, session: AsyncSession = Depends(db.get_session)) -> dict:
+    """用一段自然语言生成规则模板：智能解析关注的规则/类别、停用与强度，再保存为可选模板。"""
+    try:
+        parsed = template_service.parse_natural_template(body.text, body.name)
+    except ValueError as exc:
+        raise invalid(str(exc)) from None
+    import uuid
+
+    row = RuleTemplate(
+        id=uuid.uuid4().hex,
+        name=parsed["name"],
+        description=parsed["description"],
+        rules=parsed["rules"],
+        builtin=False,
+        created_by=getattr(_user(request), "username", None),
+    )
+    session.add(row)
+    await session.commit()
+    enabled, strong = template_service.template_counts(row.rules or {})
+    return {
+        "id": row.id,
+        "name": row.name,
+        "description": row.description,
+        "builtin": False,
+        "rules": row.rules,
+        "enabled_count": enabled,
+        "strong_count": strong,
+    }
