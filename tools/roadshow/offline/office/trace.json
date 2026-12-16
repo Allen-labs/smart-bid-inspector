@@ -1,0 +1,567 @@
+{
+  "run_id": "9af14e76832740b8a273aebf963e215e",
+  "stage": "mid",
+  "status": "succeeded",
+  "mode": "rule",
+  "mode_reason": "项目已关闭模型研判，本次逐条复核与项目归纳均未调用模型",
+  "rating": "疑似异常",
+  "rating_reason": "有 3 项独立事实并存，指向同一组投标人（上海坤元信息科技有限公司、上海鼎立电子设备有限公司、上海衡通办公设备有限公司、上海翼展数码科技有限公司）（主体关联 3 项），疑似协同，需逐项复核。另有约定特定中标、陪标因缺资料未核。",
+  "started_at": "2026-12-16T04:36:16.975292Z",
+  "finished_at": "2026-12-16T04:36:18.529951Z",
+  "links": [
+    {
+      "key": "materials",
+      "name": "材料与解析",
+      "status": "done",
+      "summary": "6 份材料，全部解析成功",
+      "count": 6
+    },
+    {
+      "key": "rules",
+      "name": "规则比对",
+      "status": "done",
+      "summary": "文档比对命中 1 条线索，外部事实命中 3 条",
+      "count": 1
+    },
+    {
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "summary": "企业关联 3 条、历史共同投标 0 条",
+      "count": 3
+    },
+    {
+      "key": "model",
+      "name": "智能研判",
+      "status": "skipped",
+      "summary": "模型调用 0 次，项目级研判未完成",
+      "count": 0
+    },
+    {
+      "key": "retrieval",
+      "name": "知识检索",
+      "status": "done",
+      "summary": "检索 2 次",
+      "count": 2
+    },
+    {
+      "key": "review",
+      "name": "人工复核",
+      "status": "pending",
+      "summary": "已复核 0 / 4 条，复核记录 0 条",
+      "count": 0
+    }
+  ],
+  "materials": [
+    {
+      "id": "70f5e5a2910b49ceaa5086bf411b4376",
+      "file_name": "投标文件-上海衡通办公设备有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "e4858492169b4c07b95833e78fff6c3f",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "992c9a01fcfb47feb90c780d9ef1c942",
+      "file_name": "招标文件.docx",
+      "role": "tender",
+      "role_name": "招标文件",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "295014158c4e4321b19861d22e2aa8d1",
+      "file_name": "投标文件-上海坤元信息科技有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "65e434c4e41a42e18b9f54a9c968949b",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "3162cba4dc7f4dc09ffde35bd2aa53a9",
+      "file_name": "投标文件-上海翼展数码科技有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "dd3eff5a33ea4e9daec6cf3fdcdd4aba",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "d4f956df68ca4a5f87c8fd687a703d5b",
+      "file_name": "评标打分表.xlsx",
+      "role": "evaluation",
+      "role_name": "评标打分表",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "5f5d01f72a1448e297a84ffb6d721715",
+      "file_name": "开标一览表.xlsx",
+      "role": "platform",
+      "role_name": "平台导出表",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "9c04b310887945058c8fd51861aaca86",
+      "file_name": "投标文件-上海鼎立电子设备有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "22d899648b2c4790928a1c1f7aec360c",
+      "parse_status": "parsed",
+      "page_count": 1
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "key": "parse",
+      "name": "解析投标文件",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.034018Z",
+      "finished_at": "2026-12-16T04:36:17.515484Z",
+      "duration_ms": 481,
+      "summary": "投标文件 4 份，解析成功 4 份，共 4 页"
+    },
+    {
+      "seq": 2,
+      "key": "extract",
+      "name": "提取文档属性、联系人与文本特征",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.518488Z",
+      "finished_at": "2026-12-16T04:36:17.709993Z",
+      "duration_ms": 191,
+      "summary": "4 家投标人，可比对段落 139 段，已排除招标模板 41 段"
+    },
+    {
+      "seq": 3,
+      "key": "compare",
+      "name": "多维比对",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.717993Z",
+      "finished_at": "2026-12-16T04:36:17.753586Z",
+      "duration_ms": 35,
+      "summary": "两两比对 6 对文件，命中线索 1 条"
+    },
+    {
+      "seq": 4,
+      "key": "scoring",
+      "name": "分析评标打分表",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.757118Z",
+      "finished_at": "2026-12-16T04:36:17.798067Z",
+      "duration_ms": 40,
+      "summary": "读取打分表 1 份，评分异常 0 处"
+    },
+    {
+      "seq": 5,
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.809070Z",
+      "finished_at": "2026-12-16T04:36:17.955598Z",
+      "duration_ms": 146,
+      "summary": "企业关联 3 条、历史共同投标 0 条"
+    },
+    {
+      "seq": 6,
+      "key": "judge",
+      "name": "智能研判",
+      "status": "skipped",
+      "started_at": "2026-12-16T04:36:17.960597Z",
+      "finished_at": "2026-12-16T04:36:17.967597Z",
+      "duration_ms": 7,
+      "summary": "未配置模型网关，本次只执行规则比对"
+    },
+    {
+      "seq": 7,
+      "key": "rate",
+      "name": "项目评级",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.974602Z",
+      "finished_at": "2026-12-16T04:36:17.979604Z",
+      "duration_ms": 5,
+      "summary": "项目风险等级 疑似异常；未核事项 2 条"
+    },
+    {
+      "seq": 8,
+      "key": "self_check",
+      "name": "输出前自查",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.019812Z",
+      "finished_at": "2026-12-16T04:36:18.074591Z",
+      "duration_ms": 54,
+      "summary": "核对 4 条线索能否回到原件，发现问题 0 处"
+    },
+    {
+      "seq": 9,
+      "key": "knowledge",
+      "name": "知识检索（按规则依据召回）",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.110588Z",
+      "finished_at": "2026-12-16T04:36:18.408539Z",
+      "duration_ms": 297,
+      "summary": ""
+    },
+    {
+      "seq": 10,
+      "key": "web_supplement",
+      "name": "公开信息补证（全网检索）",
+      "status": "skipped",
+      "started_at": "2026-12-16T04:36:18.414539Z",
+      "finished_at": "2026-12-16T04:36:18.423584Z",
+      "duration_ms": 9,
+      "summary": "项目为离线策略，跳过公开网页检索"
+    }
+  ],
+  "model": {
+    "judge": {
+      "status": "skipped",
+      "detail": {
+        "说明": "未配置模型网关，本次只执行规则比对"
+      }
+    },
+    "synthesis": {
+      "status": null,
+      "detail": null
+    },
+    "calls": [],
+    "call_count": 0,
+    "paused": 0
+  },
+  "retrieval": [
+    {
+      "kind": "retrieve",
+      "title": "知识检索",
+      "summary": "「《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）」命中 2 条法规原文",
+      "status": "ok",
+      "tool": "knowledge.recall",
+      "at": "2026-12-16T04:36:18+00:00",
+      "step": "知识检索（按规则依据召回）"
+    },
+    {
+      "kind": "retrieve",
+      "title": "知识检索",
+      "summary": "「《中华人民共和国招标投标法实施条例》第三十四条、《中华人民共和国政府采购法实施条」命中 3 条法规原文",
+      "status": "ok",
+      "tool": "knowledge.recall",
+      "at": "2026-12-16T04:36:18+00:00",
+      "step": "知识检索（按规则依据召回）"
+    }
+  ],
+  "clues": [
+    {
+      "id": "ea51b6b7ddf1432c80c7f34395632043",
+      "n": 2,
+      "rule_id": "B6-01",
+      "category_name": "股东关联",
+      "title": "同一股东、同一实际控制人：上海鼎立电子设备有限公司与上海坤元信息科技有限公司",
+      "grade": "重点核查",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "上海鼎立电子设备有限公司与上海坤元信息科技有限公司的同一股东、同一实际控制人相同（周某）。",
+      "other_explanations": "同一集团下的成员企业分别投标并不当然违规；关联关系本身不等于串通，需结合本次投标行为判断。 未经模型研判，以上为规则结论。",
+      "suggestion": "核对两家本次投标的报价、编制人与方案有无协同；必要时请两家说明关联关系，以及是否属同一集团成员企业投标。",
+      "basis": "《中华人民共和国招标投标法实施条例》第三十四条、《中华人民共和国政府采购法实施条例》第十八条、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "external:22d899648b2c4790928a1c1f7aec360c:65e434c4e41a42e18b9f54a9c968949b:control",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海鼎立电子设备有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "同一股东：周某；同一实际控制人：周某"
+        },
+        {
+          "document_id": "external:22d899648b2c4790928a1c1f7aec360c:65e434c4e41a42e18b9f54a9c968949b:control",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海坤元信息科技有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "同一股东：周某；同一实际控制人：周某"
+        }
+      ]
+    },
+    {
+      "id": "85d0b81ce39f4068be8514586996b860",
+      "n": 3,
+      "rule_id": "B6-01",
+      "category_name": "股东关联",
+      "title": "联系电话相同：上海鼎立电子设备有限公司与上海坤元信息科技有限公司",
+      "grade": "疑似异常",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "上海鼎立电子设备有限公司与上海坤元信息科技有限公司登记的电话相同（021-58881001）。",
+      "other_explanations": "代理记账、工商代办机构共用电话，或集中登记地（园区托管地址）都会造成相同，不必然是关联企业。 未经模型研判，以上为规则结论。",
+      "suggestion": "核实这个电话的归属：是投标人自己的，还是代办机构、集中登记地的；再查两家人员与账户有无往来。",
+      "basis": "《中华人民共和国招标投标法实施条例》第三十四条、《中华人民共和国政府采购法实施条例》第十八条、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "external:22d899648b2c4790928a1c1f7aec360c:65e434c4e41a42e18b9f54a9c968949b:phone",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海鼎立电子设备有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "同一联系电话：021-58881001"
+        },
+        {
+          "document_id": "external:22d899648b2c4790928a1c1f7aec360c:65e434c4e41a42e18b9f54a9c968949b:phone",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海坤元信息科技有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "同一联系电话：021-58881001"
+        }
+      ]
+    },
+    {
+      "id": "05e05f76f03448a599850a74da2a02b3",
+      "n": 1,
+      "rule_id": "B3-08",
+      "category_name": "文件异常一致",
+      "title": "报价离散度过低（4 家）",
+      "grade": "一般关注",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "",
+      "other_explanations": "工程定额计价、甲供材占比高、或按招标文件给定公式报价时，各家总价也可能很接近；本条只提示离散度异常，需要分项单价佐证。 未经模型研判，以上为规则结论。",
+      "suggestion": "核对各家分项单价是否也高度一致；若分项也几乎相同，再结合文档属性与联系人判断是否同一方编制。",
+      "basis": "《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "5f5d01f72a1448e297a84ffb6d721715",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海坤元信息科技有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海坤元信息科技有限公司 投标报价 17,920,000 元"
+        },
+        {
+          "document_id": "5f5d01f72a1448e297a84ffb6d721715",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海鼎立电子设备有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海鼎立电子设备有限公司 投标报价 18,065,000 元"
+        },
+        {
+          "document_id": "5f5d01f72a1448e297a84ffb6d721715",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海衡通办公设备有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海衡通办公设备有限公司 投标报价 18,150,000 元"
+        },
+        {
+          "document_id": "5f5d01f72a1448e297a84ffb6d721715",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海翼展数码科技有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海翼展数码科技有限公司 投标报价 18,340,000 元"
+        }
+      ]
+    },
+    {
+      "id": "981e37f9f8444fc98b8089b086383733",
+      "n": 4,
+      "rule_id": "B6-01",
+      "category_name": "股东关联",
+      "title": "注册地址相同：上海鼎立电子设备有限公司与上海衡通办公设备有限公司",
+      "grade": "疑似异常",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "上海鼎立电子设备有限公司与上海衡通办公设备有限公司登记的地址相同（上海市徐汇区宜山路 700 号 3 幢 502 室）。",
+      "other_explanations": "代理记账、工商代办机构共用电话，或集中登记地（园区托管地址）都会造成相同，不必然是关联企业。 未经模型研判，以上为规则结论。",
+      "suggestion": "核实这个地址的归属：是投标人自己的，还是代办机构、集中登记地的；再查两家人员与账户有无往来。",
+      "basis": "《中华人民共和国招标投标法实施条例》第三十四条、《中华人民共和国政府采购法实施条例》第十八条、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "external:22d899648b2c4790928a1c1f7aec360c:e4858492169b4c07b95833e78fff6c3f:address",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海鼎立电子设备有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "同一注册地址：上海市徐汇区宜山路 700 号 3 幢 502 室"
+        },
+        {
+          "document_id": "external:22d899648b2c4790928a1c1f7aec360c:e4858492169b4c07b95833e78fff6c3f:address",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海衡通办公设备有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "同一注册地址：上海市徐汇区宜山路 700 号 3 幢 502 室"
+        }
+      ]
+    }
+  ],
+  "judgement": {
+    "available": false,
+    "reason": "未配置模型网关，本次只做了规则分析，没有项目级研判",
+    "headline": "有 3 项独立事实并存，指向同一组投标人（上海坤元信息科技有限公司、上海鼎立电子设备有限公司、上海衡通办公设备有限公司、上海翼展数码科技有限公司）（主体关联 3 项），疑似协同，需逐项复核。另有约定特定中标、陪标因缺资料未核。",
+    "points": [],
+    "groups": [],
+    "next_steps": [
+      "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "缺历史投标记录：需导入各投标人的历史共同投标项目"
+    ],
+    "search_suggestions": [],
+    "stage": "mid",
+    "clues": [
+      {
+        "n": 1,
+        "rule_id": "B3-08",
+        "title": "报价离散度过低（4 家）",
+        "grade": "一般关注",
+        "parties": [
+          "上海坤元信息科技有限公司",
+          "上海鼎立电子设备有限公司",
+          "上海衡通办公设备有限公司",
+          "上海翼展数码科技有限公司"
+        ],
+        "fact": "4 家投标人的报价都在 17,920,000 元至 18,340,000 元之间，变异系数只有 0.84%，报价集中得不寻常。",
+        "finding_id": "05e05f76f03448a599850a74da2a02b3"
+      },
+      {
+        "n": 2,
+        "rule_id": "B6-01",
+        "title": "同一股东、同一实际控制人：上海鼎立电子设备有限公司与上海坤元信息科技有限公司",
+        "grade": "重点核查",
+        "parties": [
+          "上海鼎立电子设备有限公司",
+          "上海坤元信息科技有限公司"
+        ],
+        "fact": "上海鼎立电子设备有限公司与上海坤元信息科技有限公司的同一股东、同一实际控制人相同（周某）。",
+        "finding_id": "ea51b6b7ddf1432c80c7f34395632043"
+      },
+      {
+        "n": 3,
+        "rule_id": "B6-01",
+        "title": "联系电话相同：上海鼎立电子设备有限公司与上海坤元信息科技有限公司",
+        "grade": "疑似异常",
+        "parties": [
+          "上海鼎立电子设备有限公司",
+          "上海坤元信息科技有限公司"
+        ],
+        "fact": "上海鼎立电子设备有限公司与上海坤元信息科技有限公司登记的电话相同（021-58881001）。",
+        "finding_id": "85d0b81ce39f4068be8514586996b860"
+      },
+      {
+        "n": 4,
+        "rule_id": "B6-01",
+        "title": "注册地址相同：上海鼎立电子设备有限公司与上海衡通办公设备有限公司",
+        "grade": "疑似异常",
+        "parties": [
+          "上海鼎立电子设备有限公司",
+          "上海衡通办公设备有限公司"
+        ],
+        "fact": "上海鼎立电子设备有限公司与上海衡通办公设备有限公司登记的地址相同（上海市徐汇区宜山路 700 号 3 幢 502 室）。",
+        "finding_id": "981e37f9f8444fc98b8089b086383733"
+      }
+    ],
+    "model": null,
+    "latency_ms": 0,
+    "dropped": 0
+  },
+  "coverage": [
+    {
+      "category": "B1",
+      "name": "同人编制",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B2",
+      "name": "联系人一致",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B3",
+      "name": "文件异常一致",
+      "status": "已核",
+      "missing": "",
+      "findings": 1,
+      "statutory": true
+    },
+    {
+      "category": "B4",
+      "name": "文件相互混装",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B5",
+      "name": "评标打分异常",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": false
+    },
+    {
+      "category": "B6",
+      "name": "股东关联",
+      "status": "已核",
+      "missing": "",
+      "findings": 3,
+      "statutory": true
+    },
+    {
+      "category": "B7",
+      "name": "约定特定中标",
+      "status": "未核",
+      "missing": "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B8",
+      "name": "陪标",
+      "status": "未核",
+      "missing": "缺历史投标记录：需导入各投标人的历史共同投标项目",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B10",
+      "name": "保证金同源",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    }
+  ],
+  "rule_state": {
+    "disabled": [],
+    "strength": []
+  },
+  "reviews": {
+    "total": 0,
+    "accept": 0,
+    "reject": 0,
+    "regrade": 0
+  }
+}

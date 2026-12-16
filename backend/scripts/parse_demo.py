@@ -1,7 +1,7 @@
 """解析与要求抽取的冒烟演示：拿真实样本跑一遍，看抽到什么。
 
 用法：
-    python scripts/parse_demo.py [样本目录]
+    python backend/scripts/parse_demo.py [样本目录]
 """
 
 from __future__ import annotations
@@ -19,7 +19,7 @@ from app.pipeline.requirements import Lexicon, extract  # noqa: E402
 
 REPO = BACKEND.parent
 # 样本目录：工程外的原始材料目录（招标文件、投标文件）
-SAMPLES = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO.parent
+SAMPLES = Path(sys.argv[1]) if len(sys.argv) > 1 else REPO / "testdata" / "roadshow" / "01-lighting-collusion"
 PACK = REPO / "packs" / "lighting-maintenance" / "lexicon" / "requirements.yaml"
 
 

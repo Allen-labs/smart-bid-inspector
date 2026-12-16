@@ -24,7 +24,7 @@ real_bid_sections），抽不到时退回内置条款，构建离线可跑、不
    验证系统能把"应然相似"排除掉，不制造假阳性。
 
 用法：python testdata/build_demo_projects.py
-输出：testdata/demo/<slug>/ 下的全部素材 + project.yaml（清单与预期结论）
+输出：testdata/roadshow/<slug>/ 下的全部素材 + project.yaml（清单与预期结论）
 """
 
 from __future__ import annotations
@@ -41,7 +41,7 @@ from docx.shared import Pt
 from openpyxl import Workbook
 
 HERE = Path(__file__).resolve().parent
-OUT = HERE / "demo"
+OUT = HERE / "roadshow"
 
 # ---------------------------------------------------------------- 通用工具
 

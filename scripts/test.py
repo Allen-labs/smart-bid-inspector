@@ -7,7 +7,10 @@ from __future__ import annotations
 
 import sys
 
-from _launcher import BACKEND, FRONTEND, ensure_backend_env, npm_executable, node_executable, run
+from _launcher import BACKEND, FRONTEND, ensure_backend_env, node_executable, npm_executable, run
+
+CHECK_COPY = str(BACKEND / "scripts" / "check_copy.py")
+CHECK_TEMPLATE_REFS = str(BACKEND / "scripts" / "check_template_refs.py")
 
 
 def main() -> int:
@@ -16,8 +19,8 @@ def main() -> int:
     for command in (
         [python, "-m", "ruff", "check", "app", "scripts", "tests"],
         [python, "-m", "pytest", "-q"],
-        [python, "scripts/check_copy.py"],  # 用语检查：禁用词、裸规则编号、英文技术词
-        [python, "scripts/check_template_refs.py"],  # 模板引用：字符串引用在生产构建下绑不上
+        [python, CHECK_COPY],  # 用语检查：禁用词、裸规则编号、英文技术词
+        [python, CHECK_TEMPLATE_REFS],  # 模板引用：字符串引用在生产构建下绑不上
     ):
         failed |= run(command, BACKEND)
     npm = npm_executable()

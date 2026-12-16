@@ -1,4 +1,4 @@
-"""把 testdata/demo 下的演示项目装进运行中的环境，并跑出分析结果。
+"""把 testdata/roadshow 下的代表性项目装进运行中的环境，并跑出分析结果。
 
 用法（先登录拿到 Cookie，或给用户名密码）：
 
@@ -30,7 +30,7 @@ from pathlib import Path
 
 import yaml
 
-DEMO_DIR = Path(__file__).resolve().parent / "demo"
+DEMO_DIR = Path(__file__).resolve().parent / "roadshow"
 TERMINAL = {"succeeded", "failed", "cancelled"}
 
 

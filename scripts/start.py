@@ -15,7 +15,7 @@ import sys
 import threading
 import webbrowser
 
-from _launcher import BACKEND, DEFAULT_PORT, FRONTEND, ensure_backend_env
+from _launcher import BACKEND, DEFAULT_PORT, ensure_backend_env
 
 
 def self_check(port: int) -> list[str]:

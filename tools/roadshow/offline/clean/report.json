@@ -1,0 +1,18 @@
+{
+  "run_id": "41569edce5704a3bb5da50315fcd496c",
+  "status": "verified",
+  "project_name": "某中学教学楼维修改造工程",
+  "finding_count": 0,
+  "bidder_count": 4,
+  "rating": "未发现异常",
+  "rating_reason": "仅依据已上传的材料，同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源这几项没有发现线索（6/9 项已核）；股东关联、约定特定中标、陪标因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。",
+  "association_group_count": 0,
+  "pending_review_count": 0,
+  "unanalysed_count": 3,
+  "unanalysed": [
+    "股东关联",
+    "约定特定中标",
+    "陪标"
+  ],
+  "feature_counts": {}
+}

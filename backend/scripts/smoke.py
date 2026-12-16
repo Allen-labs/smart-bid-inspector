@@ -4,8 +4,8 @@
 跑完会把它建的项目删掉，不留数据。
 
 用法：
-    python scripts/smoke.py --samples <样本目录>            # 默认后端 http://127.0.0.1:8765
-    python scripts/smoke.py --samples <样本目录> --keep     # 跑完不删，留着在界面上看
+    python backend/scripts/smoke.py --samples <样本目录>            # 默认后端 http://127.0.0.1:8765
+    python backend/scripts/smoke.py --samples <样本目录> --keep     # 跑完不删，留着在界面上看
 
 装了登录体系后所有 /api 接口都要带 Cookie：脚本先用演示管理员登录（系统尚未初始化时先 setup），
 账号密码可以用 --username / --password 覆盖。

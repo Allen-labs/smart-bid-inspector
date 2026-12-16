@@ -1,7 +1,7 @@
 """用带标准答案的测试样本跑一遍审查，逐条对照答案：命中、漏报、误报。
 
 用法（后端已启动）：
-    python scripts/check_testdata.py [--base-url http://127.0.0.1:8765] [--keep]
+    python backend/scripts/check_testdata.py [--base-url http://127.0.0.1:8765] [--keep]
 """
 
 from __future__ import annotations

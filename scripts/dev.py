@@ -10,7 +10,7 @@ import signal
 import subprocess
 import sys
 
-from _launcher import BACKEND, FRONTEND, ensure_backend_env, npm_executable, node_executable
+from _launcher import BACKEND, FRONTEND, ensure_backend_env, node_executable, npm_executable
 
 
 def main() -> int:

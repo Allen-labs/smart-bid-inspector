@@ -5,6 +5,7 @@
 node_modules/
 frontend/dist/
 backend/.venv/
+.vite/
 __pycache__/
 *.pyc
 .pytest_cache/
@@ -12,6 +13,8 @@ __pycache__/
 # 密钥与本地配置
 .env
 config/llm.probe.json
-# 冻结目录已在仓库；压缩包按需本地生成，不在 Git 里重复存一份
-docs/慧眼识标-演示包-路演冻结版.zip
+# 生成型发布物不进入 Git，只保留 release/README.md
+/release/*
+!/release/README.md
+testdata/roadshow/install-report.json
 

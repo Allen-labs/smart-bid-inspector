@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import sys
 
-from _launcher import FRONTEND, npm_executable, node_executable, run
+from _launcher import FRONTEND, node_executable, npm_executable, run
 
 
 def main() -> int:

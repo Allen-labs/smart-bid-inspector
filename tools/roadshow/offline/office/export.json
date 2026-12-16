@@ -1,0 +1,11 @@
+{
+  "run_id": "9af14e76832740b8a273aebf963e215e",
+  "status": "verified",
+  "artifacts": [
+    {
+      "path": "office/风险分析报告.pdf",
+      "artifact_type": "pdf",
+      "sha256": "0948af54bbc3d6254099aae6ee43e86e2c41482615c31c83f5484a7a6d9534e8"
+    }
+  ]
+}

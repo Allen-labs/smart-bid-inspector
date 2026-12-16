@@ -1,0 +1,803 @@
+{
+  "product": {
+    "name": "慧眼识标",
+    "subtitle": "招投标围标串标智能风险分析系统",
+    "organization": "上海仪电",
+    "presentation_date": "2026 年 12 月",
+    "version": "commercial-roadshow-v3",
+    "source_branch": "upgrade/commercial-roadshow-v3"
+  },
+  "verified_at": "2026-12-16T05:09:14.361987+00:00",
+  "primary_case_id": "lighting",
+  "inventory": {
+    "capabilities": [
+      {
+        "key": "rules",
+        "name": "规则库",
+        "fact": "55 条登记 · 54 自动 + 1 人工",
+        "detail": "标前 35、标中 20；B7 仅人工核验，不反推",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "key": "knowledge",
+        "name": "知识库",
+        "fact": "19 部法规 · 115 条原文",
+        "detail": "按指定法规及条款精确召回，不以相似结果凑数",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "key": "graph",
+        "name": "实体图谱",
+        "fact": "股权、人员与地址",
+        "detail": "依赖企业快照或已核验外部事实",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "key": "agent",
+        "name": "智能体",
+        "fact": "逐条意见与引文校验",
+        "detail": "主案例 12 条真实模型意见均通过逐字校验",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "key": "web",
+        "name": "全网检索",
+        "fact": "公开网页候选（未核实）",
+        "detail": "依赖检索源；离线零请求，不参与评级",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "key": "trace",
+        "name": "全链路留痕",
+        "fact": "11 个 RunStep · 六环追踪",
+        "detail": "解析、规则、模型、检索、定级与复核可追踪",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      }
+    ],
+    "pipeline": [
+      {
+        "name": "材料解析",
+        "detail": "9 种扩展名，保留页码、文档属性与原文",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "规则比对",
+        "detail": "54 条自动执行；B7 仅人工核验",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "外部事实",
+        "detail": "企业快照与历史记录，依赖已核实数据",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "逐条意见",
+        "detail": "模型引文逐字校验后才进入融合",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "判定表定级",
+        "detail": "模型不直接决定项目风险等级",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "输出前自查",
+        "detail": "核对线索、双方出处和摘要一致性",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "知识召回",
+        "detail": "精确匹配法规名称与条款，无匹配不冒充命中",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "公开网页候选",
+        "detail": "可选；只作未核实候选，不参与评级",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "项目归纳",
+        "detail": "按稳定 Finding ID 关联摘要与清单",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "人工复核",
+        "detail": "复核理由、人员、时间与历史记录",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      }
+    ],
+    "conflict_policy": [
+      {
+        "name": "升级",
+        "detail": "模型不能凭空升级；新发现只进入待核实",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "引文",
+        "detail": "空引用、错编号、篡改均不采用模型意见",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "定级",
+        "detail": "等级由判定表计算，模型不直接给项目定级",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "缺资料",
+        "detail": "如实标未分析，不把未知写成正常",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "公开候选",
+        "detail": "未经人工确认不得转为 ExternalFact",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      }
+    ],
+    "deployment": [
+      {
+        "name": "应用架构",
+        "detail": "Vue 3 + FastAPI，前后端同源交付",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "数据与图",
+        "detail": "PostgreSQL / pgvector / Kuzu，运行状态可检查",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "部署验收",
+        "detail": "生产认证态与公开检索源状态需独立验证",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "export"
+      }
+    ],
+    "security": [
+      {
+        "name": "凭据",
+        "detail": "密钥仅走环境配置，不进入证据、日志或 PPT",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "export"
+      },
+      {
+        "name": "模拟事实",
+        "detail": "demo 事实不进入 B6/B8、实体图、缓存或评级",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "公开候选",
+        "detail": "只保存未核实候选，未经确认不写 ExternalFact",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "原件权限",
+        "detail": "受保护页面与导出执行权限和复核控制",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "export"
+      }
+    ],
+    "comparison": [
+      {
+        "dimension": "判定依据",
+        "generic_agent": "模型自由生成",
+        "system": "规则先行，模型意见经引文校验",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "dimension": "风险定级",
+        "generic_agent": "模型一次给出",
+        "system": "判定表计算，模型不直接定级",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "dimension": "证据回查",
+        "generic_agent": "引用可能不可回查",
+        "system": "Finding ID + 页码原文 + 输入哈希",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "report"
+      },
+      {
+        "dimension": "缺资料",
+        "generic_agent": "可能被当成没问题",
+        "system": "如实标未分析并保留补料入口",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "report"
+      }
+    ],
+    "boundaries": [
+      {
+        "name": "认定边界",
+        "detail": "线索不替代招标人与监管部门认定",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "report"
+      },
+      {
+        "name": "外部事实",
+        "detail": "依赖企业快照或已核验历史记录",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "公开检索",
+        "detail": "仅未核实候选；依赖检索源与人工确认",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      },
+      {
+        "name": "扫描件",
+        "detail": "OCR 页数与识别质量需人工复核",
+        "state": "dependency",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      }
+    ],
+    "planned_items": [
+      {
+        "name": "权威登记接入",
+        "detail": "在线接入权威企业登记与更完整历史投标数据",
+        "state": "planned"
+      },
+      {
+        "name": "行业规则包",
+        "detail": "扩展行业与地方规则、标准和案例内容",
+        "state": "planned"
+      },
+      {
+        "name": "B7 自动识别（规划）",
+        "detail": "取得直接约定证据后实现 B7 自动识别",
+        "state": "planned"
+      }
+    ],
+    "report_outputs": [
+      {
+        "name": "网页报告",
+        "detail": "摘要、分类线索、关系、未分析事项与复核记录",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "report"
+      },
+      {
+        "name": "Word 报告",
+        "detail": "可编辑正式文书，引用与 Finding ID 一致",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "export"
+      },
+      {
+        "name": "Excel 清单",
+        "detail": "分类线索与复核工作表，可筛选继续处理",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "export"
+      },
+      {
+        "name": "PDF 报告",
+        "detail": "A4 固化版，已检查文件签名与 Content-Type",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "export"
+      }
+    ],
+    "environment": [
+      {
+        "name": "数据性质",
+        "version": "构造材料",
+        "detail": "虚构材料上的真实系统运行，不是客户生产案例",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "主案例",
+        "version": "rule+model",
+        "detail": "真实模型；12 条引文通过、3 条未送模型",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "name": "其他案例",
+        "version": "rule",
+        "detail": "纯规则模式，不宣称四组都调用真实模型",
+        "state": "current",
+        "source_case_id": "office",
+        "source_kind": "run"
+      },
+      {
+        "name": "公开检索",
+        "version": "offline",
+        "detail": "本批项目离线，未发起公开网页请求",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "trace"
+      }
+    ],
+    "fusion_matrix": [
+      {
+        "rule_grade": "重点核查",
+        "model_opinion": "支持",
+        "fusion_result": "重点核查",
+        "handling": "引文通过后保留规则等级",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "rule_grade": "重点核查",
+        "model_opinion": "削弱",
+        "fusion_result": "只降一级",
+        "handling": "强规则被反对只降一级并留痕，不直接否决",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "rule_grade": "一般关注",
+        "model_opinion": "不足以判断",
+        "fusion_result": "一般关注",
+        "handling": "模型不升级，转人工核实",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      },
+      {
+        "rule_grade": "任意",
+        "model_opinion": "引文无效",
+        "fusion_result": "不采用模型意见",
+        "handling": "空、错、篡改均不得改变等级",
+        "state": "current",
+        "source_case_id": "lighting",
+        "source_kind": "run"
+      }
+    ],
+    "rules": {
+      "state": "current",
+      "pre": 35,
+      "mid": 20,
+      "total": 55,
+      "automatic": 54,
+      "manual": 1,
+      "version": "commercial-roadshow-v3",
+      "details": [
+        {
+          "code": "B1-01",
+          "name": "文档作者或最后保存者相同",
+          "basis": "投标文件属性与法定情形"
+        },
+        {
+          "code": "B7-01",
+          "name": "约定特定中标",
+          "basis": "manual_only：需要直接约定材料"
+        }
+      ],
+      "source_case_id": "lighting",
+      "source_kind": "run"
+    },
+    "formats": {
+      "state": "current",
+      "items": [
+        "PDF",
+        "DOCX",
+        "XLSX",
+        "CSV",
+        "TXT",
+        "MD",
+        "HTML",
+        "HTM",
+        "JSON"
+      ],
+      "source_case_id": "lighting",
+      "source_kind": "run"
+    },
+    "knowledge": {
+      "state": "current",
+      "regulations": 19,
+      "articles": 115,
+      "note": "指定法规及条款精确召回",
+      "details": [
+        {
+          "title": "政府采购货物和服务招标投标管理办法",
+          "status": "已发布原文"
+        }
+      ],
+      "source_case_id": "lighting",
+      "source_kind": "run"
+    },
+    "performance": {
+      "state": "current",
+      "conditions": {
+        "环境": "本机 1440×900，5 轮",
+        "数据": "四组构造材料",
+        "公开检索": "离线",
+        "口径": "首个主要内容呈现，p50 / p95"
+      },
+      "measurements": [
+        {
+          "metric": "总览首个内容呈现（热）",
+          "value": 666,
+          "unit": "ms",
+          "condition": "本机 1440×900，5 轮，热缓存"
+        },
+        {
+          "metric": "分析首个内容呈现（热）",
+          "value": 660,
+          "unit": "ms",
+          "condition": "本机 1440×900，5 轮，热缓存"
+        },
+        {
+          "metric": "报告首个内容呈现（热）",
+          "value": 519,
+          "unit": "ms",
+          "condition": "本机 1440×900，5 轮，热缓存"
+        },
+        {
+          "metric": "对照首个内容呈现（热）",
+          "value": 474,
+          "unit": "ms",
+          "condition": "本机 1440×900，5 轮，热缓存"
+        },
+        {
+          "metric": "分析首个内容呈现（冷）",
+          "value": 1365,
+          "unit": "ms",
+          "condition": "本机 1440×900，首轮清缓存"
+        },
+        {
+          "metric": "报告首个内容呈现（冷）",
+          "value": 1424,
+          "unit": "ms",
+          "condition": "本机 1440×900，首轮清缓存"
+        }
+      ],
+      "summary": "本机热路径 p95 为 474–666ms；冷路径单独记录。不是生产环境或全文件处理性能认证。",
+      "source_case_id": "lighting",
+      "source_kind": "export"
+    }
+  },
+  "screenshots": {
+    "overview": {
+      "path": "screenshots/overview-1440x900.png",
+      "page": "总览",
+      "captured_at": "2026-12-16T04:43:31.106851+00:00",
+      "slide_ids": [
+        "S02"
+      ]
+    },
+    "analysis": {
+      "path": "screenshots/analysis-1440x900.png",
+      "page": "主案例分析",
+      "captured_at": "2026-12-16T04:43:33.822701+00:00",
+      "slide_ids": [
+        "S05",
+        "S06"
+      ],
+      "case_id": "lighting",
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8"
+    },
+    "comparison": {
+      "path": "screenshots/compare-1440x900.png",
+      "page": "文本对照",
+      "captured_at": "2026-12-16T04:43:39.205913+00:00",
+      "slide_ids": [
+        "S06"
+      ],
+      "case_id": "lighting",
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8"
+    },
+    "report": {
+      "path": "screenshots/report-1440x900.png",
+      "page": "风险分析报告",
+      "captured_at": "2026-12-16T04:43:36.499614+00:00",
+      "slide_ids": [
+        "S09"
+      ],
+      "case_id": "lighting",
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8"
+    },
+    "knowledge": {
+      "path": "screenshots/knowledge-1440x900.png",
+      "page": "知识库",
+      "captured_at": "2026-12-16T04:43:41.908683+00:00",
+      "slide_ids": [
+        "S03",
+        "A05"
+      ],
+      "case_id": "lighting",
+      "run_id": "2e056e06fdeb49f28c4a881622fd6ee8"
+    },
+    "login": {
+      "path": "screenshots/login-1440x900.png",
+      "page": "登录页（未登录）",
+      "captured_at": "2026-12-16T04:43:21.739764+00:00",
+      "slide_ids": [
+        "S07"
+      ]
+    },
+    "office": {
+      "path": "screenshots/office-1440x900.png",
+      "page": "办公终端分析",
+      "captured_at": "2026-12-16T04:43:44.638293+00:00",
+      "slide_ids": [
+        "S11",
+        "A03"
+      ],
+      "case_id": "office",
+      "run_id": "9af14e76832740b8a273aebf963e215e"
+    },
+    "property": {
+      "path": "screenshots/property-1440x900.png",
+      "page": "园区物业分析",
+      "captured_at": "2026-12-16T04:43:47.339146+00:00",
+      "slide_ids": [
+        "S11",
+        "A03"
+      ],
+      "case_id": "property",
+      "run_id": "7f00653d04364944bae7b9d269efd816"
+    },
+    "clean": {
+      "path": "screenshots/clean-1440x900.png",
+      "page": "教学楼维修分析",
+      "captured_at": "2026-12-16T04:43:50.061601+00:00",
+      "slide_ids": [
+        "S11",
+        "A04"
+      ],
+      "case_id": "clean",
+      "run_id": "41569edce5704a3bb5da50315fcd496c"
+    }
+  },
+  "cases": [
+    {
+      "case_id": "lighting",
+      "name": "照明养护",
+      "run": "lighting/run.json",
+      "report": "lighting/report.json",
+      "trace": "lighting/trace.json",
+      "export": "lighting/export.json",
+      "inputs": [
+        {
+          "path": "lighting/inputs/project.yaml",
+          "role": "yaml"
+        },
+        {
+          "path": "lighting/inputs/开标一览表.xlsx",
+          "role": "xlsx"
+        },
+        {
+          "path": "lighting/inputs/投标文件-上海己未照明设备有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "lighting/inputs/投标文件-上海戊申市政养护有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "lighting/inputs/投标文件-上海昶垣照明工程有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "lighting/inputs/投标文件-上海澜奕电气设备有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "lighting/inputs/投标文件-上海珩屿光电科技有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "lighting/inputs/招标文件.docx",
+          "role": "docx"
+        },
+        {
+          "path": "lighting/inputs/评标打分表.xlsx",
+          "role": "xlsx"
+        }
+      ],
+      "key_finding_ids": [
+        "e452693b606f4e3295db9038abe77d14"
+      ]
+    },
+    {
+      "case_id": "office",
+      "name": "办公终端",
+      "run": "office/run.json",
+      "report": "office/report.json",
+      "trace": "office/trace.json",
+      "export": "office/export.json",
+      "inputs": [
+        {
+          "path": "office/inputs/project.yaml",
+          "role": "yaml"
+        },
+        {
+          "path": "office/inputs/企业信息快照.csv",
+          "role": "csv"
+        },
+        {
+          "path": "office/inputs/开标一览表.xlsx",
+          "role": "xlsx"
+        },
+        {
+          "path": "office/inputs/投标文件-上海坤元信息科技有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "office/inputs/投标文件-上海翼展数码科技有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "office/inputs/投标文件-上海衡通办公设备有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "office/inputs/投标文件-上海鼎立电子设备有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "office/inputs/招标文件.docx",
+          "role": "docx"
+        },
+        {
+          "path": "office/inputs/评标打分表.xlsx",
+          "role": "xlsx"
+        }
+      ],
+      "key_finding_ids": [
+        "ea51b6b7ddf1432c80c7f34395632043"
+      ]
+    },
+    {
+      "case_id": "property",
+      "name": "园区物业",
+      "run": "property/run.json",
+      "report": "property/report.json",
+      "trace": "property/trace.json",
+      "export": "property/export.json",
+      "inputs": [
+        {
+          "path": "property/inputs/project.yaml",
+          "role": "yaml"
+        },
+        {
+          "path": "property/inputs/企业信息快照.csv",
+          "role": "csv"
+        },
+        {
+          "path": "property/inputs/开标一览表.xlsx",
+          "role": "xlsx"
+        },
+        {
+          "path": "property/inputs/投标文件-上海嘉禾物业服务有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "property/inputs/投标文件-上海安泰物业管理有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "property/inputs/投标文件-上海恒信后勤服务有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "property/inputs/投标文件-上海瑞和设施管理有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "property/inputs/招标文件.docx",
+          "role": "docx"
+        },
+        {
+          "path": "property/inputs/评标打分表.xlsx",
+          "role": "xlsx"
+        }
+      ],
+      "key_finding_ids": [
+        "c5efbbc3183e4117872971e8f453fa3f"
+      ]
+    },
+    {
+      "case_id": "clean",
+      "name": "教学楼维修",
+      "run": "clean/run.json",
+      "report": "clean/report.json",
+      "trace": "clean/trace.json",
+      "export": "clean/export.json",
+      "inputs": [
+        {
+          "path": "clean/inputs/project.yaml",
+          "role": "yaml"
+        },
+        {
+          "path": "clean/inputs/开标一览表.xlsx",
+          "role": "xlsx"
+        },
+        {
+          "path": "clean/inputs/投标文件-上海华宇建筑安装有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "clean/inputs/投标文件-上海同泰建设发展有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "clean/inputs/投标文件-上海建工装饰工程有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "clean/inputs/投标文件-上海明筑建筑工程有限公司.docx",
+          "role": "docx"
+        },
+        {
+          "path": "clean/inputs/招标文件.docx",
+          "role": "docx"
+        },
+        {
+          "path": "clean/inputs/评标打分表.xlsx",
+          "role": "xlsx"
+        }
+      ],
+      "key_finding_ids": []
+    }
+  ]
+}

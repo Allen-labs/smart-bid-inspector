@@ -1,0 +1,21 @@
+{
+  "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+  "status": "verified",
+  "artifacts": [
+    {
+      "path": "lighting/风险分析报告.docx",
+      "artifact_type": "docx",
+      "sha256": "b9196ce4b09fc6a2fd728d880baa4e6dfa92e54257d124889e187dbbacca9212"
+    },
+    {
+      "path": "lighting/风险分析报告.xlsx",
+      "artifact_type": "xlsx",
+      "sha256": "15a108e5e54dcc9ef33c52dc40c6cbfb06b97f9e80d17e33bdd2473b87871e7a"
+    },
+    {
+      "path": "lighting/风险分析报告.pdf",
+      "artifact_type": "pdf",
+      "sha256": "af55fff4fcbe4497560e9adb97e638d875716c51053e4ff9240182e8daf377a9"
+    }
+  ]
+}

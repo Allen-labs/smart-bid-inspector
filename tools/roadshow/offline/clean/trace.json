@@ -1,0 +1,350 @@
+{
+  "run_id": "41569edce5704a3bb5da50315fcd496c",
+  "stage": "mid",
+  "status": "succeeded",
+  "mode": "rule",
+  "mode_reason": "项目已关闭模型研判，本次逐条复核与项目归纳均未调用模型",
+  "rating": "未发现异常",
+  "rating_reason": "仅依据已上传的材料，同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源这几项没有发现线索（6/9 项已核）；股东关联、约定特定中标、陪标因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。",
+  "started_at": "2026-12-16T04:36:17.868024Z",
+  "finished_at": "2026-12-16T04:36:18.686769Z",
+  "links": [
+    {
+      "key": "materials",
+      "name": "材料与解析",
+      "status": "done",
+      "summary": "6 份材料，全部解析成功",
+      "count": 6
+    },
+    {
+      "key": "rules",
+      "name": "规则比对",
+      "status": "done",
+      "summary": "文档比对命中 0 条线索",
+      "count": 0
+    },
+    {
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "summary": "外部事实里没有查出投标人之间的关联",
+      "count": 0
+    },
+    {
+      "key": "model",
+      "name": "智能研判",
+      "status": "skipped",
+      "summary": "模型调用 0 次，项目级研判未完成",
+      "count": 0
+    },
+    {
+      "key": "retrieval",
+      "name": "知识检索",
+      "status": "skipped",
+      "summary": "规则依据已足够，本次没有触发知识检索",
+      "count": 0
+    },
+    {
+      "key": "review",
+      "name": "人工复核",
+      "status": "pending",
+      "summary": "已复核 0 / 0 条，复核记录 0 条",
+      "count": 0
+    }
+  ],
+  "materials": [
+    {
+      "id": "1b52a89765014aa99ec4216a3a5f9670",
+      "file_name": "评标打分表.xlsx",
+      "role": "evaluation",
+      "role_name": "评标打分表",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "50a9f4d9243846788b58c80b89bf849e",
+      "file_name": "开标一览表.xlsx",
+      "role": "platform",
+      "role_name": "平台导出表",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "0926c13bcec3467bad6f86c00b52e7f8",
+      "file_name": "投标文件-上海明筑建筑工程有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "24ebeb8567084aed9731554693cf7ed8",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "4a46bdc1377d4212b4df2c756fe3aab2",
+      "file_name": "投标文件-上海同泰建设发展有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "2d798724fa8c4287a06135294dd2dc89",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "94d1d5293a4340fd94e95e3fce3fc71b",
+      "file_name": "招标文件.docx",
+      "role": "tender",
+      "role_name": "招标文件",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "7ece1b222fd3429a86073c02ada3ba45",
+      "file_name": "投标文件-上海建工装饰工程有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "c555db0fefd342ce932fbc5d31ff003d",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "21444ec67ceb42f5a939dd370440d7db",
+      "file_name": "投标文件-上海华宇建筑安装有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "ed21087dfcad41a786681823ba16448a",
+      "parse_status": "parsed",
+      "page_count": 1
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "key": "parse",
+      "name": "解析投标文件",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.951598Z",
+      "finished_at": "2026-12-16T04:36:18.415541Z",
+      "duration_ms": 463,
+      "summary": "投标文件 4 份，解析成功 4 份，共 4 页"
+    },
+    {
+      "seq": 2,
+      "key": "extract",
+      "name": "提取文档属性、联系人与文本特征",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.421586Z",
+      "finished_at": "2026-12-16T04:36:18.484994Z",
+      "duration_ms": 63,
+      "summary": "4 家投标人，可比对段落 15 段，已排除招标模板 48 段"
+    },
+    {
+      "seq": 3,
+      "key": "compare",
+      "name": "多维比对",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.488013Z",
+      "finished_at": "2026-12-16T04:36:18.522888Z",
+      "duration_ms": 34,
+      "summary": "两两比对 6 对文件，命中线索 0 条"
+    },
+    {
+      "seq": 4,
+      "key": "scoring",
+      "name": "分析评标打分表",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.528892Z",
+      "finished_at": "2026-12-16T04:36:18.543915Z",
+      "duration_ms": 15,
+      "summary": "读取打分表 1 份，评分异常 0 处"
+    },
+    {
+      "seq": 5,
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.571191Z",
+      "finished_at": "2026-12-16T04:36:18.587866Z",
+      "duration_ms": 16,
+      "summary": "外部事实里没有查出投标人之间的关联"
+    },
+    {
+      "seq": 6,
+      "key": "judge",
+      "name": "智能研判",
+      "status": "skipped",
+      "started_at": "2026-12-16T04:36:18.591131Z",
+      "finished_at": "2026-12-16T04:36:18.597704Z",
+      "duration_ms": 6,
+      "summary": "未配置模型网关，本次只执行规则比对"
+    },
+    {
+      "seq": 7,
+      "key": "rate",
+      "name": "项目评级",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.603703Z",
+      "finished_at": "2026-12-16T04:36:18.614824Z",
+      "duration_ms": 11,
+      "summary": "项目风险等级 未发现异常；未核事项 3 条"
+    },
+    {
+      "seq": 8,
+      "key": "self_check",
+      "name": "输出前自查",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.636373Z",
+      "finished_at": "2026-12-16T04:36:18.642169Z",
+      "duration_ms": 5,
+      "summary": "核对 0 条线索能否回到原件，发现问题 0 处"
+    },
+    {
+      "seq": 9,
+      "key": "knowledge",
+      "name": "知识检索（按规则依据召回）",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.647493Z",
+      "finished_at": "2026-12-16T04:36:18.659491Z",
+      "duration_ms": 11,
+      "summary": ""
+    },
+    {
+      "seq": 10,
+      "key": "web_supplement",
+      "name": "公开信息补证（全网检索）",
+      "status": "skipped",
+      "started_at": "2026-12-16T04:36:18.665929Z",
+      "finished_at": "2026-12-16T04:36:18.671466Z",
+      "duration_ms": 5,
+      "summary": "项目为离线策略，跳过公开网页检索"
+    }
+  ],
+  "model": {
+    "judge": {
+      "status": "skipped",
+      "detail": {
+        "说明": "未配置模型网关，本次只执行规则比对"
+      }
+    },
+    "synthesis": {
+      "status": null,
+      "detail": null
+    },
+    "calls": [],
+    "call_count": 0,
+    "paused": 0
+  },
+  "retrieval": [],
+  "clues": [],
+  "judgement": {
+    "available": false,
+    "reason": "已查范围内没有线索，不需要项目级研判",
+    "headline": "仅依据已上传的材料，同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源这几项没有发现线索（6/9 项已核）；股东关联、约定特定中标、陪标因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。",
+    "points": [
+      {
+        "text": "已核：同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源",
+        "clues": []
+      },
+      {
+        "text": "未核：股东关联（缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照）；约定特定中标（缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定）；陪标（缺历史投标记录：需导入各投标人的历史共同投标项目）",
+        "clues": []
+      }
+    ],
+    "groups": [],
+    "next_steps": [
+      "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+      "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "缺历史投标记录：需导入各投标人的历史共同投标项目"
+    ],
+    "search_suggestions": [],
+    "stage": "mid",
+    "clues": [],
+    "model": null,
+    "latency_ms": 0,
+    "dropped": 0
+  },
+  "coverage": [
+    {
+      "category": "B1",
+      "name": "同人编制",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B2",
+      "name": "联系人一致",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B3",
+      "name": "文件异常一致",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B4",
+      "name": "文件相互混装",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B5",
+      "name": "评标打分异常",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": false
+    },
+    {
+      "category": "B6",
+      "name": "股东关联",
+      "status": "未核",
+      "missing": "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B7",
+      "name": "约定特定中标",
+      "status": "未核",
+      "missing": "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B8",
+      "name": "陪标",
+      "status": "未核",
+      "missing": "缺历史投标记录：需导入各投标人的历史共同投标项目",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B10",
+      "name": "保证金同源",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    }
+  ],
+  "rule_state": {
+    "disabled": [],
+    "strength": []
+  },
+  "reviews": {
+    "total": 0,
+    "accept": 0,
+    "reject": 0,
+    "regrade": 0
+  }
+}

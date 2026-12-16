@@ -6,17 +6,19 @@ import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { homedir, tmpdir, platform, release, totalmem } from 'node:os'
 import { join } from 'node:path'
 
-const base = process.argv.find((x, i, a) => a[i - 1] === '--base') ?? 'http://127.0.0.1:8770'
-const out = process.argv.find((x, i, a) => a[i - 1] === '--out') ?? 'docs/演示包-路演冻结版/05-证据与实测/performance.json'
+const base = process.argv.find((x, i, a) => a[i - 1] === '--base') ?? 'http://127.0.0.1:8765'
+const out = process.argv.find((x, i, a) => a[i - 1] === '--out') ?? 'data/tmp/performance.json'
 const runs = Number(process.argv.find((x, i, a) => a[i - 1] === '--runs') ?? 5)
 const user = process.argv.find((x, i, a) => a[i - 1] === '--user') ?? 'demo-admin'
+const projectId = process.argv.find((x, i, a) => a[i - 1] === '--project-id') ?? process.env.SBI_PROJECT_ID ?? ''
 const password = process.env.SBI_DEMO_PASSWORD
 if (!password) throw new Error('请通过 SBI_DEMO_PASSWORD 提供本机验收账号密码')
+if (!projectId) throw new Error('请通过 --project-id 或 SBI_PROJECT_ID 指定一个有已完成分析的项目')
 const pages = [
   ['overview', '/'],
-  ['analysis', '/projects/ae2413445b594b55be43fa80be4fe924/analysis'],
-  ['report', '/projects/ae2413445b594b55be43fa80be4fe924/report'],
-  ['compare', '/projects/ae2413445b594b55be43fa80be4fe924/analysis?view=compare'],
+  ['analysis', `/projects/${projectId}/analysis`],
+  ['report', `/projects/${projectId}/report`],
+  ['compare', `/projects/${projectId}/analysis?view=compare`],
 ]
 const chromePath = process.env.CHROME_PATH ?? join(homedir(), 'AppData', 'Local', 'ms-playwright', 'chromium-1234', 'chrome-win64', 'chrome.exe')
 const port = 9400 + Math.floor(Math.random() * 400)

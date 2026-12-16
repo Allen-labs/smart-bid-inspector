@@ -1,0 +1,24 @@
+{
+  "run_id": "2e056e06fdeb49f28c4a881622fd6ee8",
+  "status": "verified",
+  "project_name": "2026 年度城区道路照明设施养护项目",
+  "finding_count": 15,
+  "bidder_count": 5,
+  "rating": "重点核查",
+  "rating_reason": "主体关联 2 项、行为线索 11 项并存，指向同一组投标人（上海澜奕电气设备有限公司、上海昶垣照明工程有限公司、上海珩屿光电科技有限公司、上海戊申市政养护有限公司、上海己未照明设备有限公司），且含法定“视为串通”情形的强证据。另有股东关联、约定特定中标、陪标因缺资料未核。",
+  "association_group_count": 3,
+  "pending_review_count": 15,
+  "unanalysed_count": 3,
+  "unanalysed": [
+    "股东关联",
+    "约定特定中标",
+    "陪标"
+  ],
+  "feature_counts": {
+    "同人编制": 7,
+    "联系人一致": 2,
+    "文件异常一致": 4,
+    "文件相互混装": 1,
+    "保证金同源": 1
+  }
+}

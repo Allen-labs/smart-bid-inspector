@@ -1,128 +1,128 @@
 # 慧眼识标 · 招投标围标串标智能风险分析系统
 
-通过规则库、知识库、实体图谱与智能体协同分析，全链路追踪异常和风险。
+面向招标人与监管场景的本地化分析系统。一个项目对应一次招标，招标资料与各家投标文件分开管理；系统通过规则库、知识库、实体关系与智能体协同分析，把标前排他性条款和标中围标串标线索整理成可回查、可复核、可导出的风险分析报告。
 
-一个项目对应一次招标：招标资料与各家投标文件分开管理。招标文件分析查限制公平竞争的条款；投标文件分析查多家投标文件之间的串标线索；每条线索都能回到原件的页码与版面坐标，每句推理都能追溯到它引用的线索。线索交给人复核，模型不替人下定论。
+系统中的输出统一称为**线索**，不替代招标人、评标委员会或行政监督部门的认定结论。每条线索保留原件页码、版面坐标与逐字摘录，每句模型推理需引用线索编号并通过引文校验；人工复核结果与分析过程进入报告和全链路留痕。
+
+## 核心能力
+
+| 能力 | 当前口径 |
+|---|---|
+| 标前分析 | 35 条规则，覆盖七类排他性特征；提取招标条款、规则初筛、模型逐条意见与原文校验 |
+| 标中分析 | 20 条规则，覆盖八项围标串标特征、主体关联、报价规律、历史共同参投等线索 |
+| 规则库 | 55 条登记：54 条自动执行 + 1 条人工核验（B7-01）；支持启停与强度调整，改动在下一次分析生效并留痕 |
+| 知识库 | 九个集合（项目文档、企业资料、内部制度、法规、规则、标准、范例、案例、术语）、三层范围（公用/领域/项目）；内置 19 部法规、115 条原文 |
+| 实体图谱 | 基于已核验的企业快照或外部事实构建股权、人员、地址等关系；未核实的公开网页候选不进入图谱与评级 |
+| 智能体 | 流式对话、项目上下文、只读工具、会话持久化、MCP 与技能配置；逐条意见与项目级研判均要求引用依据 |
+| 公开检索 | 已实现检索源状态检查、按投标人查询与刷新计划；依赖自建 SearXNG 或博查等检索源及项目联网配置，结果仅作未核实候选 |
+| 证据对照 | 招标与投标左右原文对照、虚拟红框、连线定位、全屏、2–3 家投标文件并排查看 |
+| 报告与留痕 | 网页报告、Word、Excel、PDF 四种形态；六环全链路追踪与人工复核记录 |
+| 多格式解析 | 支持 PDF、DOCX、XLSX、CSV、TXT、MD、HTML、HTM、JSON 共 9 类扩展名，保留页码、表格与文档属性 |
+
+逐项状态、依赖条件与未实现边界见 [`docs/product/implementation-status.md`](docs/product/implementation-status.md)。
 
 ## 快速开始
 
-需要 Python 3.12、Node.js 20 以上（只构建前端时需要）。
+环境要求：Python 3.12、Node.js 20 以上。可选 `uv` 用于创建后端虚拟环境；Windows 上建议保持仓库路径与虚拟环境路径不含中文。
 
 ```bash
-# 1. 配置模型（不配置也能跑：只执行规则分析，页面会如实写明“未配置模型”）
-cp .env.example .env      # Windows: copy .env.example .env
-#    编辑 .env，填 LLM_BASE_URL / LLM_API_KEY / LLM_MODEL
+# 1. 配置本地环境变量（不配置模型也可启动，此时仅执行规则分析）
+cp .env.example .env          # Windows: copy .env.example .env
+# 编辑 .env，按需填写 LLM_BASE_URL / LLM_API_KEY / LLM_MODEL
 
 # 2. 构建前端
 python scripts/build.py
 
-# 3. 启动（自动拉起内嵌数据库，并打开浏览器）
+# 3. 启动（自动拉起内嵌 PostgreSQL，并打开页面）
 python scripts/start.py
 
-# 4. 停止（让数据库正常收尾，不要直接关窗口）
+# 4. 停止（让内嵌数据库正常收尾）
 python scripts/stop.py
 ```
 
-Windows 上也可以双击 `scripts\start.bat`，它只是转发到同名的 Python 脚本。页面地址：<http://127.0.0.1:8765>
+默认页面：<http://127.0.0.1:8765>。Windows 也可使用 `scripts\start.bat` 等封装。
 
-## 第一次打开就能看到什么
+线上地址：<https://bid.apihub.chat>。
 
-- **总览**：项目数、已分析、线索、待复核、分析中；风险等级分布、九类特征命中、智能体近况、待办、项目全景。
-- **规则库**：规则包 55 条（标前 35 条、标中 20 条），每条带依据、判定信号、强度、近期命中；启停与强度改动下一次分析即生效，并记进全链路追踪。
-- **知识库**：内置 19 部法规、115 条条文，逐条取自官方页面并带来源链接；条文过长时按条切段，每段带条号，检索到就知道出自哪一条。
-- **智能体**：流式对话，能看到它在查什么（项目线索、规则、法规、实体关系、全网检索），每次工具调用都留痕。
-- **检索平台**：全网检索源的真实状态（能用/不能用的原因与接入办法）、按投标人检索公开网页、人工查询任务、刷新计划。
+## 目录结构
 
-## 目录
-
-```
-smart-bid-inspector/
-├─ backend/                 后端：FastAPI + SQLAlchemy + 内嵌 PostgreSQL（pgserver）
-│  ├─ app/
-│  │  ├─ api/               项目、材料、分析运行、线索与复核、规则库、知识库、总览、追踪
-│  │  ├─ core/              配置、数据库生命周期（自愈）、统一错误
-│  │  ├─ inspection/        分析引擎：规则比对、模型研判、项目级研判、评级、全链路追踪
-│  │  ├─ knowledge/         知识库：条目与版本、混合检索、规则库状态、内置种子
-│  │  ├─ entities/          实体关系服务（Kuzu 图库 + NetworkX）
-│  │  ├─ external/          检索平台：检索源、凭据、快照、刷新计划、全网检索
-│  │  ├─ llm/               OpenAI 兼容的模型客户端与多组配置
-│  │  └─ pipeline/          解析（PDF/Word/Excel）与要求抽取
-│  ├─ migrations/           带版本号的数据库迁移
-│  ├─ scripts/              冒烟测试、用语守卫、对照测试
-│  └─ tests/                自动化测试（含规则依据与法规库的一致性校验）
-├─ frontend/                前端：Vue 3 + TypeScript + Vite + Tailwind 4 + shadcn-vue
-├─ packs/                   领域包：规则与词典（不在代码里写死）
-├─ config/                  模型提供方与路由（不含密钥）
-├─ scripts/                 跨平台入口：start / stop / build / test / dev
-└─ testdata/                测试样本与生成脚本
+```text
+.
+├─ backend/                  FastAPI 后端、数据库迁移、测试与运维脚本
+│  ├─ app/                   认证权限、项目材料、分析引擎、知识库、实体、外部检索、报告与智能体
+│  ├─ migrations/            带版本号的 SQL 迁移（当前至 050）
+│  ├─ scripts/               冒烟、验收、用语守卫、模板引用检查等脚本
+│  └─ tests/                 后端自动化测试
+├─ frontend/                 Vue 3 + TypeScript + Vite + Tailwind + shadcn-vue
+│  ├─ src/                   页面、组件、数据访问、类型与样式令牌
+│  └─ tests/                 前端单元测试（Vitest）
+├─ config/                   模型提供方与路由配置（不含密钥）
+├─ packs/                    领域包：规则与词典
+├─ deploy/                   生产部署配置：nginx、SearXNG、环境变量模板
+├─ docs/                     产品、架构、运维与路演文档
+├─ scripts/                  跨平台入口：start / stop / build / test / dev / backup / restore / clean
+├─ testdata/                 自动化测试样本与四组路演构造材料
+├─ tools/                    性能与截图工具、文档检查、roadshow 路演工具链
+├─ release/                  可再生成的路演交付物（Git 忽略，仅保留 README）
+├─ Dockerfile
+├─ docker-compose.yml
+├─ docker-compose.prod.yml
+└─ .env.example
 ```
 
-## 能力与边界
+## 分析链路与开关
 
-| 能力 | 状态 |
-|---|---|
-| 项目、投标人、材料管理（招标资料与每家投标文件分开） | 已实现 |
-| 招标文件分析：七类特征规则初筛 → 模型逐条意见 → 引文逐字校验 → 风险等级 | 已实现 |
-| 投标文件分析：元数据、联系人、文本相似、图片、混装、报价规律、上传 IP、机器码、加密锁、保证金账户、股东关系、历史共同投标 | 已实现 |
-| 每条线索回到原件的页码与坐标，阅读器定位高亮 | 已实现 |
-| 项目级智能研判：推理要点（引用线索编号）、关联组、下一步核实、建议检索；无依据推理丢弃并计数 | 已实现 |
-| 全链路追踪：材料解析、规则比对、企业关联、智能研判、知识检索、人工复核六环 | 已实现 |
-| 规则库：启停、强度、命中统计，改动真实参与分析并记入追踪 | 已实现 |
-| 知识库：六个集合、三层范围、按生效期检索；内置法规 115 条 | 已实现 |
-| 智能体：pydantic-ai + 流式对话 + 只读工具 + MCP + 技能 + 会话持久化 | 已实现 |
-| 全网检索：检索源状态、按投标人检索、人工查询、刷新计划 | 部分实现（需部署自建检索服务或配置博查凭据；结果只作未核实线索） |
-| 纯统计报价筛查（报价离散度、前两名接近度） | 已实现（只作提示，不参与评级） |
-| 标准库 / 范例库 / 案例库内置内容 | 未做（框架已就绪） |
-| 平台级行为画像（中标率异常、陪标专业户） | 未做（需跨项目全量交易数据） |
+一次分析从材料解析开始，依次经过规则比对、外部事实与知识召回、模型逐条意见、判定表定级、项目归纳、输出前自查与人工复核，全过程记录为 RunStep 与六环追踪。
 
-> 逐条实现状态与差距见 [`docs/需求清单与实现状态.md`](docs/需求清单与实现状态.md)；
-> 与同类产品的对比见 [`docs/同类产品对比.md`](docs/同类产品对比.md)。
+项目设置提供四个相互独立的开关：
+
+- **规则分析**：执行规则库自动规则（54 条），是模型逐条意见的输入底座。
+- **模型逐条意见与项目研判**：为候选线索给出支持/推翻/存疑意见；关闭后不调用模型，仅保留规则结果。
+- **知识召回**：按规则依据中的法规名称与条款做精确召回；关闭后不执行知识检索。
+- **项目联网策略**：控制公开网页检索；项目离线时零请求，并记为跳过。
+
+“规则关 + 模型开”会被明确拒绝，避免模型在没有规则候选时脱离底座自由发挥。每次运行会把本次开关固化到 `summary.switches`，历史运行不受后续设置变化影响。
 
 ## 配置
 
 | 变量 | 说明 | 默认 |
 |---|---|---|
-| `INSPECTOR_PORT` | 服务端口 | 8765 |
-| `INSPECTOR_DATA_DIR` | 数据目录（原文件、数据库） | `data/` |
-| `INSPECTOR_DATABASE_URL` | 外部数据库地址；不设则用内嵌 PostgreSQL | 空 |
-| `INSPECTOR_PGDATA` | 内嵌数据库的数据目录 | 自动选择 |
-| `INSPECTOR_DEMO_MODE` | 演示模式：写入内置账号与示例项目；生产环境必须为 false | true（本地） |
-| `INSPECTOR_KB_EMBEDDING` | 语义检索向量；设为 0 只走关键词检索 | 1 |
-| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | 模型网关 | 见 `.env.example` |
+| `INSPECTOR_PORT` | 本地服务端口 | `8765` |
+| `INSPECTOR_DATA_DIR` | 上传原件、数据库与运行数据目录 | `data/` |
+| `INSPECTOR_DATABASE_URL` | 外部 PostgreSQL 地址；不设则使用内嵌数据库 | 空 |
+| `INSPECTOR_DEMO_MODE` | 本地初始化模式；生产环境必须为 `false` | 本地 `true` |
+| `INSPECTOR_KB_EMBEDDING` | 是否启用语义检索向量 | `1` |
+| `INSPECTOR_SEARX_BASE_URL` | 自建 SearXNG 地址 | 空 |
+| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | 兼容 OpenAI 接口的模型配置 | 见 `.env.example` |
+| `SBI_DEMO_PASSWORD` | 本机验收脚本使用的登录密码（仅环境变量，不写入仓库） | 空 |
 
-密钥只放在 `.env`（已加入 `.gitignore`），不写进代码、配置、日志、文档与报告；接口只回 `********`。
-
-内置知识（法规、规则）在启动时自动装入，幂等；用户自己录入的法规仍走起草、审核、发布流程。内嵌数据库被强杀后，下次启动会检测到不接连接的库并自动重启，不用手工清理。
+密钥只放在 `.env` 或部署环境变量中，不进入代码、配置、日志、文档与报告；接口对外只显示掩码。
 
 ## 验证
 
 ```bash
-python scripts/test.py                       # 后端静态检查 + 测试，前端类型检查 + 打包
-python backend/scripts/check_copy.py         # 用语守卫：失败必须为 0 处
-python backend/scripts/acceptance.py         # 按真实流程跑一遍并对照答案
+python scripts/test.py                                  # 后端 Ruff + pytest，前端类型检查与构建
+python backend/scripts/check_copy.py                    # 用语检查：失败必须为 0
+python backend/scripts/check_template_refs.py           # 前端模板引用检查
+python tools/check_docs.py                              # 文档链接与结构检查
+cd frontend && npm test                                 # 前端 Vitest
+python -m pytest tools/roadshow/tests                   # 路演工具链自测（环境需含 python-pptx、Pillow 等依赖）
 ```
 
-`acceptance.py` 走的是和人工操作完全一致的路径：登录 → 建项目 → 上传 → 跑分析 → 轮询 →
-对照 `testdata/answers.yaml`，并验证复核留痕与三种导出格式。它会打印检出率、误报数、
-引文可回查率、页码正确率；加 `--repeat 2` 还能算同一输入重跑的一致性。
+更完整的验收与路演前检查见 [`docs/operations/demo-runbook.md`](docs/operations/demo-runbook.md)。
 
-`backend/tests/test_rule_basis.py` 把 55 条规则引用的法规与条文逐条对照法规种子：规则换了依据而法规库没跟上，测试不过。
-`backend/tests/test_knowledge_seeds.py` 校验法规种子的条号顺序、分段带条号、幂等装载、用户改动不被覆盖、检索能命中对应条文。
+## 文档导航
 
-## 安全与性能要点
+- 文档总索引：[`docs/README.md`](docs/README.md)
+- 产品与需求：[`docs/product/implementation-status.md`](docs/product/implementation-status.md)、[`docs/product/requirements-traceability.md`](docs/product/requirements-traceability.md)
+- 架构与契约：[`docs/architecture/overview.md`](docs/architecture/overview.md)、[`docs/architecture/interface-and-data-contract.md`](docs/architecture/interface-and-data-contract.md)
+- 部署与排障：[`docs/operations/deployment.md`](docs/operations/deployment.md)、[`docs/operations/troubleshooting.md`](docs/operations/troubleshooting.md)
+- 路演交付：[`docs/roadshow/README.md`](docs/roadshow/README.md)
 
-- 只接受同源写操作；响应带 `X-Frame-Options`、`X-Content-Type-Options`、`Referrer-Policy`；接口不缓存。
-- 上传按扩展名与大小校验，文件流式落盘、按内容哈希去重，存储路径由服务端生成，不采用用户提供的路径。
-- 条款文本送模型前去掉控制字符并截断，提示词里声明它只是待分析的数据；模型输出的摘录必须逐字出现在原文里，否则退回规则摘录。
-- 解析与模型调用都放到线程或限并发执行；表格识别不用神经网络版面分析。
-- 数据库由进程内 pgserver 拉起，退出时一并停止；启动时探测连接，不接连接的库自动重启。
+## 安全与边界
 
-## 常见问题
-
-| 现象 | 处理 |
-|---|---|
-| 启动时提示“端口已被占用” | 已经在运行，直接打开页面；确实要再开一个用 `--port` |
-| 页面打不开 | 先运行 `python scripts/build.py` 生成前端产物 |
-| 启动时提示“接管到的数据库不接连接…正在重启数据库” | 自动恢复中，等它起来；不需要手工处理 |
-| 模型未配置 | 分析照常执行，结论标注“仅规则”；总览的智能体近况显示“未配置” |
-| 全网检索显示不可用 | 按页面给出的原因接入：填自建检索服务地址，或给博查配置凭据 |
+- 所有写操作校验同源与会话；生产环境关闭接口文档，Cookie 使用 HttpOnly、SameSite 与 Secure；登录有失败锁定。
+- 上传文件按扩展名、数量与大小校验，流式落盘并按内容哈希去重，存储路径由服务端生成。
+- 模型引文必须逐字出现在原文中，否则不采用模型意见、不改变等级；知识召回严格匹配法规名称与条款，无命中不返回无关条文。
+- 来源为公开网页的结果只保存为未核实候选，未经人工确认不得写入外部事实，也不参与实体图谱与风险等级计算。
+- 四组路演材料为构造数据，用于验证系统在四类典型场景下的行为，不代表客户生产案例；未经过第三方准确率评测，不对外宣称准确率数字。

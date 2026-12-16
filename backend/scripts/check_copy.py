@@ -1,4 +1,4 @@
-"""用语守卫：按《21-全面整改计划》第 9 章拦截禁用词、同一个概念的其他叫法、内部信息。
+"""用语守卫：拦截禁用词、同一个概念的其他叫法、内部信息。
 
 扫前端源码、夹具、后端源码、配置与领域包里给人看的中文。注释行不查（注释是给开发看的）。
 一行里写 copy-ok 可以豁免，只给“必须逐字保留”的内容用：法规与政策的原文引用。豁免会单独列出来，
@@ -87,7 +87,7 @@ ENGLISH_TERMS = ("bbox", "page_no", "runId", "harness", "embedding", "pgvector")
 
 # 裸规则编号（如 B1-01）：规则库里可以显示编号，其他页面显示特征名
 RULE_ID = re.compile(r"(?<![A-Za-z0-9])[AB]\d-\d{2}(?![0-9])")
-RULE_ID_ALLOWED = ("frontend/src/views/RulesView.vue", "frontend/src/components/rules/", "frontend/src/fixtures/rules.ts", "frontend/src/fixtures/tenderChecks.ts")
+RULE_ID_ALLOWED = ("frontend/src/views/RulesView.vue", "frontend/src/components/rules/", "frontend/src/fixtures/tenderChecks.ts")
 
 WAIVER = "copy-ok"
 
@@ -97,21 +97,7 @@ SKIP_PARTS = {"node_modules", "dist", "__pycache__", "data", "backups", ".venv",
 
 # 只报提示、不算失败的范围：这一轮没重写的旧文件，以及后端与规则包（阶段五清场时清）
 WARN_ONLY = (
-    "frontend/src/views/WorkbenchView.vue",
-    "frontend/src/views/RunsView.vue",
-    "frontend/src/views/SystemView.vue",
-    "frontend/src/views/external/",
-    "frontend/src/views/project/CompareTab.vue",
-    "frontend/src/views/project/FindingsTab.vue",
-    "frontend/src/views/project/IssuesTab.vue",
-    "frontend/src/views/project/MembersTab.vue",
-    "frontend/src/views/project/ProcessTab.vue",
-    "frontend/src/views/project/RequirementsTab.vue",
-    "frontend/src/views/project/RiggingTab.vue",
     "frontend/src/views/project/SettingsTab.vue",
-    "frontend/src/components/run/",
-    "frontend/src/components/ds/",
-    "frontend/src/components/external/",
     "frontend/src/lib/format.ts",
     "backend/app/",
     "config/",
@@ -228,7 +214,7 @@ def main() -> int:
         failures += scan_dist()
     print(f"用语守卫：失败 {failures} 处，过渡期提示 {warnings} 处，copy-ok 豁免 {waivers} 处")
     if failures:
-        print("按《21-全面整改计划》第 9 章的用语表修改后再提交。")
+        print("请按本脚本中的用语表修改后再提交。")
     return 1 if failures else 0
 
 

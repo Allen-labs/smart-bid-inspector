@@ -1,0 +1,658 @@
+{
+  "run_id": "7f00653d04364944bae7b9d269efd816",
+  "stage": "mid",
+  "status": "succeeded",
+  "mode": "rule",
+  "mode_reason": "项目已关闭模型研判，本次逐条复核与项目归纳均未调用模型",
+  "rating": "疑似异常",
+  "rating_reason": "有 3 项独立事实并存，指向同一组投标人（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司、上海瑞和设施管理有限公司）（行为线索 3 项），疑似协同，需逐项复核。另有约定特定中标因缺资料未核。",
+  "started_at": "2026-12-16T04:36:17.314555Z",
+  "finished_at": "2026-12-16T04:36:18.662494Z",
+  "links": [
+    {
+      "key": "materials",
+      "name": "材料与解析",
+      "status": "done",
+      "summary": "6 份材料，全部解析成功",
+      "count": 6
+    },
+    {
+      "key": "rules",
+      "name": "规则比对",
+      "status": "done",
+      "summary": "文档比对命中 4 条线索，外部事实命中 1 条",
+      "count": 4
+    },
+    {
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "summary": "企业关联 0 条、历史共同投标 1 条",
+      "count": 1
+    },
+    {
+      "key": "model",
+      "name": "智能研判",
+      "status": "skipped",
+      "summary": "模型调用 0 次，项目级研判未完成",
+      "count": 0
+    },
+    {
+      "key": "retrieval",
+      "name": "知识检索",
+      "status": "done",
+      "summary": "检索 4 次",
+      "count": 4
+    },
+    {
+      "key": "review",
+      "name": "人工复核",
+      "status": "pending",
+      "summary": "已复核 0 / 5 条，复核记录 0 条",
+      "count": 0
+    }
+  ],
+  "materials": [
+    {
+      "id": "8d693b9f52b24f838057c8b88369ea3a",
+      "file_name": "投标文件-上海瑞和设施管理有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "32ef5e50a92a4c7484592b693d9e3a21",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "b43c459aae144c7b8d40a71cae95594e",
+      "file_name": "招标文件.docx",
+      "role": "tender",
+      "role_name": "招标文件",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "3537d69c9550457f82c439f66cd923ca",
+      "file_name": "投标文件-上海安泰物业管理有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "ec3db084bcb144dc9c8870ddfdfcaab4",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "f33bfa8733b44efebaefca068be41749",
+      "file_name": "评标打分表.xlsx",
+      "role": "evaluation",
+      "role_name": "评标打分表",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "915dc8342f0e4cc28b77559c851d40e5",
+      "file_name": "投标文件-上海嘉禾物业服务有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "bdd2460e64e44dbc8f8dbae7ae749f2e",
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "26ec272597b54463932cbb3e1cd541bf",
+      "file_name": "开标一览表.xlsx",
+      "role": "platform",
+      "role_name": "平台导出表",
+      "bidder_id": null,
+      "parse_status": "parsed",
+      "page_count": 1
+    },
+    {
+      "id": "7ae911fc53864cf7886c737bb644c02b",
+      "file_name": "投标文件-上海恒信后勤服务有限公司.docx",
+      "role": "bid",
+      "role_name": "投标文件",
+      "bidder_id": "da0c4c33aa334160b1c3120cca458fcd",
+      "parse_status": "parsed",
+      "page_count": 1
+    }
+  ],
+  "steps": [
+    {
+      "seq": 1,
+      "key": "parse",
+      "name": "解析投标文件",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:17.445679Z",
+      "finished_at": "2026-12-16T04:36:18.078588Z",
+      "duration_ms": 632,
+      "summary": "投标文件 4 份，解析成功 4 份，共 4 页"
+    },
+    {
+      "seq": 2,
+      "key": "extract",
+      "name": "提取文档属性、联系人与文本特征",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.111588Z",
+      "finished_at": "2026-12-16T04:36:18.261670Z",
+      "duration_ms": 150,
+      "summary": "4 家投标人，可比对段落 26 段，已排除招标模板 49 段"
+    },
+    {
+      "seq": 3,
+      "key": "compare",
+      "name": "多维比对",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.268429Z",
+      "finished_at": "2026-12-16T04:36:18.298685Z",
+      "duration_ms": 30,
+      "summary": "两两比对 6 对文件，命中线索 4 条"
+    },
+    {
+      "seq": 4,
+      "key": "scoring",
+      "name": "分析评标打分表",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.331698Z",
+      "finished_at": "2026-12-16T04:36:18.407540Z",
+      "duration_ms": 75,
+      "summary": "读取打分表 1 份，评分异常 0 处"
+    },
+    {
+      "seq": 5,
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.413543Z",
+      "finished_at": "2026-12-16T04:36:18.423584Z",
+      "duration_ms": 10,
+      "summary": "企业关联 0 条、历史共同投标 1 条"
+    },
+    {
+      "seq": 6,
+      "key": "judge",
+      "name": "智能研判",
+      "status": "skipped",
+      "started_at": "2026-12-16T04:36:18.484387Z",
+      "finished_at": "2026-12-16T04:36:18.490612Z",
+      "duration_ms": 6,
+      "summary": "未配置模型网关，本次只执行规则比对"
+    },
+    {
+      "seq": 7,
+      "key": "rate",
+      "name": "项目评级",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.523888Z",
+      "finished_at": "2026-12-16T04:36:18.534892Z",
+      "duration_ms": 11,
+      "summary": "项目风险等级 疑似异常；未核事项 1 条"
+    },
+    {
+      "seq": 8,
+      "key": "self_check",
+      "name": "输出前自查",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.573197Z",
+      "finished_at": "2026-12-16T04:36:18.583591Z",
+      "duration_ms": 10,
+      "summary": "核对 5 条线索能否回到原件，发现问题 0 处"
+    },
+    {
+      "seq": 9,
+      "key": "knowledge",
+      "name": "知识检索（按规则依据召回）",
+      "status": "done",
+      "started_at": "2026-12-16T04:36:18.587866Z",
+      "finished_at": "2026-12-16T04:36:18.621182Z",
+      "duration_ms": 33,
+      "summary": ""
+    },
+    {
+      "seq": 10,
+      "key": "web_supplement",
+      "name": "公开信息补证（全网检索）",
+      "status": "skipped",
+      "started_at": "2026-12-16T04:36:18.623178Z",
+      "finished_at": "2026-12-16T04:36:18.640162Z",
+      "duration_ms": 16,
+      "summary": "项目为离线策略，跳过公开网页检索"
+    }
+  ],
+  "model": {
+    "judge": {
+      "status": "skipped",
+      "detail": {
+        "说明": "未配置模型网关，本次只执行规则比对"
+      }
+    },
+    "synthesis": {
+      "status": null,
+      "detail": null
+    },
+    "calls": [],
+    "call_count": 0,
+    "paused": 0
+  },
+  "retrieval": [
+    {
+      "kind": "retrieve",
+      "title": "知识检索",
+      "summary": "「《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）」命中 2 条法规原文",
+      "status": "ok",
+      "tool": "knowledge.recall",
+      "at": "2026-12-16T04:36:18+00:00",
+      "step": "知识检索（按规则依据召回）"
+    },
+    {
+      "kind": "retrieve",
+      "title": "知识检索",
+      "summary": "「《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）」命中 2 条法规原文",
+      "status": "ok",
+      "tool": "knowledge.recall",
+      "at": "2026-12-16T04:36:18+00:00",
+      "step": "知识检索（按规则依据召回）"
+    },
+    {
+      "kind": "retrieve",
+      "title": "知识检索",
+      "summary": "「《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）」命中 2 条法规原文",
+      "status": "ok",
+      "tool": "knowledge.recall",
+      "at": "2026-12-16T04:36:18+00:00",
+      "step": "知识检索（按规则依据召回）"
+    },
+    {
+      "kind": "retrieve",
+      "title": "知识检索",
+      "summary": "「《中华人民共和国招标投标法实施条例》第三十九条第（二）项和第（三）项、《国家发展」命中 2 条法规原文",
+      "status": "ok",
+      "tool": "knowledge.recall",
+      "at": "2026-12-16T04:36:18+00:00",
+      "step": "知识检索（按规则依据召回）"
+    }
+  ],
+  "clues": [
+    {
+      "id": "c5efbbc3183e4117872971e8f453fa3f",
+      "n": 1,
+      "rule_id": "B3-06",
+      "category_name": "文件异常一致",
+      "title": "报价呈等差规律（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司）",
+      "grade": "疑似异常",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "",
+      "other_explanations": "已排除招标文件模板与软件默认用户名；仍需核对是否为同一打印店或平台统一转换。 未经模型研判，以上为规则结论。",
+      "suggestion": "核对分项单价是否同样等比或等差，并结合历史报价判断是否为陪标安排。",
+      "basis": "《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《中华人民共和国招标投标法实施条例》第四十条第（四）项",
+      "evidence": [
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海安泰物业管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海安泰物业管理有限公司 投标报价 12,060,000 元"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海嘉禾物业服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海嘉禾物业服务有限公司 投标报价 12,072,000 元"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海恒信后勤服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海恒信后勤服务有限公司 投标报价 12,084,000 元"
+        }
+      ]
+    },
+    {
+      "id": "39a70a9f58de484cb92f0ed63211ff2b",
+      "n": 2,
+      "rule_id": "B3-07",
+      "category_name": "文件异常一致",
+      "title": "前两名报价异常接近（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司）",
+      "grade": "一般关注",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "",
+      "other_explanations": "市场竞争充分、产品同质化程度高时，前两名报价也可能非常接近；本条只提示竞争性存疑，不代表串通，需要结合分项报价与成本构成核实。 未经模型研判，以上为规则结论。",
+      "suggestion": "核对两家的分项单价与成本构成，确认报价差异是否来自真实的技术方案与成本；只有两家投标的项目不足以据此判断。",
+      "basis": "《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海安泰物业管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海安泰物业管理有限公司 投标报价 12,060,000 元"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海嘉禾物业服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海嘉禾物业服务有限公司 投标报价 12,072,000 元"
+        }
+      ]
+    },
+    {
+      "id": "26ccd725bb764780a69cbc882e9b83ae",
+      "n": 3,
+      "rule_id": "B3-08",
+      "category_name": "文件异常一致",
+      "title": "报价离散度过低（4 家）",
+      "grade": "一般关注",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "",
+      "other_explanations": "工程定额计价、甲供材占比高、或按招标文件给定公式报价时，各家总价也可能很接近；本条只提示离散度异常，需要分项单价佐证。 未经模型研判，以上为规则结论。",
+      "suggestion": "核对各家分项单价是否也高度一致；若分项也几乎相同，再结合文档属性与联系人判断是否同一方编制。",
+      "basis": "《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（四）项、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海安泰物业管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海安泰物业管理有限公司 投标报价 12,060,000 元"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海嘉禾物业服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海嘉禾物业服务有限公司 投标报价 12,072,000 元"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海恒信后勤服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海恒信后勤服务有限公司 投标报价 12,084,000 元"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海瑞和设施管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上海瑞和设施管理有限公司 投标报价 12,096,000 元"
+        }
+      ]
+    },
+    {
+      "id": "3f6b42ab3cdd48e1a122fcbf0dea554b",
+      "n": null,
+      "rule_id": "B1-07",
+      "category_name": "同人编制",
+      "title": "投标文件上传 IP 相同（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司、上海瑞和设施管理有限公司）",
+      "grade": "一般关注",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "",
+      "other_explanations": "已排除招标文件模板与软件默认用户名；仍需核对是否为同一打印店或平台统一转换。 未经模型研判，以上为规则结论。",
+      "suggestion": "结合平台导出的机器码、加密锁号与上传时间进一步核实。",
+      "basis": "《政府采购货物和服务招标投标管理办法》（财政部令第 87 号）第三十七条第（一）项、《中华人民共和国招标投标法实施条例》第四十条第（一）项",
+      "evidence": [
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海安泰物业管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上传 IP 10.44.8.19"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海嘉禾物业服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上传 IP 10.44.8.19"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海恒信后勤服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上传 IP 10.44.8.19"
+        },
+        {
+          "document_id": "26ec272597b54463932cbb3e1cd541bf",
+          "file_name": "开标一览表.xlsx",
+          "bidder_name": "上海瑞和设施管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "上传 IP 10.44.8.19"
+        }
+      ]
+    },
+    {
+      "id": "a56683d4fdf8410582bf3c6c4186b504",
+      "n": 5,
+      "rule_id": "B8-01",
+      "category_name": "陪标",
+      "title": "跨项目反复共同参投：上海嘉禾物业服务有限公司与上海安泰物业管理有限公司",
+      "grade": "重点核查",
+      "judged_by": "rule",
+      "fusion_decision": "规则结论（未经模型研判）",
+      "model_grade": null,
+      "model_reason": null,
+      "review_status": "pending",
+      "fact": "上海嘉禾物业服务有限公司与上海安泰物业管理有限公司在 3 个历史项目中共同参投：2024年临港产业园保洁与秩序维护服务项目；2025年南汇科技园综合物业服务项目；2025年滨江工业园物业管理服务项目。",
+      "other_explanations": "同一区域、同一行业的供应商参加同一批项目很常见；共同参投本身不足以认定陪标。 未经模型研判，以上为规则结论。",
+      "suggestion": "调取这些历史项目的中标结果与报价次序，核对是否固定组合、轮流中标；注明可查时段，缺失的记录单列。",
+      "basis": "《中华人民共和国招标投标法实施条例》第三十九条第（二）项和第（三）项、《国家发展改革委等部门关于严格执行招标投标法规制度进一步规范招标投标主体行为的若干意见》（发改法规规〔2022〕1117 号）第（十一）项",
+      "evidence": [
+        {
+          "document_id": "external:bdd2460e64e44dbc8f8dbae7ae749f2e:ec3db084bcb144dc9c8870ddfdfcaab4:co_bid",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海嘉禾物业服务有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "历史共同投标：2024年临港产业园保洁与秩序维护服务项目；2025年南汇科技园综合物业服务项目；2025年滨江工业园物业管理服务项目"
+        },
+        {
+          "document_id": "external:bdd2460e64e44dbc8f8dbae7ae749f2e:ec3db084bcb144dc9c8870ddfdfcaab4:co_bid",
+          "file_name": "企业信息（快照 2026-12-01，数据截至 2026-12-01）",
+          "bidder_name": "上海安泰物业管理有限公司",
+          "page_no": 0,
+          "para_no": null,
+          "quote": "历史共同投标：2024年临港产业园保洁与秩序维护服务项目；2025年南汇科技园综合物业服务项目；2025年滨江工业园物业管理服务项目"
+        }
+      ]
+    }
+  ],
+  "judgement": {
+    "available": false,
+    "reason": "未配置模型网关，本次只做了规则分析，没有项目级研判",
+    "headline": "有 3 项独立事实并存，指向同一组投标人（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司、上海瑞和设施管理有限公司）（行为线索 3 项），疑似协同，需逐项复核。另有约定特定中标因缺资料未核。",
+    "points": [],
+    "groups": [],
+    "next_steps": [
+      "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定"
+    ],
+    "search_suggestions": [],
+    "stage": "mid",
+    "clues": [
+      {
+        "n": 1,
+        "rule_id": "B3-06",
+        "title": "报价呈等差规律（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司）",
+        "grade": "疑似异常",
+        "parties": [
+          "上海安泰物业管理有限公司",
+          "上海嘉禾物业服务有限公司",
+          "上海恒信后勤服务有限公司"
+        ],
+        "fact": "三家报价 12,060,000、12,072,000、12,084,000 元，相邻差额分别为 12,000 与 12,000 元，差额几乎相等，属于报价呈规律性差异。",
+        "finding_id": "c5efbbc3183e4117872971e8f453fa3f"
+      },
+      {
+        "n": 2,
+        "rule_id": "B3-07",
+        "title": "前两名报价异常接近（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司）",
+        "grade": "一般关注",
+        "parties": [
+          "上海安泰物业管理有限公司",
+          "上海嘉禾物业服务有限公司"
+        ],
+        "fact": "最低报价 12,060,000 元与次低报价 12,072,000 元只差 12,000 元，不到最低报价的 0.5%，竞争性存疑。",
+        "finding_id": "39a70a9f58de484cb92f0ed63211ff2b"
+      },
+      {
+        "n": 3,
+        "rule_id": "B3-08",
+        "title": "报价离散度过低（4 家）",
+        "grade": "一般关注",
+        "parties": [
+          "上海安泰物业管理有限公司",
+          "上海嘉禾物业服务有限公司",
+          "上海恒信后勤服务有限公司",
+          "上海瑞和设施管理有限公司"
+        ],
+        "fact": "4 家投标人的报价都在 12,060,000 元至 12,096,000 元之间，变异系数只有 0.11%，报价集中得不寻常。",
+        "finding_id": "26ccd725bb764780a69cbc882e9b83ae"
+      },
+      {
+        "n": 4,
+        "rule_id": "B1-07",
+        "title": "投标文件上传 IP 相同（上海安泰物业管理有限公司、上海嘉禾物业服务有限公司、上海恒信后勤服务有限公司、上海瑞和设施管理",
+        "grade": "一般关注",
+        "parties": [
+          "上海安泰物业管理有限公司",
+          "上海嘉禾物业服务有限公司",
+          "上海恒信后勤服务有限公司",
+          "上海瑞和设施管理有限公司"
+        ],
+        "fact": "4 家投标人的文件从同一 IP（10.44.8.19）上传。单一信号，需结合制作机器码、创建标识码判断。",
+        "finding_id": "3f6b42ab3cdd48e1a122fcbf0dea554b"
+      },
+      {
+        "n": 5,
+        "rule_id": "B8-01",
+        "title": "跨项目反复共同参投：上海嘉禾物业服务有限公司与上海安泰物业管理有限公司",
+        "grade": "重点核查",
+        "parties": [
+          "上海嘉禾物业服务有限公司",
+          "上海安泰物业管理有限公司"
+        ],
+        "fact": "上海嘉禾物业服务有限公司与上海安泰物业管理有限公司在 3 个历史项目中共同参投：2024年临港产业园保洁与秩序维护服务项目；2025年南汇科技园综合物业服务项目；2025年滨江工业园物业管理服务项目。",
+        "finding_id": "a56683d4fdf8410582bf3c6c4186b504"
+      }
+    ],
+    "model": null,
+    "latency_ms": 0,
+    "dropped": 0
+  },
+  "coverage": [
+    {
+      "category": "B1",
+      "name": "同人编制",
+      "status": "已核",
+      "missing": "",
+      "findings": 1,
+      "statutory": true
+    },
+    {
+      "category": "B2",
+      "name": "联系人一致",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B3",
+      "name": "文件异常一致",
+      "status": "已核",
+      "missing": "",
+      "findings": 3,
+      "statutory": true
+    },
+    {
+      "category": "B4",
+      "name": "文件相互混装",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B5",
+      "name": "评标打分异常",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": false
+    },
+    {
+      "category": "B6",
+      "name": "股东关联",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B7",
+      "name": "约定特定中标",
+      "status": "未核",
+      "missing": "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "findings": 0,
+      "statutory": true
+    },
+    {
+      "category": "B8",
+      "name": "陪标",
+      "status": "已核",
+      "missing": "",
+      "findings": 1,
+      "statutory": true
+    },
+    {
+      "category": "B10",
+      "name": "保证金同源",
+      "status": "已核",
+      "missing": "",
+      "findings": 0,
+      "statutory": true
+    }
+  ],
+  "rule_state": {
+    "disabled": [],
+    "strength": []
+  },
+  "reviews": {
+    "total": 0,
+    "accept": 0,
+    "reject": 0,
+    "regrade": 0
+  }
+}

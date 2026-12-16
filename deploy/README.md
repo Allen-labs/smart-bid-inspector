@@ -1,8 +1,7 @@
 # 部署说明（bid.apihub.chat）
 
 一台服务器上同时跑着 `apihub.chat`（OpenClaw）与本站，两者共用宿主机的 nginx，
-各自一个 server 块，互不干扰。本站的应用跑在 Docker 里，只绑 `127.0.0.1:8765`，
-外部只能经 nginx 的 443 进来。
+各自一个 server 块，互不干扰。本站的应用跑在 Docker 里，生产 compose 只绑定本机 `127.0.0.1:8788` 转发到容器 `8765`，外部只能经 nginx 的 443 进来。完整部署与运维说明见 [`../docs/operations/deployment.md`](../docs/operations/deployment.md)。
 
 ## 目录
 
@@ -55,7 +54,7 @@ certbot renew --dry-run
 
 ## 安全基线
 
-- 应用只监听 `127.0.0.1:8765`，数据库不映射端口；
+- 应用只监听本机回环（生产 compose 为 `127.0.0.1:8788->8765`），数据库不映射端口；
 - Cookie：HttpOnly、SameSite=Strict、HTTPS 下带 Secure；
 - 登录有失败次数限制与锁定；会话在库里只存令牌哈希；
 - `/docs`、`/openapi.json` 生产关闭（`INSPECTOR_EXPOSE_DOCS=false`）；

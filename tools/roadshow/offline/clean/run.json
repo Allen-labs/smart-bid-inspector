@@ -1,0 +1,352 @@
+{
+  "id": "41569edce5704a3bb5da50315fcd496c",
+  "project_id": "c1e14f98ff0a4aa69b607acb7fac15b1",
+  "stage": "mid",
+  "status": "succeeded",
+  "mode": "rule",
+  "mode_reason": "项目已关闭模型研判，本次逐条复核与项目归纳均未调用模型",
+  "summary": {
+    "coverage": [
+      {
+        "category": "B1",
+        "name": "同人编制",
+        "status": "已核",
+        "missing": "",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B2",
+        "name": "联系人一致",
+        "status": "已核",
+        "missing": "",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B3",
+        "name": "文件异常一致",
+        "status": "已核",
+        "missing": "",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B4",
+        "name": "文件相互混装",
+        "status": "已核",
+        "missing": "",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B5",
+        "name": "评标打分异常",
+        "status": "已核",
+        "missing": "",
+        "findings": 0,
+        "statutory": false
+      },
+      {
+        "category": "B6",
+        "name": "股东关联",
+        "status": "未核",
+        "missing": "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B7",
+        "name": "约定特定中标",
+        "status": "未核",
+        "missing": "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B8",
+        "name": "陪标",
+        "status": "未核",
+        "missing": "缺历史投标记录：需导入各投标人的历史共同投标项目",
+        "findings": 0,
+        "statutory": true
+      },
+      {
+        "category": "B10",
+        "name": "保证金同源",
+        "status": "已核",
+        "missing": "",
+        "findings": 0,
+        "statutory": true
+      }
+    ],
+    "mode": "rule",
+    "mode_reason": "项目已关闭模型研判，本次逐条复核与项目归纳均未调用模型",
+    "judged": 0,
+    "bidders": 4,
+    "files": 4,
+    "parsed": 4,
+    "findings": 0,
+    "grades": {},
+    "rating": "未发现异常",
+    "rating_reason": "仅依据已上传的材料，同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源这几项没有发现线索（6/9 项已核）；股东关联、约定特定中标、陪标因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。",
+    "scope": {
+      "level": "preliminary",
+      "analysed": 6,
+      "total": 9,
+      "analysed_names": [
+        "同人编制",
+        "联系人一致",
+        "文件异常一致",
+        "文件相互混装",
+        "评标打分异常",
+        "保证金同源"
+      ],
+      "missing_names": [
+        "股东关联",
+        "约定特定中标",
+        "陪标"
+      ]
+    },
+    "notes": [
+      "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+      "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "缺历史投标记录：需导入各投标人的历史共同投标项目"
+    ],
+    "external": {
+      "findings": 0,
+      "enterprise": false,
+      "history": false
+    },
+    "evidence_sources": {},
+    "rule_state": {
+      "disabled": [],
+      "strength": {}
+    },
+    "verification_tasks": 0,
+    "switches": {
+      "rule_analysis_enabled": true,
+      "model_judgement_enabled": false,
+      "knowledge_recall_enabled": true,
+      "network_enabled": false
+    },
+    "network_mode": "offline",
+    "self_check": {
+      "passed": true,
+      "checked": 0,
+      "issues": []
+    },
+    "knowledge": {
+      "enabled": true,
+      "queries": [],
+      "hit_queries": 0
+    },
+    "web_supplement": {
+      "note": "项目联网策略为离线，本次未发起任何公开网页请求",
+      "bidders": []
+    },
+    "judgement": {
+      "available": false,
+      "reason": "已查范围内没有线索，不需要项目级研判",
+      "headline": "仅依据已上传的材料，同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源这几项没有发现线索（6/9 项已核）；股东关联、约定特定中标、陪标因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。",
+      "points": [
+        {
+          "text": "已核：同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源",
+          "clues": []
+        },
+        {
+          "text": "未核：股东关联（缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照）；约定特定中标（缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定）；陪标（缺历史投标记录：需导入各投标人的历史共同投标项目）",
+          "clues": []
+        }
+      ],
+      "groups": [],
+      "next_steps": [
+        "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+        "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+        "缺历史投标记录：需导入各投标人的历史共同投标项目"
+      ],
+      "search_suggestions": [],
+      "stage": "mid",
+      "clues": [],
+      "model": null,
+      "latency_ms": 0,
+      "dropped": 0
+    }
+  },
+  "error": null,
+  "created_at": "2026-12-16T04:36:17.786513Z",
+  "started_at": "2026-12-16T04:36:17.868024Z",
+  "finished_at": "2026-12-16T04:36:18.686769Z",
+  "finding_count": 0,
+  "steps": [
+    {
+      "id": 817,
+      "seq": 1,
+      "key": "parse",
+      "name": "解析投标文件",
+      "status": "done",
+      "detail": {
+        "投标文件": 4,
+        "解析成功": 4,
+        "失败": [],
+        "页数": 4
+      },
+      "started_at": "2026-12-16T04:36:17.951598Z",
+      "finished_at": "2026-12-16T04:36:18.415541Z"
+    },
+    {
+      "id": 827,
+      "seq": 2,
+      "key": "extract",
+      "name": "提取文档属性、联系人与文本特征",
+      "status": "done",
+      "detail": {
+        "投标人": 4,
+        "可比对段落": 15,
+        "模板段落（已排除）": 48,
+        "图片": 0,
+        "电话": 8,
+        "邮箱": 0
+      },
+      "started_at": "2026-12-16T04:36:18.421586Z",
+      "finished_at": "2026-12-16T04:36:18.484994Z"
+    },
+    {
+      "id": 829,
+      "seq": 3,
+      "key": "compare",
+      "name": "多维比对",
+      "status": "done",
+      "detail": {
+        "两两比对": 6,
+        "线索": 0
+      },
+      "started_at": "2026-12-16T04:36:18.488013Z",
+      "finished_at": "2026-12-16T04:36:18.522888Z"
+    },
+    {
+      "id": 831,
+      "seq": 4,
+      "key": "scoring",
+      "name": "分析评标打分表",
+      "status": "done",
+      "detail": {
+        "打分表": 1,
+        "评分异常": 0
+      },
+      "started_at": "2026-12-16T04:36:18.528892Z",
+      "finished_at": "2026-12-16T04:36:18.543915Z"
+    },
+    {
+      "id": 832,
+      "seq": 5,
+      "key": "entities",
+      "name": "企业关联与历史投标",
+      "status": "done",
+      "detail": {
+        "企业关联": 0,
+        "历史共同投标": 0,
+        "说明": "外部事实里没有查出投标人之间的关联"
+      },
+      "started_at": "2026-12-16T04:36:18.571191Z",
+      "finished_at": "2026-12-16T04:36:18.587866Z"
+    },
+    {
+      "id": 835,
+      "seq": 6,
+      "key": "judge",
+      "name": "智能研判",
+      "status": "skipped",
+      "detail": {
+        "说明": "未配置模型网关，本次只执行规则比对"
+      },
+      "started_at": "2026-12-16T04:36:18.591131Z",
+      "finished_at": "2026-12-16T04:36:18.597704Z"
+    },
+    {
+      "id": 836,
+      "seq": 7,
+      "key": "rate",
+      "name": "项目评级",
+      "status": "done",
+      "detail": {
+        "项目等级": "未发现异常",
+        "理由": "仅依据已上传的材料，同人编制、联系人一致、文件异常一致、文件相互混装、评标打分异常、保证金同源这几项没有发现线索（6/9 项已核）；股东关联、约定特定中标、陪标因缺资料未核，本次结论只覆盖已核范围，不代表项目没有问题。",
+        "未核事项": [
+          "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+          "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+          "缺历史投标记录：需导入各投标人的历史共同投标项目"
+        ]
+      },
+      "started_at": "2026-12-16T04:36:18.603703Z",
+      "finished_at": "2026-12-16T04:36:18.614824Z"
+    },
+    {
+      "id": 838,
+      "seq": 8,
+      "key": "self_check",
+      "name": "输出前自查",
+      "status": "done",
+      "detail": {
+        "核对线索": 0,
+        "问题": 0,
+        "问题明细": []
+      },
+      "started_at": "2026-12-16T04:36:18.636373Z",
+      "finished_at": "2026-12-16T04:36:18.642169Z"
+    },
+    {
+      "id": 839,
+      "seq": 9,
+      "key": "knowledge",
+      "name": "知识检索（按规则依据召回）",
+      "status": "done",
+      "detail": {
+        "查询": 0,
+        "命中查询": 0,
+        "线索数": 0
+      },
+      "started_at": "2026-12-16T04:36:18.647493Z",
+      "finished_at": "2026-12-16T04:36:18.659491Z"
+    },
+    {
+      "id": 840,
+      "seq": 10,
+      "key": "web_supplement",
+      "name": "公开信息补证（全网检索）",
+      "status": "skipped",
+      "detail": {
+        "说明": "项目为离线策略，跳过公开网页检索"
+      },
+      "started_at": "2026-12-16T04:36:18.665929Z",
+      "finished_at": "2026-12-16T04:36:18.671466Z"
+    }
+  ],
+  "findings": [],
+  "issues": [
+    {
+      "kind": "range",
+      "kind_label": "未核事项",
+      "title": "缺企业登记信息（股东、实际控制人、地址、电话）：在检索平台接入检索源，或导入企业信息快照",
+      "detail": "",
+      "impact": "这一块本次没有查，结论不覆盖它。",
+      "action": null
+    },
+    {
+      "kind": "range",
+      "kind_label": "未核事项",
+      "title": "缺评审记录与约定材料：未提供约定材料时，不从中标结果或报价排序反推事先约定",
+      "detail": "",
+      "impact": "这一块本次没有查，结论不覆盖它。",
+      "action": null
+    },
+    {
+      "kind": "range",
+      "kind_label": "未核事项",
+      "title": "缺历史投标记录：需导入各投标人的历史共同投标项目",
+      "detail": "",
+      "impact": "这一块本次没有查，结论不覆盖它。",
+      "action": null
+    }
+  ]
+}

@@ -5,9 +5,9 @@
 证照走不走视觉模型、上下文预算多大、并发上限多少。
 
 用法（先在 .env 里配好模型网关）：
-    python scripts/probe_model.py                 # 探测 config/llm.yaml 里第一个启用的提供方和模型
-    python scripts/probe_model.py --all           # 逐个提供方、逐个模型探测
-    python scripts/probe_model.py --base-url http://127.0.0.1:9099/v1 --model mock   # 指定地址
+    python backend/scripts/probe_model.py                 # 探测 config/llm.yaml 里第一个启用的提供方和模型
+    python backend/scripts/probe_model.py --all           # 逐个提供方、逐个模型探测
+    python backend/scripts/probe_model.py --base-url http://127.0.0.1:9099/v1 --model mock   # 指定地址
 输出：屏幕上一张表，并写入 config/llm.probe.json（不含密钥）。
 """
 
