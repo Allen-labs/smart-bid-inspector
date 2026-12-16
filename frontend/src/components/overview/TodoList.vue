@@ -39,11 +39,8 @@ const rows = computed(() =>
           <span class="flex size-9 shrink-0 items-center justify-center rounded-sm bg-muted">
             <component :is="item.meta.icon" class="size-4" :class="item.meta.tone" :stroke-width="1.75" aria-hidden="true" />
           </span>
-          <span class="flex min-w-0 flex-1 flex-col gap-0.5">
-            <span class="truncate text-[13px] font-medium text-foreground">{{ item.label }}</span>
-            <span class="truncate text-xs text-foreground-3">{{ item.meta.hint }}</span>
-          </span>
-          <span class="num shrink-0 text-xl font-semibold tracking-tight text-foreground">{{ item.value }}</span>
+          <span class="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground">{{ item.label }}</span>
+          <span class="num shrink-0 text-[22px] font-semibold tracking-tight text-foreground">{{ item.value }}</span>
           <ChevronRight class="size-4 shrink-0 text-line-strong" :stroke-width="1.75" aria-hidden="true" />
         </button>
       </li>

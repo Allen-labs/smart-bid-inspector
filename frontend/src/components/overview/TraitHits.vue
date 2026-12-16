@@ -66,16 +66,7 @@ onMounted(() => {
   <div class="flex flex-col">
     <div class="grid grid-cols-1 gap-x-8 gap-y-5 xl:grid-cols-12" data-overview-categories>
       <section v-for="column in columns" :key="column.key" class="min-w-0" :class="column.key === 'mid' ? 'xl:col-span-7' : 'xl:col-span-5'" :aria-label="`${column.short}特征命中`">
-        <div class="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-          <h3 class="text-[13px] font-semibold text-foreground">
-            {{ column.short }}<span class="ml-1.5 font-normal text-muted-foreground">{{ column.name }}</span>
-          </h3>
-          <p class="text-xs leading-5 text-muted-foreground">
-            <span class="num font-medium text-foreground">{{ column.active }}</span> 项命中 · 共
-            <span class="num font-medium text-foreground">{{ column.total }}</span> 条
-            <template v-if="column.unanalysed"> · <span class="num">{{ column.unanalysed }}</span> 个项目未分析</template>
-          </p>
-        </div>
+        <h3 class="text-[14px] font-semibold text-foreground">{{ column.short }}特征</h3>
         <ul class="mt-2.5 flex flex-col gap-1">
           <li v-for="(row, index) in column.rows" :key="row.key">
             <div
@@ -93,15 +84,5 @@ onMounted(() => {
       </section>
     </div>
 
-    <!-- 命中最多的线索：标中按规则编号汇总，名称过长截断但悬停可见全称 -->
-    <div v-if="topRules?.length" class="mt-4 border-t border-border pt-3">
-      <p class="text-xs font-medium text-muted-foreground">标中命中最多的线索</p>
-      <ul class="mt-1.5 grid grid-cols-1 gap-x-6 sm:grid-cols-3">
-        <li v-for="rule in topRules" :key="rule.rule_id" class="flex items-baseline gap-2 border-b border-border/60 px-1 py-1.5 last:border-0" :title="rule.title">
-          <span class="min-w-0 flex-1 truncate text-[13px] text-foreground">{{ rule.title }}</span>
-          <span class="num shrink-0 text-[13px] tabular-nums text-muted-foreground"><span class="font-medium text-foreground">{{ rule.count }}</span> 次</span>
-        </li>
-      </ul>
-    </div>
   </div>
 </template>

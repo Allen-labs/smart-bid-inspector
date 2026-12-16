@@ -38,17 +38,10 @@ const visible = computed(() => rows.value.slice(0, SHOWN))
           class="flex items-center gap-3 rounded-sm px-2 py-2.5 transition-colors duration-150 hover:bg-muted"
         >
           <GradePill :grade="project.rank === rankOf(project.grade) ? project.grade : project.pre_grade" />
-          <span class="min-w-0 flex-1">
-            <span class="block truncate text-[13px] font-medium text-foreground" :title="project.name">{{ project.name }}</span>
-            <span class="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-muted-foreground">
-              <span class="num">标中线索 {{ project.clue_count }}</span>
-              <span aria-hidden="true">·</span>
-              <span class="num">标前条款 {{ project.pre }}</span>
-              <template v-if="project.pending_count">
-                <span aria-hidden="true">·</span>
-                <span class="num text-grade-suspect">待复核 {{ project.pending_count }}</span>
-              </template>
-            </span>
+          <span class="min-w-0 flex-1 truncate text-[14px] font-medium text-foreground" :title="project.name">{{ project.name }}</span>
+          <span class="hidden shrink-0 items-center gap-4 text-[13px] text-muted-foreground sm:flex">
+            <span><b class="num font-semibold text-foreground">{{ project.clue_count }}</b> 线索</span>
+            <span v-if="project.pending_count"><b class="num font-semibold text-grade-suspect">{{ project.pending_count }}</b> 待复核</span>
           </span>
           <ChevronRight class="size-4 shrink-0 text-line-strong" :stroke-width="1.75" aria-hidden="true" />
         </RouterLink>
