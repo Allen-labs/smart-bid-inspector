@@ -194,7 +194,7 @@ try {
     ? `sessionStorage.setItem('sbi:fixture-runs', JSON.stringify({ e5f7a1b9d038: { startedAt: ${now - 120000}, finishedAt: ${now - 60000} } }))`
     : ''
   await cdp.send('Page.addScriptToEvaluateOnNewDocument', {
-    source: `try { localStorage.setItem('sbi:onboarded', '1') } catch {} ${settled} ${option.init ?? ''}`,
+    source: `try { localStorage.setItem('sbi:onboarded', '1'); localStorage.setItem('sbi:onboarded:v2', '1') } catch {} ${settled} ${option.init ?? ''}`,
   })
 
   for (const { name, path } of pages) {

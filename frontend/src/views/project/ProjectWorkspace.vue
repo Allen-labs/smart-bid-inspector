@@ -64,7 +64,7 @@ async function startAnalysis() {
 
 const everAnalyzed = computed(() => Boolean(project.data.value?.last_analysis_at))
 
-/** 问智能体：带上这个项目的上下文，在布局内的右侧助手栏打开，当前页不动 */
+/** 问智能体：带上这个项目的上下文，在右下角小智能体面板打开，当前页不动 */
 function askAgent() {
   if (running.value) return
   openAssistant({ projectId: projectId.value })
@@ -204,12 +204,14 @@ watch(
 
     <!-- 项目设置：抽屉里改，改完即生效，不占页签 -->
     <Dialog v-model:open="settingsOpen">
-      <DialogContent class="max-h-[88vh] overflow-y-auto sm:max-w-[1080px]">
-        <DialogHeader>
+      <DialogContent class="max-h-[90vh] gap-0 overflow-hidden p-0 sm:max-w-[1080px]">
+        <DialogHeader class="border-b border-border px-5 py-4 pr-12">
           <DialogTitle>项目设置</DialogTitle>
           <DialogDescription>项目信息、分析开关，以及归档与删除；分析开关自下一次分析起生效。</DialogDescription>
         </DialogHeader>
-        <SettingsTab :project-id="projectId" @deleted="settingsOpen = false" />
+        <div class="max-h-[calc(90vh-84px)] overflow-y-auto px-5 py-4">
+          <SettingsTab :project-id="projectId" @deleted="settingsOpen = false" />
+        </div>
       </DialogContent>
     </Dialog>
 

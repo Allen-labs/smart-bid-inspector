@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /**
- * 全站唯一的智能体对话入口：布局内的右侧栏，在任何页面都能用。
+ * 全站唯一的智能体对话入口：右下角悬浮小智能体，在任何页面都能用。
  *
  * 三件事在这里处理：
  *   1. 认得当前页面：在项目里打开就带上这个项目的上下文；页面上正在看线索、关联组、一条条款时，
@@ -8,7 +8,7 @@
  *   2. 会话隔离：每个项目一段会话、不限定项目一段会话，互不串；切换项目就切换会话。
  *   3. 持久化：会话与消息都在服务端，会话编号记在本地，换页、刷新、重新登录后都能接着聊。
  *
- * 与项目里的抽屉、弹窗不冲突：面板在布局内独立占宽，按 Esc 收起，不遮挡正文、不锁滚动。
+ * 与项目里的抽屉、弹窗不冲突：对话面板浮在右下角，按 Esc 收起，不占页面宽度、不锁滚动。
  */
 import { Maximize2, MessageSquarePlus, X } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
@@ -216,11 +216,7 @@ watch(open, (value) => {
 </script>
 
 <template>
-  <aside
-    class="no-print flex h-screen shrink-0 bg-card"
-    :class="open ? 'w-[380px] max-xl:w-[340px] max-sm:w-[calc(100vw-48px)]' : 'w-12 border-l border-border'"
-    aria-label="智能助手区域"
-  >
+  <div class="no-print fixed right-5 bottom-5 z-40 flex flex-col items-end gap-3">
     <Transition
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="translate-y-2 opacity-0"
@@ -229,7 +225,7 @@ watch(open, (value) => {
     >
       <section
         v-if="open"
-        class="flex h-full w-full min-w-0 flex-col overflow-hidden border-l border-border bg-card"
+        class="flex h-[min(620px,calc(100dvh-96px))] w-[min(440px,calc(100vw-32px))] flex-col overflow-hidden rounded-panel border border-border bg-card shadow-popover"
         aria-label="智能助手"
         @keydown.esc="open = false"
       >
@@ -238,7 +234,7 @@ watch(open, (value) => {
           <div class="min-w-0 flex-1 leading-tight">
             <p class="flex items-center gap-2 text-sm font-semibold text-foreground">
               慧眼智能体
-              <span v-if="projectName" class="max-w-[160px] truncate rounded-full bg-muted px-2 py-0.5 text-[12px] font-normal text-muted-foreground" :title="projectName">
+              <span v-if="projectName" class="max-w-[160px] truncate rounded-full bg-muted px-2 py-0.5 text-[11px] font-normal text-muted-foreground" :title="projectName">
                 {{ projectName }}
               </span>
             </p>
@@ -275,7 +271,6 @@ watch(open, (value) => {
           </button>
         </header>
 
-        <!-- 项目与上下文：在哪问、在看什么，写在面板上，切换不必离开面板 -->
         <div class="flex flex-wrap items-center gap-2 border-b border-border bg-muted/30 px-4 py-2">
           <label class="sr-only" for="assistant-scope">问答的项目</label>
           <select
@@ -287,7 +282,7 @@ watch(open, (value) => {
             <option value="">不限定项目</option>
             <option v-for="item in projectsData ?? []" :key="item.id" :value="item.id">{{ item.name }}</option>
           </select>
-          <span v-if="context" class="inline-flex min-w-0 max-w-[240px] items-center gap-1 rounded-full border border-border bg-primary-soft px-2 py-0.5 text-[12px] text-primary">
+          <span v-if="context" class="inline-flex min-w-0 max-w-[240px] items-center gap-1 rounded-full border border-border bg-primary-soft px-2 py-0.5 text-[11px] text-primary">
             <span class="truncate">{{ context.label }}</span>
             <button type="button" class="shrink-0 opacity-70 hover:opacity-100" aria-label="清除上下文" @click="context = null"><X class="size-3" :stroke-width="2" /></button>
           </span>
@@ -306,17 +301,15 @@ watch(open, (value) => {
       </section>
     </Transition>
 
-    <!-- 布局内入口：始终占位，不覆盖列表、表格或正文 -->
+    <!-- 右下角小智能体：常驻浮标，不占页面宽度 -->
     <button
-      v-if="!open"
       type="button"
-      class="flex w-12 flex-1 flex-col items-center justify-center gap-3 text-muted-foreground transition-colors hover:bg-primary-soft hover:text-primary"
-      aria-label="打开智能助手"
-      title="智能助手"
-      @click="open = true"
+      class="rounded-full shadow-popover transition-transform duration-150 hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+      :aria-label="open ? '收起智能助手' : '打开智能助手'"
+      :title="open ? '收起智能助手' : '智能助手'"
+      @click="open = !open"
     >
-      <AgentMark :size="36" :thinking="sending" />
-      <span class="text-xs font-medium [writing-mode:vertical-rl]">智能助手</span>
+      <AgentMark :size="46" :thinking="sending" />
     </button>
-  </aside>
+  </div>
 </template>

@@ -259,14 +259,14 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
 
         <!-- 分析开关 -->
         <Panel title="分析设置" description="保存后自下一次分析起生效，已出的结论不变">
-          <div class="grid gap-3">
-            <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
+          <div class="grid gap-3 sm:grid-cols-2">
+            <label class="flex items-start justify-between gap-3 rounded-md border border-border px-3.5 py-3">
               <span class="flex min-w-0 gap-3">
                 <ListChecks :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
                 <span class="min-w-0">
                   <span class="block text-[13px] font-medium text-foreground">自动规则分析</span>
-                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                    共登记 55 条规则：54 条自动分析，1 条（B7-01）仅人工核验，且不从中标结果或报价排序反推事先约定。关闭规则前请先关闭模型复核。
+                  <span class="mt-0.5 block text-xs leading-[1.55] text-muted-foreground">
+                    54 条自动分析，1 条（B7-01）仅人工核验；关闭规则前请先关闭模型复核。
                   </span>
                 </span>
               </span>
@@ -279,12 +279,12 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
               />
             </label>
 
-            <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
+            <label class="flex items-start justify-between gap-3 rounded-md border border-border px-3.5 py-3">
               <span class="flex min-w-0 gap-3">
                 <Cpu :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
                 <span class="min-w-0">
                   <span class="block text-[13px] font-medium text-foreground">调用模型复核线索</span>
-                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
+                  <span class="mt-0.5 block text-xs leading-[1.55] text-muted-foreground">
                     开启后，标前/标中规则线索与项目归纳可调用模型；关闭后逐条复核和项目归纳均不调用模型，仅保留规则结果。
                   </span>
                 </span>
@@ -298,13 +298,13 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
               />
             </label>
 
-            <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
+            <label class="flex items-start justify-between gap-3 rounded-md border border-border px-3.5 py-3">
               <span class="flex min-w-0 gap-3">
                 <BookOpen :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
                 <span class="min-w-0">
                   <span class="block text-[13px] font-medium text-foreground">法规知识召回</span>
-                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                    开启后按规则依据精确召回已发布法规，并允许模型使用法规检索工具；关闭后两条知识检索路径都跳过。
+                  <span class="mt-0.5 block text-xs leading-[1.55] text-muted-foreground">
+                    按规则依据精确召回已发布法规；关闭后跳过两条知识检索路径。
                   </span>
                 </span>
               </span>
@@ -317,13 +317,13 @@ const canDelete = computed(() => confirmName.value.trim() === (detail.value?.nam
               />
             </label>
 
-            <label class="flex items-start justify-between gap-4 rounded-md border border-border px-4 py-3.5">
+            <label class="flex items-start justify-between gap-3 rounded-md border border-border px-3.5 py-3">
               <span class="flex min-w-0 gap-3">
                 <Globe :size="16" :stroke-width="1.75" class="mt-0.5 shrink-0 text-primary" aria-hidden="true" />
                 <span class="min-w-0">
                   <span class="block text-[13px] font-medium text-foreground">允许本项目联网检索</span>
-                  <span class="mt-0.5 block text-xs leading-[1.65] text-muted-foreground">
-                    关闭后本项目只使用本地材料与快照，缺失的数据在结果中标为未分析。
+                  <span class="mt-0.5 block text-xs leading-[1.55] text-muted-foreground">
+                    关闭后仅用本地材料与快照，缺失数据标为未分析。
                     <template v-if="network?.inherited">当前跟随全局策略（{{ network?.mode_name }}），改为关闭仅影响本项目。</template>
                     <template v-else-if="network">当前为本项目单独设置：{{ network.mode_name }}。项目设置不能宽于全局策略。</template>
                   </span>

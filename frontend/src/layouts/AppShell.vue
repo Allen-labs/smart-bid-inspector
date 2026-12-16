@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** 外壳：左边侧栏，右边顶栏加可滚动的内容区。右下角的智能体是常驻入口。 */
-import { onBeforeUnmount, onMounted, ref, computed, watch } from 'vue'
+import { onBeforeUnmount, onMounted, ref, computed } from 'vue'
 
 import AssistantDock from '@/components/assistant/AssistantDock.vue'
 import OnboardingTour from '@/components/assistant/OnboardingTour.vue'
@@ -16,13 +16,12 @@ const auth = useAuth()
 
 // 首次登录：智能体居中引导一次；之后常驻右下角。
 // 账号菜单里的“再看一次引导”会把它重新打开——引导不该只能看一次。
-const tourDone = ref(localStorage.getItem('sbi:onboarded') === '1')
+const ONBOARD_KEY = 'sbi:onboarded:v2'
+const tourDone = ref(localStorage.getItem(ONBOARD_KEY) === '1')
 const showTour = computed(() => !tourDone.value && auth.available.value && Boolean(auth.user.value))
-watch(showTour, (value) => {
-  if (value) localStorage.setItem('sbi:onboarded', '1')
-})
 function finishTour() {
   tourDone.value = true
+  localStorage.setItem(ONBOARD_KEY, '1')
 }
 /** 再看一次：不写 localStorage，只是把当前这次重新打开 */
 function replayTour() {
@@ -63,7 +62,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       </main>
     </div>
     <OnboardingTour v-if="showTour" @done="finishTour" />
-    <AssistantDock v-else />
+    <AssistantDock v-if="!showTour" />
     <TourCoach />
     <CommandPalette ref="palette" />
   </div>

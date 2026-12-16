@@ -83,6 +83,18 @@ async function logout() {
     </nav>
 
     <div class="flex shrink-0 items-center gap-1.5">
+      <Button
+        variant="ghost"
+        size="sm"
+        class="hidden h-8 gap-1.5 px-2 text-[13px] text-muted-foreground hover:text-foreground sm:inline-flex"
+        aria-label="三步指引"
+        title="三步指引"
+        @click="replayTour"
+      >
+        <Compass :size="15" :stroke-width="1.75" aria-hidden="true" />
+        三步指引
+      </Button>
+
       <button
         type="button"
         class="hidden h-8 items-center gap-2 rounded-sm border border-border bg-card px-2.5 text-[13px] text-muted-foreground transition-colors duration-150 hover:border-line-strong hover:text-foreground md:inline-flex"

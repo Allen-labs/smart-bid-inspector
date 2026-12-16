@@ -37,7 +37,7 @@ const STEPS = [
 
 function finish() {
   // 关闭即记录：无论从哪个入口离开，本机都不再自动弹
-  localStorage.setItem('sbi:onboarded', '1')
+  localStorage.setItem('sbi:onboarded:v2', '1')
   leaving.value = true
   window.setTimeout(() => emit('done'), 160)
 }
@@ -49,7 +49,7 @@ function goOverview() {
 
 /** 进入真的分步引导：先选定一个有分析结果的项目给后两步用，没有就留空（后两步回项目页讲入口） */
 async function startTour() {
-  localStorage.setItem('sbi:onboarded', '1')
+  localStorage.setItem('sbi:onboarded:v2', '1')
   let projectId = ''
   try {
     const projects = await analysisSource.listProjects()

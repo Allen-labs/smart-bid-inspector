@@ -76,7 +76,7 @@ function shortTime(iso: string | null | undefined): string {
           <Skeleton class="h-44 w-full" />
           <Skeleton class="h-44 w-full" />
         </div>
-        <div class="grid gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]">
+        <div class="grid gap-4 xl:grid-cols-[minmax(0,1.34fr)_minmax(320px,1fr)]">
           <Skeleton class="h-96 w-full" />
           <Skeleton class="h-96 w-full" />
         </div>
@@ -97,7 +97,7 @@ function shortTime(iso: string | null | undefined): string {
       <template v-else-if="snapshot">
         <MetricBand :metrics="snapshot.metrics" :grades="snapshot.grades" />
 
-        <section class="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1.4fr)_minmax(320px,1fr)]" aria-label="优先工作">
+        <section class="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1.34fr)_minmax(320px,1fr)]" aria-label="优先工作">
           <Panel title="重点项目" description="按标中与标前较高风险排序，待复核数量一并列出" fill>
             <PriorityProjects :projects="projects" />
           </Panel>
@@ -106,11 +106,11 @@ function shortTime(iso: string | null | undefined): string {
           </Panel>
         </section>
 
-        <section class="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(340px,1fr)]" aria-label="风险与运行">
-          <Panel title="标中风险分布" description="各项目最近一次分析；没有结果的项目不计入五档分布" fill>
+        <section class="grid min-w-0 items-stretch gap-4 xl:grid-cols-[minmax(0,1.34fr)_minmax(320px,1fr)]" aria-label="风险与运行">
+          <Panel title="风险等级分布" description="各项目最近一次分析；没有结果的项目不计入" fill>
             <GradeDistribution :grades="snapshot.grades" />
           </Panel>
-          <Panel title="运行状态" description="进行中的步骤与已用时间；空闲时只保留最近完成" fill>
+          <Panel title="运行状态" description="进行中的步骤与已用时间；空闲时保留最近完成" fill>
             <RunningAnalyses :running="snapshot.running" :recent="recent" />
           </Panel>
         </section>
@@ -118,20 +118,20 @@ function shortTime(iso: string | null | undefined): string {
         <details class="panel group min-w-0">
           <summary class="flex min-h-12 cursor-pointer list-none flex-wrap items-center justify-between gap-2 px-5 py-3.5 marker:hidden">
             <span>
-              <span class="text-[15px] font-semibold text-foreground">特征命中明细</span>
-              <span class="ml-3 text-xs text-muted-foreground">标前与标中按同一类问题对照，需要时展开</span>
+              <span class="text-[15px] font-semibold text-foreground">更多明细</span>
+              <span class="ml-3 text-xs text-muted-foreground">特征命中与最近完成，需要时展开</span>
             </span>
             <span class="text-xs font-medium text-primary group-open:hidden">展开</span>
             <span class="hidden text-xs font-medium text-primary group-open:inline">收起</span>
           </summary>
-          <div class="border-t border-border px-5 py-4">
+          <div class="grid gap-5 border-t border-border px-5 py-4">
             <TraitHits :mid="snapshot.categories" :pre="snapshot.pre_categories ?? []" :top-rules="snapshot.top_rules" />
+            <div>
+              <h3 class="mb-2 text-[13px] font-semibold text-foreground">最近完成</h3>
+              <RecentRuns :recent="recent" />
+            </div>
           </div>
         </details>
-
-        <Panel title="最近完成" description="同一项目同一阶段只保留最近一次，历史运行不重复占行" flush>
-          <RecentRuns :recent="recent" />
-        </Panel>
       </template>
     </div>
   </AppShell>
