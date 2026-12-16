@@ -24,14 +24,10 @@ const META: Record<string, { icon: typeof ListChecks; tone: string; hint: string
 const rows = computed(() =>
   props.todo.map((item) => ({ ...item, meta: META[item.key] ?? { icon: ListChecks, tone: 'text-muted-foreground', hint: '' } })),
 )
-const total = computed(() => rows.value.reduce((sum, row) => sum + row.value, 0))
 </script>
 
 <template>
   <div v-if="rows.length" class="flex h-full flex-col">
-    <p class="mb-3 text-[13px] leading-[1.7] text-muted-foreground">
-      共 <span class="num font-medium text-foreground">{{ total }}</span> 项待处理，按类别分开列。
-    </p>
     <ul class="flex flex-1 flex-col justify-start gap-1" data-overview-todo>
       <li v-for="item in rows" :key="item.key">
         <button

@@ -31,10 +31,7 @@ const visible = computed(() => rows.value.slice(0, SHOWN))
 
 <template>
   <div v-if="rows.length" class="flex h-full flex-col" data-overview-priority>
-    <p class="text-[13px] leading-[1.7] text-muted-foreground">
-      共 <span class="num font-medium text-foreground">{{ rows.length }}</span> 个项目的结论需要优先处理。
-    </p>
-    <ul class="mt-2 flex flex-1 flex-col justify-start">
+    <ul class="flex flex-1 flex-col justify-start">
       <li v-for="project in visible" :key="project.id" class="border-b border-border/60 last:border-0">
         <RouterLink
           :to="`/projects/${project.id}/analysis`"
